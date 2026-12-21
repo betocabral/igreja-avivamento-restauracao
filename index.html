@@ -490,7 +490,7 @@ var sb = (window.supabase && window.supabase.createClient)
 /* versao do app: comecou em 1.0.1 em 21/12/2026; subir o numero a cada
    atualizacao futura (1.0.2, 1.0.3, ...). A data de criacao e fixa e
    NUNCA muda. */
-var APP_VERSION = "1.4.4"; /* Escola do Avivamento: Sim/Nao + Status (Em Andamento/Ainda nao Fez/Concluido) + ano da conclusao, apos linha divisoria abaixo de Encontro/Reencontro */
+var APP_VERSION = "1.4.5"; /* Escola de Ministro: igual a Escola do Avivamento (Sim/Nao + Status + ano da conclusao), apos linha divisoria */
 var APP_CREATION_DATE = "21 de dezembro de 2026";
 var STATUSES = ["Membro", "Congregado", "Visitante", "Novo convertido", "Criança"];
 var MINISTRIES = ["Louvor", "Mídia", "Intercessão", "Infantil", "Diaconato", "Pastoral", "Líder de Célula", "Supervisor", "Teatro", "Voluntário", "Outro"];
@@ -557,6 +557,10 @@ function rowToPerson(r) {
     escolaAvivamento: !!r.escola_avivamento,
     escolaAvivamentoStatus: r.escola_avivamento || null,
     escolaAvivamentoAno: r.escola_avivamento_ano || null,
+    /* escola_ministro (text) guarda o Status; vazio/null = Nao */
+    escolaMinistro: !!r.escola_ministro,
+    escolaMinistroStatus: r.escola_ministro || null,
+    escolaMinistroAno: r.escola_ministro_ano || null,
     ministry: r.ministerio || null,
     cellGroup: r.celula || null, notes: r.observacoes || null,
     photoPath: r.foto_url || null,
@@ -571,6 +575,7 @@ function rowToPerson(r) {
 function personToRow(f) {
   function orNull(v) { var t = String(v || "").trim(); return t ? t : null; }
   var escolaAno = parseInt(String(f.escolaAvivamentoAno || "").trim(), 10);
+  var escolaMinistroAno = parseInt(String(f.escolaMinistroAno || "").trim(), 10);
   return {
     nome: f.fullName.trim(), apelido: orNull(f.nickname),
     nascimento: orNull(f.birthDate), sexo: orNull(f.sex),
@@ -590,6 +595,9 @@ function personToRow(f) {
     escola_avivamento: f.escolaAvivamento ? orNull(f.escolaAvivamentoStatus) : null,
     escola_avivamento_ano: (f.escolaAvivamento && f.escolaAvivamentoStatus === "Concluído" &&
       !isNaN(escolaAno)) ? escolaAno : null,
+    escola_ministro: f.escolaMinistro ? orNull(f.escolaMinistroStatus) : null,
+    escola_ministro_ano: (f.escolaMinistro && f.escolaMinistroStatus === "Concluído" &&
+      !isNaN(escolaMinistroAno)) ? escolaMinistroAno : null,
     ministerio: orNull(f.ministry),
     celula: orNull(f.cellGroup), observacoes: orNull(f.notes)
   };
@@ -629,6 +637,7 @@ function friendlyError(err) {
   if (/Failed to fetch|NetworkError|network/i.test(m)) return "Sem conexão com a internet. Verifique o Wi-Fi ou os dados móveis e tente de novo.";
   if (/row-level security|permission|policy/i.test(m)) return "Sua conta ainda não tem permissão para isso. Peça a aprovação do administrador.";
   if (/duplicate key/i.test(m)) return "Esse cadastro já existe.";
+  if (/escola_ministro/i.test(m)) return "O campo Escola de Ministro ainda está sendo preparado no banco de dados. Tente de novo daqui a pouco.";
   if (/escola_avivamento/i.test(m)) return "O campo Escola do Avivamento ainda está sendo preparado no banco de dados. Tente de novo daqui a pouco.";
   if (/encontro_deus|reencontro_deus/i.test(m)) return "Os campos Encontro com Deus e Reencontro com Deus ainda estão sendo preparados no banco de dados. Tente de novo daqui a pouco.";
   if (/filiacao/i.test(m)) return "O campo Filiação ainda está sendo preparado no banco de dados. Tente de novo daqui a pouco.";
@@ -1004,6 +1013,7 @@ function exportCsv(people) {
     "Batizado no Espírito Santo", "Encontro com Deus", "Data do Encontro com Deus",
     "Reencontro com Deus", "Data do Reencontro com Deus",
     "Escola do Avivamento", "Status da Escola do Avivamento", "Ano da conclusão da Escola do Avivamento",
+    "Escola de Ministro", "Status da Escola de Ministro", "Ano da conclusão da Escola de Ministro",
     "Ministério", "Célula/Grupo", "Observações"];
   function cell(v) {
     var s = v === true ? "Sim" : v === false ? "Não" : (v == null ? "" : String(v));
@@ -1021,6 +1031,9 @@ function exportCsv(people) {
       !!p.escolaAvivamento, p.escolaAvivamento ? (p.escolaAvivamentoStatus || "") : "",
       (p.escolaAvivamento && p.escolaAvivamentoStatus === "Concluído" && p.escolaAvivamentoAno)
         ? p.escolaAvivamentoAno : "",
+      !!p.escolaMinistro, p.escolaMinistro ? (p.escolaMinistroStatus || "") : "",
+      (p.escolaMinistro && p.escolaMinistroStatus === "Concluído" && p.escolaMinistroAno)
+        ? p.escolaMinistroAno : "",
       p.ministry, p.cellGroup, p.notes].map(cell).join(";");
   });
   var csv = "\uFEFF" + [headers.map(cell).join(";")].concat(lines).join("\r\n");
@@ -1668,6 +1681,7 @@ function detailHtml(p) {
     fieldHtml("Reencontro com Deus?", p.reencontroDeus
       ? "Sim" + (p.reencontroDeusDate ? " · " + formatDate(p.reencontroDeusDate) : "") : "Não") +
     fieldHtml("Escola do Avivamento:", escolaLabel(p)) +
+    fieldHtml("Escola de Ministro:", escolaMinistroLabel(p)) +
     fieldHtml("Ministério", p.ministry) +
     fieldHtml("Célula / Grupo", p.cellGroup) +
     "</div>";
@@ -1713,6 +1727,7 @@ function emptyForm() {
     encontroDeus: false, encontroDeusDate: "",
     reencontroDeus: false, reencontroDeusDate: "",
     escolaAvivamento: false, escolaAvivamentoStatus: "", escolaAvivamentoAno: "",
+    escolaMinistro: false, escolaMinistroStatus: "", escolaMinistroAno: "",
     ministry: "", cellGroup: "", notes: "", photoUrl: null, photoPath: null,
     photoChanged: false, photoRemoved: false,
     pendingBaptism: [] /* fotos do batismo escolhidas antes de salvar (pessoa nova) */
@@ -1724,7 +1739,7 @@ function formFromPerson(p) {
   f.id = p.id;
   ["nickname", "birthDate", "sex", "maritalStatus", "cpf", "phone", "email", "address",
    "houseNumber", "cep", "neighborhood", "city", "familyName", "filiacao", "entryDate", "baptismDate",
-   "encontroDeusDate", "reencontroDeusDate", "escolaAvivamentoStatus",
+   "encontroDeusDate", "reencontroDeusDate", "escolaAvivamentoStatus", "escolaMinistroStatus",
    "ministry", "cellGroup", "notes"].forEach(function (k) { if (!f[k]) f[k] = ""; });
   f.baptizedWater = !!p.baptizedWater;
   f.baptizedSpirit = !!p.baptizedSpirit;
@@ -1733,6 +1748,9 @@ function formFromPerson(p) {
   f.escolaAvivamento = !!p.escolaAvivamento;
   f.escolaAvivamentoStatus = p.escolaAvivamentoStatus || "";
   f.escolaAvivamentoAno = p.escolaAvivamentoAno ? String(p.escolaAvivamentoAno) : "";
+  f.escolaMinistro = !!p.escolaMinistro;
+  f.escolaMinistroStatus = p.escolaMinistroStatus || "";
+  f.escolaMinistroAno = p.escolaMinistroAno ? String(p.escolaMinistroAno) : "";
   f.photoUrl = p.photoUrl || null;
   f.photoPath = p.photoPath || null;
   return f;
@@ -1892,6 +1910,21 @@ function formHtml() {
             { inputMode: "numeric", placeholder: "Ex.: 2026", maxlength: 4 }) +
           '<div aria-hidden="true"></div>'
         : "") +
+      '<hr class="form-divider" aria-hidden="true">' +
+      yesNo("Escola de Ministro:", "escolaMinistro", f.escolaMinistro) +
+      (f.escolaMinistro
+        ? '<div><span class="flabel">Status</span><div class="chips" style="margin-top:0" role="group" aria-label="Status da Escola de Ministro">' +
+            ESCOLA_STATUSES.map(function (s) {
+              var active = f.escolaMinistroStatus === s;
+              return '<button type="button" class="chip' + (active ? " active" : "") + '" aria-pressed="' + active +
+                '" data-action="form-escola-ministro-status" data-value="' + esc(s) + '">' + esc(s) + "</button>";
+            }).join("") + "</div></div>"
+        : '<div aria-hidden="true"></div>') +
+      (f.escolaMinistro && f.escolaMinistroStatus === "Concluído"
+        ? textField("Ano da conclusão", "escolaMinistroAno", f.escolaMinistroAno,
+            { inputMode: "numeric", placeholder: "Ex.: 2026", maxlength: 4 }) +
+          '<div aria-hidden="true"></div>'
+        : "") +
       selectField("Ministério", "ministry", f.ministry, MINISTRIES, "Nenhum") +
       textField("Célula / Grupo", "cellGroup", f.cellGroup) +
     "</div>" +
@@ -1954,6 +1987,16 @@ function escolaLabel(p) {
   if (p.escolaAvivamentoStatus) out += " · " + p.escolaAvivamentoStatus;
   if (p.escolaAvivamentoStatus === "Concluído" && p.escolaAvivamentoAno) {
     out += " · " + p.escolaAvivamentoAno;
+  }
+  return out;
+}
+/* Escola de Ministro: igual a Escola do Avivamento */
+function escolaMinistroLabel(p) {
+  if (!p.escolaMinistro) return "Não";
+  var out = "Sim";
+  if (p.escolaMinistroStatus) out += " · " + p.escolaMinistroStatus;
+  if (p.escolaMinistroStatus === "Concluído" && p.escolaMinistroAno) {
+    out += " · " + p.escolaMinistroAno;
   }
   return out;
 }
@@ -2282,6 +2325,7 @@ function personExportSections(p) {
       ["Encontro com Deus?", encontroLabel(p)],
       ["Reencontro com Deus?", reencontroLabel(p)],
       ["Escola do Avivamento:", escolaLabel(p)],
+      ["Escola de Ministro:", escolaMinistroLabel(p)],
       ["Ministério", p.ministry],
       ["Célula / Grupo", p.cellGroup],
       ["Contato de boas-vindas", p.visitorContactedAt
@@ -3644,7 +3688,7 @@ function syncFormFromDom() {
   var data = new FormData(form);
   ["fullName", "nickname", "birthDate", "sex", "maritalStatus", "cpf", "phone", "email",
    "address", "houseNumber", "cep", "neighborhood", "city", "familyName", "filiacao", "entryDate",
-   "baptismDate", "encontroDeusDate", "reencontroDeusDate", "escolaAvivamentoAno",
+   "baptismDate", "encontroDeusDate", "reencontroDeusDate", "escolaAvivamentoAno", "escolaMinistroAno",
    "ministry", "cellGroup", "notes"].forEach(function (k) {
     var v = data.get(k);
     if (v !== null) state.form[k] = String(v);
@@ -3998,6 +4042,17 @@ function bindForm() {
         (Number(f.escolaAvivamentoAno) < 1900 ||
          Number(f.escolaAvivamentoAno) > new Date().getFullYear())) {
       invalid = ["escolaAvivamentoAno", "Confira o ano da conclusão da Escola do Avivamento: ele parece errado."];
+    } else if (f.escolaMinistro && !f.escolaMinistroStatus) {
+      invalid = ["escolaMinistroAno", "Escola de Ministro: escolha o Status (Em Andamento, Ainda não Fez ou Concluído)."];
+    } else if (f.escolaMinistro && f.escolaMinistroStatus === "Concluído" &&
+        String(f.escolaMinistroAno || "").trim() &&
+        !/^\d{4}$/.test(String(f.escolaMinistroAno).trim())) {
+      invalid = ["escolaMinistroAno", "Confira o ano da conclusão da Escola de Ministro: são 4 números (ex.: 2026) ou deixe o campo vazio."];
+    } else if (f.escolaMinistro && f.escolaMinistroStatus === "Concluído" &&
+        String(f.escolaMinistroAno || "").trim() &&
+        (Number(f.escolaMinistroAno) < 1900 ||
+         Number(f.escolaMinistroAno) > new Date().getFullYear())) {
+      invalid = ["escolaMinistroAno", "Confira o ano da conclusão da Escola de Ministro: ele parece errado."];
     } else if (f.cep.trim() && f.cep.replace(/\D/g, "").length !== 8) {
       invalid = ["cep", "Confira o CEP: são 8 números (ex.: 12345-678) ou deixe o campo vazio."];
     } else if (f.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())) {
@@ -4418,6 +4473,11 @@ document.addEventListener("click", function (e) {
   else if (action === "form-escola-status") {
     syncFormFromDom();
     state.form.escolaAvivamentoStatus = target.getAttribute("data-value");
+    render();
+  }
+  else if (action === "form-escola-ministro-status") {
+    syncFormFromDom();
+    state.form.escolaMinistroStatus = target.getAttribute("data-value");
     render();
   }
   else if (action === "yesno") {
