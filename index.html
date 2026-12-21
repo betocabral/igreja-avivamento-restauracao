@@ -1,0 +1,1646 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<meta name="theme-color" content="#0b0906" />
+<meta name="apple-mobile-web-app-title" content="Avivamento e Restauração" />
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0906'/%3E%3Cg transform='translate(8 6) scale(2)'%3E%3Cpath d='M12 3c1 3.5-3.5 5.2-3.5 9a3.5 3.5 0 0 0 7 0c0-1.2-.5-2.2-1.2-3.2 2 1.2 3.7 3.4 3.7 6A6 6 0 0 1 6 14.8C6 9.5 11 7.5 12 3Z' fill='%23c9a227'/%3E%3Cpath d='M12 11.5c.6 2-1.8 2.9-1.8 4.8a1.9 1.9 0 0 0 3.8 0c0-1-.5-1.7-1-2.4.2 1-.3 1.6-.8 1.9.3-1.5-.1-3.1-.2-4.3Z' fill='%23e8c65a'/%3E%3C/g%3E%3C/svg%3E" />
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0906'/%3E%3Cg transform='translate(8 6) scale(2)'%3E%3Cpath d='M12 3c1 3.5-3.5 5.2-3.5 9a3.5 3.5 0 0 0 7 0c0-1.2-.5-2.2-1.2-3.2 2 1.2 3.7 3.4 3.7 6A6 6 0 0 1 6 14.8C6 9.5 11 7.5 12 3Z' fill='%23c9a227'/%3E%3Cpath d='M12 11.5c.6 2-1.8 2.9-1.8 4.8a1.9 1.9 0 0 0 3.8 0c0-1-.5-1.7-1-2.4.2 1-.3 1.6-.8 1.9.3-1.5-.1-3.1-.2-4.3Z' fill='%23e8c65a'/%3E%3C/g%3E%3C/svg%3E" />
+<title>Igreja Avivamento e Restauração — Cadastro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    color-scheme:dark;
+    --bg:#0b0906; --surface:#171310; --surface-2:#201a14;
+    --text:#f7f0dd; --dim:#b8ab8e; --border:#33291a;
+    --accent:#c9a227; --accent-bright:#e8c65a; --on-accent:#1a1405;
+    --danger:#e5735a;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:system-ui,"Segoe UI",Roboto,sans-serif; font-size:17px; line-height:1.45;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  button,input,select,textarea{font:inherit;color:inherit}
+  button{cursor:pointer;background:none;border:none;padding:0}
+  button:disabled{opacity:.45;cursor:default}
+  button,select,input:not([type="checkbox"],[type="radio"]){min-height:44px}
+  .font-display{font-family:"Marcellus",Georgia,"Times New Roman",serif;letter-spacing:.01em;font-weight:400}
+  h1{font-size:34px;line-height:1.18;margin:0}
+  h2{font-size:27px;line-height:1.25;margin:0}
+  p{margin:0}
+  a{color:inherit}
+
+  header.top{
+    position:sticky;top:0;z-index:30;border-bottom:1px solid var(--border);
+    background:rgba(11,9,6,.96);backdrop-filter:blur(8px);
+    padding-top:env(safe-area-inset-top,0px);
+  }
+  nav.tabs{max-width:1024px;margin:0 auto;display:flex;gap:4px;padding:8px}
+  nav.tabs button{
+    position:relative;flex:1;min-height:56px;border-radius:12px;padding:6px 4px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+    font-size:15px;font-weight:600;color:var(--dim);
+  }
+  nav.tabs button.active{background:var(--surface-2);color:var(--accent-bright)}
+  nav.tabs .badge{
+    position:absolute;right:8px;top:6px;min-width:24px;height:24px;padding:0 4px;
+    border-radius:999px;background:var(--accent);color:var(--on-accent);
+    font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;
+  }
+  @media(min-width:640px){
+    nav.tabs button{flex-direction:row;gap:8px;font-size:17px}
+  }
+  main.page{max-width:1024px;margin:0 auto;padding:20px 16px 64px}
+  main.narrow{max-width:768px}
+  .gold{color:var(--accent-bright)}
+  .dim{color:var(--dim)}
+  .rule{height:1px;margin-top:12px;background:linear-gradient(to right,var(--accent),var(--border),transparent)}
+  .head-row{display:flex;align-items:flex-start;gap:12px}
+  .head-row .flame{color:var(--accent);margin-top:4px;flex-shrink:0}
+
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    min-height:48px;border-radius:999px;padding:10px 20px;
+    font-size:17px;font-weight:600;text-decoration:none;text-align:center;
+  }
+  .btn-gold{background:var(--accent);color:var(--on-accent);font-weight:700}
+  .btn-outline{border:1px solid var(--accent);color:var(--accent-bright)}
+  .btn-plain{border:1px solid var(--border);background:var(--surface)}
+  .btn-soft{background:var(--surface-2);color:var(--accent-bright)}
+  .btn-whats{background:#1d3a28;color:#5eeaa0;min-width:48px;padding:10px 16px}
+  .btn-big{width:100%;min-height:64px;font-size:20px;font-weight:700;margin-top:20px}
+  .back{display:inline-flex;align-items:center;gap:4px;min-height:48px;font-size:19px;font-weight:600;color:var(--accent-bright);padding-right:12px}
+  .link-btn{min-height:44px;padding:6px 8px;font-size:17px;font-weight:600;color:var(--accent-bright)}
+
+  .welcome{margin-top:40px;border:1px solid var(--border);background:var(--surface);border-radius:24px;padding:32px 24px;text-align:center}
+  .welcome p.lead{max-width:480px;margin:12px auto 0;font-size:19px;color:var(--dim)}
+  .welcome .btn{margin-top:24px;min-height:56px;padding:12px 32px;font-size:19px}
+
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:24px}
+  @media(min-width:1024px){.stats{grid-template-columns:repeat(4,1fr)}}
+  .stat{border:1px solid var(--border);background:var(--surface);border-radius:24px;padding:20px;text-align:left;min-height:110px}
+  .stat .num{display:block;font-size:52px;line-height:1.1;color:var(--accent-bright)}
+  .stat .lbl{display:block;margin-top:4px;font-size:17px;font-weight:600;color:var(--dim)}
+
+  section.block{margin-top:40px}
+  .section-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+  .stack{display:flex;flex-direction:column;gap:12px;margin-top:12px}
+  .grid2{display:grid;grid-template-columns:1fr;gap:12px;margin-top:16px}
+  @media(min-width:768px){.grid2{grid-template-columns:1fr 1fr}}
+
+  .person{
+    display:flex;align-items:center;gap:12px;border:1px solid var(--border);
+    background:var(--surface);border-radius:16px;padding:12px;
+  }
+  .person-main{flex:1;min-width:0;display:flex;align-items:center;gap:12px;text-align:left;min-height:56px}
+  .avatar{
+    flex-shrink:0;border-radius:50%;border:2px solid var(--accent);
+    background:var(--surface-2);color:var(--accent-bright);
+    display:flex;align-items:center;justify-content:center;object-fit:cover;
+  }
+  .p-name{display:block;font-size:19px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+  .p-name .nick{font-weight:400;color:var(--dim)}
+  .p-sub{display:block;font-size:17px;line-height:1.35;color:var(--dim);overflow-wrap:anywhere}
+  .badge-status{display:inline-block;margin-top:4px;border-radius:999px;padding:3px 12px;font-size:15px;font-weight:600}
+  .st-membro{background:#c9a227;color:#1a1405}
+  .st-congregado{background:#3a2f16;color:#e8c65a}
+  .st-visitante{background:#233026;color:#8fd6a4}
+  .st-novo{background:#2c2438;color:#c4aef0}
+  .st-crianca{background:#33241d;color:#f0b48a}
+
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+  .chip{
+    min-height:48px;border-radius:999px;border:1px solid var(--border);
+    background:var(--surface);color:var(--dim);padding:10px 20px;font-size:17px;font-weight:600;
+  }
+  .chip.active{border-color:var(--accent);background:var(--accent);color:var(--on-accent)}
+  .fam-chip{border:1px solid var(--border);background:var(--surface);border-radius:999px;min-height:48px;padding:10px 20px;font-size:17px;font-weight:600}
+  .fam-chip span{color:var(--accent-bright)}
+
+  .search-wrap{position:relative;margin-top:16px}
+  .search-wrap .ico{position:absolute;left:16px;top:50%;transform:translateY(-50%);color:var(--dim);display:flex;pointer-events:none}
+  .search-wrap input{
+    width:100%;min-height:56px;border-radius:999px;border:1px solid var(--border);
+    background:var(--surface);padding:12px 16px 12px 48px;font-size:19px;outline:none;
+  }
+  .search-wrap input:focus{border-color:var(--accent)}
+  .filter-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:16px}
+  .filter-row select{
+    flex:1;min-width:200px;min-height:48px;border-radius:12px;border:1px solid var(--border);
+    background:var(--surface);padding:10px 16px;font-size:17px;outline:none;color-scheme:dark;
+  }
+  .count{margin-top:16px;color:var(--dim)}
+  .empty{margin-top:24px;border:1px dashed var(--border);border-radius:16px;padding:32px 24px;text-align:center;font-size:19px}
+  .empty .btn{margin-top:16px}
+
+  .title-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+
+  /* ficha */
+  .detail-head{display:flex;flex-direction:column;align-items:center;text-align:center;margin-top:8px}
+  .detail-actions{margin-top:24px;display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
+  .panel{margin-top:24px;border:1px solid var(--border);background:var(--surface);border-radius:16px;padding:16px}
+  .fields{display:grid;grid-template-columns:1fr;gap:12px;margin-top:12px}
+  @media(min-width:640px){.fields{grid-template-columns:1fr 1fr}}
+  .field{background:var(--surface-2);border-radius:12px;padding:12px 16px}
+  .field .fl{font-size:14px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--dim)}
+  .field .fv{margin-top:2px;font-size:19px;overflow-wrap:anywhere}
+  .notes{margin-top:12px;white-space:pre-wrap;border:1px solid var(--border);background:var(--surface);border-radius:16px;padding:16px;font-size:19px}
+  .danger-zone{margin-top:40px;border-top:1px solid var(--border);padding-top:24px}
+  .btn-danger-text{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:10px 16px;font-size:17px;font-weight:600;color:var(--danger)}
+  .confirm{border:1px solid var(--danger);background:var(--surface);border-radius:16px;padding:16px}
+  .confirm .row{display:flex;gap:12px;margin-top:16px;flex-wrap:wrap}
+  .confirm .row .btn{flex:1}
+  .btn-danger{background:var(--danger);color:#2a0f08;font-weight:700}
+
+  /* formulário */
+  form.person-form{margin-top:24px;display:flex;flex-direction:column;gap:20px}
+  .form-grid{display:grid;grid-template-columns:1fr;gap:20px}
+  @media(min-width:640px){.form-grid{grid-template-columns:1fr 1fr}}
+  label.flabel{display:block;margin-bottom:6px;font-size:17px;font-weight:600;color:var(--dim)}
+  .input{
+    width:100%;min-height:56px;border-radius:12px;border:1px solid var(--border);
+    background:var(--surface-2);padding:12px 16px;font-size:19px;outline:none;color-scheme:dark;
+  }
+  .input:focus{border-color:var(--accent)}
+  textarea.input{resize:vertical}
+  .photo-row{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .photo-btns{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+  .yesno{display:flex;gap:8px}
+  .yesno button{
+    flex:1;min-height:56px;border-radius:12px;border:1px solid var(--border);
+    background:var(--surface-2);color:var(--dim);font-size:19px;font-weight:600;
+  }
+  .yesno button.active{border-color:var(--accent);background:var(--accent);color:var(--on-accent)}
+  .form-error{border:1px solid var(--danger);background:var(--surface);border-radius:12px;padding:12px 16px;font-size:19px;color:var(--danger)}
+  .form-actions{display:flex;gap:12px;padding-bottom:16px;flex-wrap:wrap}
+  .form-actions .btn{flex:1;min-height:56px;font-size:19px}
+  .form-actions .btn-gold{flex:2}
+
+  /* visitantes */
+  .visitor{border:1px solid var(--border);background:var(--surface);border-radius:16px;padding:16px}
+  .visitor-top{display:flex;align-items:center;gap:12px}
+  .visitor-foot{margin-top:12px;border-top:1px solid var(--border);padding-top:12px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .done{color:#8fd6a4;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+
+  /* carteirinha / modal */
+  .modal-bg{
+    position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.82);
+    display:flex;align-items:center;justify-content:center;padding:16px;
+    padding-bottom:max(16px,env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  .modal{width:100%;max-width:512px}
+  .id-card{border:2px solid var(--accent);background:#0b0906;border-radius:24px;padding:20px;box-shadow:0 24px 60px rgba(0,0,0,.6)}
+  .id-card .church{text-align:center;font-size:27px;color:var(--accent-bright)}
+  .id-card .sub{text-align:center;margin-top:4px;color:var(--dim)}
+  .id-card .who{margin-top:20px;display:flex;align-items:center;gap:16px}
+  .modal-actions{margin-top:16px;display:flex;gap:12px;flex-wrap:wrap}
+  .modal-actions .btn{flex:1;min-height:56px;font-size:19px}
+
+  #toast{
+    position:fixed;left:16px;right:16px;z-index:50;max-width:448px;margin:0 auto;
+    bottom:calc(96px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    border:1px solid var(--accent);background:var(--surface-2);border-radius:16px;
+    padding:16px 20px;text-align:center;font-size:19px;font-weight:600;
+    box-shadow:0 20px 50px rgba(0,0,0,.55);display:none;
+  }
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  @media print{
+    header.top,#toast,.no-print{display:none !important}
+    body{background:#fff;color:#000}
+  }
+  /* conta / login / administração */
+  .auth-wrap{max-width:560px;margin:0 auto;padding:32px 16px 64px}
+  .auth-card{margin-top:28px;border:1px solid var(--border);background:var(--surface);border-radius:24px;padding:28px 24px}
+  .auth-card form{display:flex;flex-direction:column;gap:18px;margin-top:20px}
+  .auth-switch{display:flex;gap:8px;margin-top:20px}
+  .auth-switch button{flex:1;min-height:56px;border-radius:12px;border:1px solid var(--border);background:var(--surface-2);color:var(--dim);font-size:19px;font-weight:700}
+  .auth-switch button.active{border-color:var(--accent);background:var(--accent);color:var(--on-accent)}
+  .auth-msg{border:1px solid var(--accent);background:var(--surface-2);border-radius:12px;padding:14px 16px;font-size:18px}
+  .loading{text-align:center;padding:80px 16px;font-size:20px;color:var(--dim)}
+  .sync-line{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:16px;color:var(--dim);font-size:16px}
+  .role-badge{display:inline-block;border-radius:999px;padding:3px 12px;font-size:15px;font-weight:700;background:#3a2f16;color:#e8c65a}
+  .role-pendente{background:#33241d;color:#f0b48a}
+  .user-card{border:1px solid var(--border);background:var(--surface);border-radius:16px;padding:16px}
+  .user-card .who-name{font-size:20px;font-weight:700;overflow-wrap:anywhere}
+  .user-card .who-mail{color:var(--dim);overflow-wrap:anywhere}
+  .role-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+  .role-btns button{flex:1;min-width:104px;min-height:52px;border-radius:12px;border:1px solid var(--border);background:var(--surface-2);color:var(--dim);font-size:17px;font-weight:700;padding:8px}
+  .role-btns button.active{border-color:var(--accent);background:var(--accent);color:var(--on-accent)}
+  @media(max-width:480px){nav.tabs button{font-size:13px;padding:6px 1px}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+
+<header class="top">
+  <nav class="tabs" aria-label="Seções do cadastro" id="tabs"></nav>
+</header>
+
+<div id="app"></div>
+<div id="toast" role="status"></div>
+<div id="modal"></div>
+
+<script>
+"use strict";
+
+/* ===== dados: Supabase (nuvem, sincroniza entre aparelhos) ===== */
+var SUPABASE_URL = "https://gsibtmztkhiwegxzpovs.supabase.co";
+var SUPABASE_KEY = "sb_publishable_jpdxFO2fLaXURNYn4WgAoA_Cx8JJjOF";
+var sb = (window.supabase && window.supabase.createClient)
+  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+var STATUSES = ["Membro", "Congregado", "Visitante", "Novo convertido", "Criança"];
+var MINISTRIES = ["Louvor", "Mídia", "Recepção", "Intercessão", "Infantil", "Diaconato", "Pastoral", "Outro"];
+var MARITAL = ["Solteiro(a)", "Casado(a)", "Divorciado(a)", "Viúvo(a)", "União estável"];
+var STATUS_CLASS = {
+  "Membro": "st-membro", "Congregado": "st-congregado", "Visitante": "st-visitante",
+  "Novo convertido": "st-novo", "Criança": "st-crianca"
+};
+
+var signedPhotoCache = {}; /* caminho no bucket -> URL assinada */
+function statusToDb(v) { return v === "Criança" ? "Crianca" : v; }
+function statusFromDb(v) { return v === "Crianca" ? "Criança" : (v || "Visitante"); }
+function rowToPerson(r) {
+  return {
+    id: r.id, fullName: r.nome || "", nickname: r.apelido || null,
+    birthDate: r.nascimento || null, sex: r.sexo || null,
+    maritalStatus: r.estado_civil || null, cpf: r.cpf || null,
+    phone: r.telefone || null, email: r.email || null,
+    address: r.endereco || null, neighborhood: r.bairro || null, city: r.cidade || null,
+    familyName: r.familia || null, status: statusFromDb(r.status),
+    entryDate: r.data_entrada || null,
+    baptizedWater: !!r.batismo_aguas, baptismDate: r.batismo_aguas_data || null,
+    baptizedSpirit: !!r.batismo_espirito, ministry: r.ministerio || null,
+    cellGroup: r.celula || null, notes: r.observacoes || null,
+    photoPath: r.foto_url || null,
+    photoUrl: r.foto_url ? (signedPhotoCache[r.foto_url] || null) : null,
+    visitorContactedAt: r.ultimo_contato || null,
+    createdAt: r.created_at || null
+  };
+}
+function personToRow(f) {
+  function orNull(v) { var t = String(v || "").trim(); return t ? t : null; }
+  return {
+    nome: f.fullName.trim(), apelido: orNull(f.nickname),
+    nascimento: orNull(f.birthDate), sexo: orNull(f.sex),
+    estado_civil: orNull(f.maritalStatus), cpf: orNull(f.cpf),
+    telefone: orNull(f.phone), email: orNull(f.email),
+    endereco: orNull(f.address), bairro: orNull(f.neighborhood), cidade: orNull(f.city),
+    familia: orNull(f.familyName), status: statusToDb(f.status),
+    data_entrada: orNull(f.entryDate),
+    batismo_aguas: !!f.baptizedWater,
+    batismo_aguas_data: f.baptizedWater ? orNull(f.baptismDate) : null,
+    batismo_espirito: !!f.baptizedSpirit, ministerio: orNull(f.ministry),
+    celula: orNull(f.cellGroup), observacoes: orNull(f.notes)
+  };
+}
+function friendlyError(err) {
+  var m = String((err && err.message) || err || "");
+  if (/Invalid login credentials/i.test(m)) return "E-mail ou senha incorretos. Confira e tente de novo.";
+  if (/Email not confirmed/i.test(m)) return "Seu e-mail ainda não foi confirmado. Abra o link que o Supabase enviou para o seu e-mail e depois entre aqui.";
+  if (/already registered|already exists/i.test(m)) return "Esse e-mail já tem conta. Toque em Entrar e use sua senha.";
+  if (/Password should be/i.test(m)) return "A senha precisa ter pelo menos 6 caracteres.";
+  if (/valid email/i.test(m)) return "Informe um e-mail válido.";
+  if (/rate limit|too many/i.test(m)) return "Muitas tentativas seguidas. Espere um minuto e tente de novo.";
+  if (/Failed to fetch|NetworkError|network/i.test(m)) return "Sem conexão com a internet. Verifique o Wi-Fi ou os dados móveis e tente de novo.";
+  if (/row-level security|permission|policy/i.test(m)) return "Sua conta ainda não tem permissão para isso. Peça a aprovação do administrador.";
+  if (/duplicate key/i.test(m)) return "Esse cadastro já existe.";
+  return "Algo não deu certo: " + (m || "erro desconhecido") + ". Tente de novo.";
+}
+function canEdit() { return state.profile && (state.profile.papel === "admin" || state.profile.papel === "editor"); }
+function isAdmin() { return state.profile && state.profile.papel === "admin"; }
+
+var state = {
+  people: [],
+  authReady: false, user: null, profile: null, profiles: [],
+  authMode: "entrar", authError: "", authMsg: "", authBusy: false, authEmail: "", authNome: "",
+  syncing: false, saving: false, lastSync: null,
+  tab: "inicio",
+  screen: { kind: "tabs" }, /* tabs | detail | form */
+  search: "",
+  statusFilter: "",
+  ministryFilter: "",
+  familyFilter: "",
+  confirmDelete: false,
+  showCard: false,
+  form: null,      /* estado do formulário em edição */
+  formError: ""
+};
+
+/* ===== utilidades ===== */
+function esc(v) {
+  return String(v == null ? "" : v)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+function fold(t) {
+  return String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+}
+function initials(name) {
+  var parts = String(name || "").trim().split(/\s+/).filter(Boolean);
+  var first = parts.length ? parts[0].charAt(0) : "?";
+  var last = parts.length > 1 ? parts[parts.length - 1].charAt(0) : "";
+  return (first + last).toUpperCase();
+}
+function formatDate(v) {
+  if (!v) return "—";
+  var p = String(v).slice(0, 10).split("-");
+  if (p.length !== 3) return "—";
+  return p[2] + "/" + p[1] + "/" + p[0];
+}
+function parseDate(v) {
+  var p = String(v).split("-").map(Number);
+  return new Date(p[0] || 1970, (p[1] || 1) - 1, p[2] || 1);
+}
+function todayISO() {
+  var d = new Date();
+  var m = String(d.getMonth() + 1).padStart(2, "0");
+  var day = String(d.getDate()).padStart(2, "0");
+  return d.getFullYear() + "-" + m + "-" + day;
+}
+function ageOf(birthDate) {
+  if (!birthDate) return null;
+  var birth = parseDate(birthDate), today = new Date();
+  var age = today.getFullYear() - birth.getFullYear();
+  if (today.getMonth() < birth.getMonth() ||
+      (today.getMonth() === birth.getMonth() && today.getDate() < birth.getDate())) age -= 1;
+  return age >= 0 ? age : null;
+}
+function nextBirthday(birthDate) {
+  var birth = parseDate(birthDate);
+  var today = new Date(); today.setHours(0, 0, 0, 0);
+  var date = new Date(today.getFullYear(), birth.getMonth(), birth.getDate());
+  if (date.getTime() < today.getTime()) date = new Date(today.getFullYear() + 1, birth.getMonth(), birth.getDate());
+  return {
+    date: date,
+    days: Math.round((date.getTime() - today.getTime()) / 86400000),
+    turning: date.getFullYear() - birth.getFullYear()
+  };
+}
+function daysLabel(days) {
+  if (days === 0) return "Hoje!";
+  if (days === 1) return "Amanhã";
+  return "em " + days + " dias";
+}
+function whatsappLink(phone, message) {
+  if (!phone) return null;
+  var digits = String(phone).replace(/\D/g, "");
+  if (digits.length === 10 || digits.length === 11) digits = "55" + digits;
+  if (digits.length < 12) return null;
+  var base = "https://wa.me/" + digits;
+  return message ? base + "?text=" + encodeURIComponent(message) : base;
+}
+function downloadBlob(blob, filename) {
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+}
+function exportCsv(people) {
+  var headers = ["Nome completo", "Apelido", "Status", "Nascimento", "Sexo", "Estado civil", "CPF",
+    "Telefone/WhatsApp", "E-mail", "Endereço", "Bairro", "Cidade", "Família",
+    "Data de entrada", "Batizado nas águas", "Data do batismo",
+    "Batizado no Espírito Santo", "Ministério", "Célula/Grupo", "Observações"];
+  function cell(v) {
+    var s = v === true ? "Sim" : v === false ? "Não" : (v == null ? "" : String(v));
+    return '"' + s.replace(/"/g, '""') + '"';
+  }
+  var lines = people.map(function (p) {
+    return [p.fullName, p.nickname, p.status, p.birthDate ? formatDate(p.birthDate) : "", p.sex,
+      p.maritalStatus, p.cpf, p.phone, p.email, p.address, p.neighborhood, p.city, p.familyName,
+      p.entryDate ? formatDate(p.entryDate) : "",
+      p.baptizedWater, p.baptismDate ? formatDate(p.baptismDate) : "", p.baptizedSpirit,
+      p.ministry, p.cellGroup, p.notes].map(cell).join(";");
+  });
+  var csv = "\uFEFF" + [headers.map(cell).join(";")].concat(lines).join("\r\n");
+  downloadBlob(new Blob([csv], { type: "text/csv;charset=utf-8" }), "pessoas-da-igreja.csv");
+}
+function firstName(p) { return p.nickname || String(p.fullName).split(" ")[0]; }
+function byName(a, b) { return a.fullName.localeCompare(b.fullName, "pt-BR"); }
+
+/* ===== ícones ===== */
+function icon(paths, size) {
+  return '<svg width="' + (size || 24) + '" height="' + (size || 24) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0">' + paths + "</svg>";
+}
+var I = {
+  home: icon('<path d="m3 10.5 9-7.5 9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/>'),
+  users: icon('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5"/><path d="M16 5.2a3.5 3.5 0 0 1 0 5.9M18.5 15.4c1.6.7 2.7 2.2 3 4.6"/>'),
+  cake: icon('<path d="M4 21h16M5 21v-6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v6"/><path d="M5 17c1.5 1.2 3 1.2 4.5 0s3-1.2 4.5 0 3 1.2 4.5 0"/><path d="M12 9V6M12 3.5a1.3 1.3 0 1 0 0-.01"/>'),
+  heart: icon('<path d="M12 20.5C6 16.5 3 13.3 3 9.6 3 6.9 5 5 7.5 5c1.8 0 3.5 1 4.5 2.6C13 6 14.7 5 16.5 5 19 5 21 6.9 21 9.6c0 3.7-3 6.9-9 10.9Z"/>'),
+  search: icon('<circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4.6-4.6"/>', 22),
+  plus: icon('<path d="M12 5v14M5 12h14"/>', 28),
+  back: icon('<path d="m14.5 5.5-6.5 6.5 6.5 6.5"/>'),
+  check: icon('<path d="m4.5 12.5 5 5 10-11"/>', 22),
+  pencil: icon('<path d="M16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1 1-4Z"/>', 22),
+  trash: icon('<path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/>', 22),
+  download: icon('<path d="M12 4v11m0 0 4.5-4.5M12 15 7.5 10.5M4.5 20h15"/>', 22),
+  card: icon('<rect x="3" y="5.5" width="18" height="13" rx="2"/><circle cx="8.5" cy="11" r="2"/><path d="M5.8 16.5c.6-1.4 1.5-2 2.7-2s2.1.6 2.7 2M14.5 10h4M14.5 13.5h4"/>', 22),
+  flame: icon('<path d="M12 3c1 3.5-3.5 5.2-3.5 9a3.5 3.5 0 0 0 7 0c0-1.2-.5-2.2-1.2-3.2 2 1.2 3.7 3.4 3.7 6A6 6 0 0 1 6 14.8C6 9.5 11 7.5 12 3Z"/>', 30),
+  whatsapp: icon('<path d="M20 11.8a8 8 0 0 1-11.7 7.1L4 20l1.2-4.1A8 8 0 1 1 20 11.8Z"/><path d="M9 9.2c0 3 2.8 5.8 5.8 5.8l1-1.8-2.4-1-1 .8a6.6 6.6 0 0 1-2.4-2.4l.8-1-1-2.4Z"/>'),
+  camera: icon('<path d="M4 8h3l2-2.5h6L17 8h3v11H4Z"/><circle cx="12" cy="13" r="3.2"/>', 22),
+  user: icon('<circle cx="12" cy="8" r="3.8"/><path d="M4.5 20.5c1-3.6 3.9-5.5 7.5-5.5s6.5 1.9 7.5 5.5"/>'),
+  refresh: icon('<path d="M20 12a8 8 0 1 1-2.3-5.6M20 3.5v4h-4"/>', 22),
+  logout: icon('<path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h11"/>', 22),
+  cloud: icon('<path d="M7 18h10a4 4 0 0 0 .8-7.9A6 6 0 0 0 6.2 12 3.8 3.8 0 0 0 7 18Z"/>', 22)
+};
+
+/* ===== peças ===== */
+function avatarHtml(p, size) {
+  size = size || 56;
+  if (p.photoUrl) {
+    return '<img class="avatar" src="' + esc(p.photoUrl) + '" alt="Foto de ' + esc(p.fullName) +
+      '" width="' + size + '" height="' + size + '" style="width:' + size + "px;height:" + size + 'px">';
+  }
+  return '<span class="avatar font-display" aria-hidden="true" style="width:' + size + "px;height:" + size +
+    "px;font-size:" + Math.round(size * 0.36) + 'px">' + esc(initials(p.fullName)) + "</span>";
+}
+function statusBadge(status) {
+  return '<span class="badge-status ' + (STATUS_CLASS[status] || "st-congregado") + '">' + esc(status) + "</span>";
+}
+function whatsBtn(p, message, label) {
+  var link = whatsappLink(p.phone, message);
+  if (!link) return "";
+  return '<a class="btn btn-whats" href="' + esc(link) + '" target="_blank" rel="noreferrer" aria-label="' +
+    esc(label || ("Abrir WhatsApp de " + p.fullName)) + '">' + I.whatsapp +
+    (label ? "<span>" + esc(label) + "</span>" : "") + "</a>";
+}
+function personRow(p, subtitle, rightHtml) {
+  var sub = subtitle != null ? subtitle :
+    [p.ministry, p.familyName ? "Família " + p.familyName : null, p.phone].filter(Boolean).join(" · ");
+  return '<div class="person">' +
+    '<button type="button" class="person-main" data-action="open" data-id="' + p.id +
+      '" aria-label="Abrir ficha de ' + esc(p.fullName) + '">' +
+      avatarHtml(p) +
+      '<span style="min-width:0">' +
+        '<span class="p-name">' + esc(p.fullName) +
+          (p.nickname ? ' <span class="nick">(' + esc(p.nickname) + ")</span>" : "") + "</span>" +
+        (sub ? '<span class="p-sub">' + esc(sub) + "</span>" : "") +
+        statusBadge(p.status) +
+      "</span>" +
+    "</button>" +
+    (rightHtml != null ? rightHtml : whatsBtn(p)) +
+  "</div>";
+}
+function birthdaySubtitle(next) {
+  return next.date.getDate() + "/" + String(next.date.getMonth() + 1).padStart(2, "0") +
+    " · faz " + next.turning + " anos · " + daysLabel(next.days);
+}
+
+/* ===== listas derivadas ===== */
+function sortedPeople() { return state.people.slice().sort(byName); }
+function familiesList() {
+  var map = {};
+  state.people.forEach(function (p) {
+    if (p.familyName) map[p.familyName] = (map[p.familyName] || 0) + 1;
+  });
+  return Object.keys(map).sort(function (a, b) { return a.localeCompare(b, "pt-BR"); })
+    .map(function (name) { return { name: name, count: map[name] }; });
+}
+function birthdaysList() {
+  return state.people.filter(function (p) { return p.birthDate; })
+    .map(function (p) { return { person: p, next: nextBirthday(p.birthDate) }; })
+    .sort(function (a, b) { return a.next.days - b.next.days; });
+}
+function visitorsList() {
+  return state.people
+    .filter(function (p) { return p.status === "Visitante" || p.status === "Novo convertido"; })
+    .sort(function (a, b) {
+      var ac = a.visitorContactedAt ? 1 : 0, bc = b.visitorContactedAt ? 1 : 0;
+      if (ac !== bc) return ac - bc;
+      return String(b.createdAt || "").localeCompare(String(a.createdAt || ""));
+    });
+}
+function filteredPeople() {
+  var q = fold(state.search.trim());
+  var qDigits = state.search.replace(/\D/g, "");
+  return sortedPeople().filter(function (p) {
+    if (state.statusFilter && p.status !== state.statusFilter) return false;
+    if (state.ministryFilter && p.ministry !== state.ministryFilter) return false;
+    if (state.familyFilter && p.familyName !== state.familyFilter) return false;
+    if (!q) return true;
+    if (fold(p.fullName + " " + (p.nickname || "") + " " + (p.familyName || "")).indexOf(q) !== -1) return true;
+    if (qDigits.length >= 3 && String(p.phone || "").replace(/\D/g, "").indexOf(qDigits) !== -1) return true;
+    return false;
+  });
+}
+function findPerson(id) {
+  for (var i = 0; i < state.people.length; i++) {
+    if (String(state.people[i].id) === String(id)) return state.people[i];
+  }
+  return null;
+}
+
+/* ===== telas ===== */
+function renderTabs() {
+  var nav = document.getElementById("tabs");
+  if (!state.user || !state.profile || state.profile.papel === "pendente") { nav.innerHTML = ""; return; }
+  var pending = visitorsList().filter(function (p) { return !p.visitorContactedAt; }).length;
+  var pendingUsers = isAdmin()
+    ? state.profiles.filter(function (u) { return u.papel === "pendente"; }).length : 0;
+  var tabs = [
+    { key: "inicio", label: "Início", icon: I.home },
+    { key: "pessoas", label: "Pessoas", icon: I.users },
+    { key: "aniversarios", label: "Aniversários", icon: I.cake },
+    { key: "visitantes", label: "Visitantes", icon: I.heart, badge: pending || 0 },
+    { key: "conta", label: "Conta", icon: I.user, badge: pendingUsers || 0 }
+  ];
+  document.getElementById("tabs").innerHTML = tabs.map(function (t) {
+    var active = state.screen.kind === "tabs" && state.tab === t.key;
+    return '<button type="button" data-action="tab" data-tab="' + t.key + '"' +
+      (active ? ' class="active" aria-current="page"' : "") + ">" +
+      t.icon + "<span>" + t.label + "</span>" +
+      (t.badge ? '<span class="badge">' + t.badge + "</span>" : "") +
+      "</button>";
+  }).join("");
+}
+
+function homeHtml() {
+  var people = state.people;
+  var thisMonth = new Date().getMonth();
+  var stats = [
+    { label: "Pessoas", value: people.length, tab: "pessoas" },
+    { label: "Membros", value: people.filter(function (p) { return p.status === "Membro"; }).length, tab: "pessoas" },
+    { label: "Visitantes", value: people.filter(function (p) { return p.status === "Visitante"; }).length, tab: "visitantes" },
+    { label: "Aniversários do mês", value: people.filter(function (p) {
+        return p.birthDate && parseDate(p.birthDate).getMonth() === thisMonth;
+      }).length, tab: "aniversarios" }
+  ];
+  var pending = visitorsList().filter(function (p) { return !p.visitorContactedAt; }).slice(0, 3);
+  var bdays = birthdaysList().slice(0, 5);
+  var fams = familiesList();
+
+  var html = '<main class="page">' +
+    '<div class="head-row"><span class="flame">' + I.flame + "</span><div>" +
+      '<h1 class="font-display gold">Igreja Avivamento e Restauração</h1>' +
+      '<p class="dim" style="margin-top:4px;font-size:19px">Cadastro de pessoas</p>' +
+    "</div></div>" +
+    '<div class="rule"></div>' +
+    '<div class="sync-line"><span style="display:inline-flex;align-items:center;gap:6px">' + I.cloud +
+      (state.syncing ? "Sincronizando…" :
+        "Sincronizado na nuvem" + (state.lastSync ? " · atualizado às " + state.lastSync : "")) +
+      '</span><button type="button" class="link-btn" data-action="refresh">' + I.refresh + " Atualizar</button></div>";
+
+  if (people.length === 0) {
+    html += '<div class="welcome">' +
+      '<p class="font-display gold" style="font-size:27px">Bem-vindo(a) ao cadastro da igreja</p>' +
+      '<p class="lead">Aqui ficam as fichas de membros, congregados, visitantes e crianças — com ' +
+      "aniversários, famílias, ministérios e acompanhamento de quem chega.</p>" +
+      (canEdit()
+        ? '<button type="button" class="btn btn-gold" data-action="new">Cadastrar a primeira pessoa</button>'
+        : '<p class="lead">Ninguém cadastrado ainda.</p>') +
+      "</div>";
+  } else {
+    html += '<div class="stats">' + stats.map(function (c) {
+      return '<button type="button" class="stat" data-action="tab" data-tab="' + c.tab +
+        '" aria-label="' + esc(c.label) + ": " + c.value + '. Abrir.">' +
+        '<span class="num font-display">' + c.value + "</span>" +
+        '<span class="lbl">' + esc(c.label) + "</span></button>";
+    }).join("") + "</div>";
+
+    if (canEdit()) {
+      html += '<button type="button" class="btn btn-gold btn-big" data-action="new">' + I.plus + " Cadastrar pessoa</button>";
+    }
+
+    if (pending.length) {
+      html += '<section class="block"><div class="section-head">' +
+        '<h2 class="font-display gold">Visitantes para acompanhar</h2>' +
+        '<button type="button" class="link-btn" data-action="tab" data-tab="visitantes">Ver todos</button></div>' +
+        '<div class="stack">' + pending.map(function (p) { return personRow(p); }).join("") + "</div></section>";
+    }
+    if (bdays.length) {
+      html += '<section class="block"><div class="section-head">' +
+        '<h2 class="font-display gold">Próximos aniversários</h2>' +
+        '<button type="button" class="link-btn" data-action="tab" data-tab="aniversarios">Ver todos</button></div>' +
+        '<div class="stack">' + bdays.map(function (b) {
+          return personRow(b.person, birthdaySubtitle(b.next));
+        }).join("") + "</div></section>";
+    }
+    if (fams.length) {
+      html += '<section class="block"><h2 class="font-display gold">Famílias</h2><div class="chips">' +
+        fams.map(function (f) {
+          return '<button type="button" class="fam-chip" data-action="family" data-name="' + esc(f.name) +
+            '" aria-label="Ver família ' + esc(f.name) + ", " + f.count + (f.count === 1 ? " pessoa" : " pessoas") + '">' +
+            esc(f.name) + " <span>· " + f.count + (f.count === 1 ? " pessoa" : " pessoas") + "</span></button>";
+        }).join("") + "</div></section>";
+    }
+  }
+  return html + "</main>";
+}
+
+function peopleResultsHtml() {
+  var list = filteredPeople();
+  var html = '<p class="count">' + (list.length === 1 ? "1 pessoa encontrada" : list.length + " pessoas encontradas") + "</p>";
+  if (list.length === 0) {
+    html += '<div class="empty"><p>' +
+      (state.people.length === 0 ? "Ninguém cadastrado ainda." : "Nenhuma pessoa com esses filtros.") +
+      "</p>" + (canEdit()
+        ? '<button type="button" class="btn btn-gold" data-action="new">Cadastrar pessoa</button>' : "") + "</div>";
+  } else {
+    html += '<div class="grid2">' + list.map(function (p) { return personRow(p); }).join("") + "</div>";
+  }
+  return html;
+}
+
+function peopleHtml() {
+  var chips = [{ label: "Todos", value: "" }].concat(
+    STATUSES.map(function (s) { return { label: s, value: s }; }));
+  return '<main class="page">' +
+    '<div class="title-row"><h1 class="font-display">Pessoas</h1>' +
+      (canEdit()
+        ? '<button type="button" class="btn btn-gold" data-action="new">' + I.plus + " Cadastrar pessoa</button>"
+        : "") + "</div>" +
+    '<div class="search-wrap"><span class="ico">' + I.search + "</span>" +
+      '<input type="search" id="search" aria-label="Buscar por nome ou telefone" ' +
+      'placeholder="Buscar por nome ou telefone…" value="' + esc(state.search) + '"></div>' +
+    '<div class="chips" role="group" aria-label="Filtrar por status">' +
+      chips.map(function (c) {
+        var active = state.statusFilter === c.value;
+        return '<button type="button" class="chip' + (active ? " active" : "") +
+          '" aria-pressed="' + active + '" data-action="status-filter" data-value="' + esc(c.value) + '">' +
+          esc(c.label) + "</button>";
+      }).join("") + "</div>" +
+    '<div class="filter-row">' +
+      '<label class="sr-only" for="ministry-filter">Filtrar por ministério</label>' +
+      '<select id="ministry-filter">' +
+        '<option value="">Todos os ministérios</option>' +
+        MINISTRIES.map(function (m) {
+          return '<option value="' + esc(m) + '"' + (state.ministryFilter === m ? " selected" : "") + ">" + esc(m) + "</option>";
+        }).join("") +
+      "</select>" +
+      (state.familyFilter
+        ? '<button type="button" class="btn btn-soft" data-action="clear-family" aria-label="Limpar filtro da família ' +
+          esc(state.familyFilter) + '">Família ' + esc(state.familyFilter) + " ✕</button>"
+        : "") +
+      '<button type="button" class="btn btn-plain" id="export-btn" data-action="export"' +
+        (filteredPeople().length === 0 ? " disabled" : "") + ">" + I.download + " Exportar CSV</button>" +
+    "</div>" +
+    '<div id="people-results">' + peopleResultsHtml() + "</div>" +
+  "</main>";
+}
+
+function birthdaysHtml() {
+  var list = birthdaysList();
+  var html = '<main class="page narrow"><h1 class="font-display">Aniversariantes</h1>';
+  if (list.length === 0) {
+    html += '<p class="empty dim">Nenhuma data de nascimento cadastrada ainda. Ao cadastrar uma pessoa, ' +
+      "informe o nascimento para ela aparecer aqui.</p>";
+  } else {
+    html += '<div class="stack" style="margin-top:20px">' + list.map(function (b) {
+      var msg = "Olá, " + firstName(b.person) + "! A Igreja Avivamento e Restauração deseja um feliz " +
+        "aniversário! Que Deus abençoe muito a sua vida.";
+      return personRow(b.person, birthdaySubtitle(b.next), whatsBtn(b.person, msg));
+    }).join("") + "</div>";
+  }
+  return html + "</main>";
+}
+
+function visitorsHtml() {
+  var list = visitorsList();
+  var html = '<main class="page narrow"><h1 class="font-display">Visitantes e novos convertidos</h1>' +
+    '<p class="dim" style="margin-top:8px;font-size:19px">Quem chegou há pouco e merece um contato de boas-vindas.</p>';
+  if (list.length === 0) {
+    html += '<div class="empty"><p class="dim">Nenhum visitante ou novo convertido cadastrado no momento.</p>' +
+      (canEdit() ? '<button type="button" class="btn btn-gold" data-action="new">Cadastrar pessoa</button>' : "") + "</div>";
+  } else {
+    html += '<div class="stack" style="margin-top:20px">' + list.map(function (p) {
+      var msg = "Olá, " + firstName(p) + "! Aqui é da Igreja Avivamento e Restauração. Ficamos muito " +
+        "felizes com a sua visita! Como podemos orar por você?";
+      var foot = p.visitorContactedAt
+        ? '<span class="done">' + I.check + " Contato feito em " + formatDate(p.visitorContactedAt) + "</span>" +
+          (canEdit() ? '<button type="button" class="link-btn dim" data-action="contact" data-id="' + p.id + '">Desmarcar</button>' : "")
+        : (canEdit()
+          ? '<button type="button" class="btn btn-soft" data-action="contact" data-id="' + p.id + '">' +
+            I.check + " Marcar contato feito</button>"
+          : '<span class="dim">Aguardando contato de boas-vindas.</span>');
+      return '<div class="visitor"><div class="visitor-top">' +
+        '<button type="button" class="person-main" data-action="open" data-id="' + p.id +
+          '" aria-label="Abrir ficha de ' + esc(p.fullName) + '">' + avatarHtml(p) +
+          '<span style="min-width:0"><span class="p-name">' + esc(p.fullName) + "</span>" +
+          '<span class="p-sub">' +
+            (p.entryDate ? "Chegou em " + formatDate(p.entryDate) : "Data de entrada não informada") +
+            (p.phone ? " · " + esc(p.phone) : "") + "</span>" +
+          statusBadge(p.status) + "</span></button>" +
+        whatsBtn(p, msg) +
+        '</div><div class="visitor-foot">' + foot + "</div></div>";
+    }).join("") + "</div>";
+  }
+  return html + "</main>";
+}
+
+function fieldHtml(label, value) {
+  if (!value) return "";
+  return '<div class="field"><p class="fl">' + esc(label) + '</p><p class="fv">' + esc(value) + "</p></div>";
+}
+
+function detailHtml(p) {
+  var age = ageOf(p.birthDate);
+  var isVisitor = p.status === "Visitante" || p.status === "Novo convertido";
+  var family = state.people.filter(function (m) {
+    return m.id !== p.id && p.familyName && m.familyName === p.familyName;
+  }).sort(byName);
+
+  var html = '<main class="page narrow">' +
+    '<button type="button" class="back" data-action="back">' + I.back + " Voltar</button>" +
+    '<div class="detail-head">' + avatarHtml(p, 128) +
+      '<h1 class="font-display" style="margin-top:16px">' + esc(p.fullName) + "</h1>" +
+      (p.nickname ? '<p class="dim" style="margin-top:4px;font-size:19px">“' + esc(p.nickname) + "”</p>" : "") +
+      '<div style="margin-top:12px">' + statusBadge(p.status) + "</div>" +
+      (age !== null
+        ? '<p class="dim" style="margin-top:8px">' + age + (age === 1 ? " ano" : " anos") +
+          (p.birthDate ? " · nasceu em " + formatDate(p.birthDate) : "") + "</p>"
+        : "") +
+    "</div>" +
+    '<div class="detail-actions">' +
+      whatsBtn(p, null, "WhatsApp") +
+      '<button type="button" class="btn btn-outline" data-action="card">' + I.card + " Carteirinha</button>" +
+      (canEdit()
+        ? '<button type="button" class="btn btn-gold" data-action="edit">' + I.pencil + " Editar</button>"
+        : "") +
+    "</div>";
+
+  if (isVisitor) {
+    html += '<div class="panel"><p style="font-size:19px;font-weight:600">Acompanhamento</p>' +
+      '<p class="dim" style="margin-top:4px">' +
+        (p.visitorContactedAt
+          ? "Contato feito em " + formatDate(p.visitorContactedAt) + "."
+          : "Ainda não foi contatado(a). Que tal mandar uma mensagem de boas-vindas?") + "</p>" +
+      (canEdit()
+        ? '<button type="button" class="btn btn-soft" style="margin-top:12px" data-action="contact" data-id="' + p.id + '">' +
+          I.check + (p.visitorContactedAt ? " Desmarcar contato" : " Marcar contato feito") + "</button>"
+        : "") + "</div>";
+  }
+
+  html += '<h2 class="font-display gold" style="margin-top:32px">Dados pessoais</h2><div class="fields">' +
+    fieldHtml("Nascimento", p.birthDate ? formatDate(p.birthDate) : null) +
+    fieldHtml("Sexo", p.sex) +
+    fieldHtml("Estado civil", p.maritalStatus) +
+    fieldHtml("CPF", p.cpf) +
+    fieldHtml("Telefone / WhatsApp", p.phone) +
+    fieldHtml("E-mail", p.email) +
+    fieldHtml("Endereço", [p.address, p.neighborhood, p.city].filter(Boolean).join(" · ") || null) +
+    fieldHtml("Família", p.familyName) +
+    "</div>";
+
+  html += '<h2 class="font-display gold" style="margin-top:32px">Vida na igreja</h2><div class="fields">' +
+    fieldHtml("Status", p.status) +
+    fieldHtml("Data de entrada", p.entryDate ? formatDate(p.entryDate) : null) +
+    fieldHtml("Batismo nas águas", p.baptizedWater
+      ? "Sim" + (p.baptismDate ? " · " + formatDate(p.baptismDate) : "") : "Não") +
+    fieldHtml("Batismo no Espírito Santo", p.baptizedSpirit ? "Sim" : "Não") +
+    fieldHtml("Ministério", p.ministry) +
+    fieldHtml("Célula / Grupo", p.cellGroup) +
+    "</div>";
+
+  if (p.notes) {
+    html += '<h2 class="font-display gold" style="margin-top:32px">Observações pastorais</h2>' +
+      '<p class="notes">' + esc(p.notes) + "</p>";
+  }
+  if (family.length) {
+    html += '<h2 class="font-display gold" style="margin-top:32px">Família ' + esc(p.familyName) + "</h2>" +
+      '<div class="stack">' + family.map(function (m) { return personRow(m); }).join("") + "</div>";
+  }
+
+  if (!isAdmin()) return html + "</main>";
+  html += '<div class="danger-zone">';
+  if (!state.confirmDelete) {
+    html += '<button type="button" class="btn-danger-text" data-action="delete-ask">' + I.trash + " Excluir cadastro</button>";
+  } else {
+    html += '<div class="confirm"><p style="font-size:19px;font-weight:600">Excluir o cadastro de ' +
+      esc(p.fullName) + "?</p>" +
+      '<p class="dim" style="margin-top:4px">Essa ação não pode ser desfeita.</p>' +
+      '<div class="row">' +
+        '<button type="button" class="btn btn-danger" data-action="delete-yes">Sim, excluir</button>' +
+        '<button type="button" class="btn btn-plain" data-action="delete-cancel">Cancelar</button>' +
+      "</div></div>";
+  }
+  return html + "</div></main>";
+}
+
+/* ===== formulário ===== */
+function emptyForm() {
+  return {
+    id: null, fullName: "", nickname: "", birthDate: "", sex: "", maritalStatus: "", cpf: "",
+    phone: "", email: "", address: "", neighborhood: "", city: "", familyName: "",
+    status: "Visitante", entryDate: todayISO(),
+    baptizedWater: false, baptismDate: "", baptizedSpirit: false,
+    ministry: "", cellGroup: "", notes: "", photoUrl: null, photoPath: null,
+    photoChanged: false, photoRemoved: false
+  };
+}
+function formFromPerson(p) {
+  var f = emptyForm();
+  Object.keys(f).forEach(function (k) { if (p[k] !== undefined && p[k] !== null) f[k] = p[k]; });
+  f.id = p.id;
+  ["nickname", "birthDate", "sex", "maritalStatus", "cpf", "phone", "email", "address",
+   "neighborhood", "city", "familyName", "entryDate", "baptismDate",
+   "ministry", "cellGroup", "notes"].forEach(function (k) { if (!f[k]) f[k] = ""; });
+  f.baptizedWater = !!p.baptizedWater;
+  f.baptizedSpirit = !!p.baptizedSpirit;
+  f.photoUrl = p.photoUrl || null;
+  f.photoPath = p.photoPath || null;
+  return f;
+}
+function textField(label, name, value, opts) {
+  opts = opts || {};
+  var id = "f-" + name;
+  return '<div><label class="flabel" for="' + id + '">' + esc(label) + "</label>" +
+    '<input class="input" id="' + id + '" name="' + name + '" type="' + (opts.type || "text") + '"' +
+    (opts.inputMode ? ' inputmode="' + opts.inputMode + '"' : "") +
+    (opts.placeholder ? ' placeholder="' + esc(opts.placeholder) + '"' : "") +
+    (opts.list ? ' list="' + opts.list + '"' : "") +
+    ' value="' + esc(value) + '"></div>';
+}
+function selectField(label, name, value, options, emptyLabel) {
+  var id = "f-" + name;
+  return '<div><label class="flabel" for="' + id + '">' + esc(label) + "</label>" +
+    '<select class="input" id="' + id + '" name="' + name + '">' +
+    '<option value="">' + esc(emptyLabel) + "</option>" +
+    options.map(function (o) {
+      return '<option value="' + esc(o) + '"' + (value === o ? " selected" : "") + ">" + esc(o) + "</option>";
+    }).join("") + "</select></div>";
+}
+function yesNo(label, name, value) {
+  return '<div><span class="flabel">' + esc(label) + '</span><div class="yesno" role="group" aria-label="' + esc(label) + '">' +
+    '<button type="button" data-action="yesno" data-name="' + name + '" data-value="1" aria-pressed="' + !!value +
+      '" class="' + (value ? "active" : "") + '">Sim</button>' +
+    '<button type="button" data-action="yesno" data-name="' + name + '" data-value="0" aria-pressed="' + !value +
+      '" class="' + (!value ? "active" : "") + '">Não</button>' +
+    "</div></div>";
+}
+
+function formHtml() {
+  var f = state.form;
+  var isEdit = f.id !== null;
+  var fams = familiesList().map(function (x) { return x.name; });
+  var photoPreview = f.photoUrl
+    ? '<img class="avatar" src="' + esc(f.photoUrl) + '" alt="Foto escolhida" width="96" height="96" style="width:96px;height:96px">'
+    : '<span class="avatar font-display" aria-hidden="true" id="photo-initials" style="width:96px;height:96px;font-size:34px;border-style:dashed;border-color:var(--border)">' +
+      esc(f.fullName.trim() ? initials(f.fullName) : "?") + "</span>";
+
+  return '<main class="page narrow">' +
+    '<button type="button" class="back" data-action="form-cancel">' + I.back + " Voltar</button>" +
+    '<h1 class="font-display" style="margin-top:8px">' + (isEdit ? "Editar pessoa" : "Cadastrar pessoa") + "</h1>" +
+    '<form class="person-form" id="person-form" novalidate>' +
+
+    '<div class="photo-row">' + photoPreview +
+      '<div class="photo-btns">' +
+        '<button type="button" class="btn btn-outline" data-action="photo-add">' + I.camera +
+          (f.photoUrl ? " Trocar foto" : " Adicionar foto") + "</button>" +
+        (f.photoUrl
+          ? '<button type="button" class="btn-danger-text" data-action="photo-remove">Remover foto</button>' : "") +
+      "</div>" +
+      '<input type="file" id="photo-input" accept="image/*" aria-label="Escolher foto da pessoa" class="sr-only">' +
+    "</div>" +
+
+    textField("Nome completo *", "fullName", f.fullName, { placeholder: "Ex.: Maria da Silva" }) +
+    '<div class="form-grid">' +
+      textField("Apelido", "nickname", f.nickname) +
+      textField("Data de nascimento", "birthDate", f.birthDate, { type: "date" }) +
+      selectField("Sexo", "sex", f.sex, ["Feminino", "Masculino"], "Não informado") +
+      selectField("Estado civil", "maritalStatus", f.maritalStatus, MARITAL, "Não informado") +
+      textField("Telefone / WhatsApp", "phone", f.phone, { type: "tel", inputMode: "tel", placeholder: "(85) 99999-9999" }) +
+      textField("E-mail", "email", f.email, { type: "email", inputMode: "email" }) +
+      textField("CPF (opcional)", "cpf", f.cpf, { inputMode: "numeric", placeholder: "000.000.000-00" }) +
+      "<div>" + textField("Família", "familyName", f.familyName, { placeholder: "Ex.: Silva", list: "familias-conhecidas" }) +
+        '<datalist id="familias-conhecidas">' +
+          fams.map(function (n) { return '<option value="' + esc(n) + '"></option>'; }).join("") +
+        "</datalist></div>" +
+    "</div>" +
+    textField("Endereço", "address", f.address, { placeholder: "Rua, número" }) +
+    '<div class="form-grid">' +
+      textField("Bairro", "neighborhood", f.neighborhood) +
+      textField("Cidade", "city", f.city) +
+    "</div>" +
+
+    '<h2 class="font-display gold">Vida na igreja</h2>' +
+    '<div><span class="flabel">Status</span><div class="chips" style="margin-top:0" role="group" aria-label="Status">' +
+      STATUSES.map(function (s) {
+        var active = f.status === s;
+        return '<button type="button" class="chip' + (active ? " active" : "") + '" aria-pressed="' + active +
+          '" data-action="form-status" data-value="' + esc(s) + '">' + esc(s) + "</button>";
+      }).join("") + "</div></div>" +
+    '<div class="form-grid">' +
+      textField("Data de entrada na igreja", "entryDate", f.entryDate, { type: "date" }) +
+      yesNo("Batizado(a) nas águas?", "baptizedWater", f.baptizedWater) +
+      (f.baptizedWater
+        ? textField("Data do batismo", "baptismDate", f.baptismDate, { type: "date" })
+        : '<div aria-hidden="true"></div>') +
+      yesNo("Batizado(a) no Espírito Santo?", "baptizedSpirit", f.baptizedSpirit) +
+      selectField("Ministério", "ministry", f.ministry, MINISTRIES, "Nenhum") +
+      textField("Célula / Grupo", "cellGroup", f.cellGroup) +
+    "</div>" +
+    '<div><label class="flabel" for="f-notes">Observações pastorais</label>' +
+      '<textarea class="input" id="f-notes" name="notes" rows="4" ' +
+      'placeholder="Pedidos de oração, acompanhamento, visitas…">' + esc(f.notes) + "</textarea></div>" +
+
+    (state.formError ? '<p class="form-error" role="alert">' + esc(state.formError) + "</p>" : "") +
+
+    '<div class="form-actions">' +
+      '<button type="submit" class="btn btn-gold"' + (state.saving ? " disabled" : "") + ">" +
+        (state.saving ? "Salvando na nuvem…" : (isEdit ? "Salvar alterações" : "Cadastrar pessoa")) + "</button>" +
+      '<button type="button" class="btn btn-plain" data-action="form-cancel">Cancelar</button>' +
+    "</div>" +
+    "</form></main>";
+}
+
+/* ===== carteirinha ===== */
+function cardModalHtml(p) {
+  var line2 = p.ministry || "";
+  return '<div class="modal-bg" data-action="card-close-bg" role="dialog" aria-label="Carteirinha de ' + esc(p.fullName) + '">' +
+    '<div class="modal"><div class="id-card">' +
+      '<p class="church font-display">Igreja Avivamento e Restauração</p>' +
+      '<p class="sub">Carteirinha de membro</p>' +
+      '<div class="who">' + avatarHtml(p, 104) + '<div style="min-width:0">' +
+        '<p style="font-size:22px;font-weight:700;line-height:1.25;overflow-wrap:anywhere">' + esc(p.fullName) + "</p>" +
+        '<p class="gold" style="margin-top:4px;font-size:19px">' + esc(p.status) + "</p>" +
+        (line2 ? '<p class="dim">' + esc(line2) + "</p>" : "") +
+        (p.entryDate ? '<p class="dim">Na igreja desde ' + formatDate(p.entryDate) + "</p>" : "") +
+        (p.familyName ? '<p class="dim">Família ' + esc(p.familyName) + "</p>" : "") +
+      "</div></div>" +
+    "</div>" +
+    '<div class="modal-actions">' +
+      '<button type="button" class="btn btn-gold" data-action="card-download">' + I.download + " Baixar carteirinha</button>" +
+      '<button type="button" class="btn btn-plain" data-action="card-close">Fechar</button>' +
+    "</div></div></div>";
+}
+
+function downloadCard(p) {
+  var W = 1012, H = 638;
+  var canvas = document.createElement("canvas");
+  canvas.width = W; canvas.height = H;
+  var ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  function roundRect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+  ctx.fillStyle = "#0b0906"; roundRect(0, 0, W, H, 48); ctx.fill();
+  ctx.strokeStyle = "#c9a227"; ctx.lineWidth = 6; roundRect(18, 18, W - 36, H - 36, 38); ctx.stroke();
+  ctx.fillStyle = "#e8c65a"; ctx.textAlign = "center";
+  ctx.font = "54px Georgia, serif";
+  ctx.fillText("Igreja Avivamento e Restauração", W / 2, 105);
+  ctx.fillStyle = "#b8ab8e"; ctx.font = "30px system-ui, sans-serif";
+  ctx.fillText("Carteirinha de membro", W / 2, 155);
+
+  var cx = 190, cy = 370, r = 115;
+  function finish(drewPhoto) {
+    if (!drewPhoto) {
+      ctx.fillStyle = "#201a14";
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#e8c65a"; ctx.font = "92px Georgia, serif"; ctx.textAlign = "center";
+      ctx.fillText(initials(p.fullName), cx, cy + 34);
+    }
+    ctx.strokeStyle = "#c9a227"; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#f7f0dd"; ctx.font = "bold 52px system-ui, sans-serif";
+    var name = p.fullName.length > 26 ? p.fullName.slice(0, 25) + "…" : p.fullName;
+    ctx.fillText(name, 350, 320);
+    ctx.fillStyle = "#e8c65a"; ctx.font = "38px system-ui, sans-serif";
+    ctx.fillText(p.status, 350, 385);
+    ctx.fillStyle = "#b8ab8e"; ctx.font = "34px system-ui, sans-serif";
+    var line2 = p.ministry || "";
+    if (line2) ctx.fillText(line2, 350, 445);
+    if (p.entryDate) ctx.fillText("Na igreja desde " + formatDate(p.entryDate), 350, 505);
+    if (p.familyName) ctx.fillText("Família " + p.familyName, 350, 560);
+    if (canvas.toBlob) {
+      canvas.toBlob(function (blob) {
+        if (blob) downloadBlob(blob, "carteirinha-" + fold(p.fullName).replace(/\s+/g, "-") + ".png");
+      }, "image/png");
+    }
+  }
+  if (p.photoUrl) {
+    var img = new Image();
+    img.onload = function () {
+      ctx.save();
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.clip();
+      ctx.drawImage(img, cx - r, cy - r, r * 2, r * 2);
+      ctx.restore();
+      finish(true);
+    };
+    img.onerror = function () { finish(false); };
+    img.src = p.photoUrl;
+  } else {
+    finish(false);
+  }
+}
+
+/* ===== telas de conta ===== */
+var ROLE_LABEL = { admin: "Administrador", editor: "Editor", leitor: "Leitor", pendente: "Aguardando aprovação" };
+function authHeaderHtml() {
+  return '<div class="head-row"><span class="flame">' + I.flame + "</span><div>" +
+    '<h1 class="font-display gold">Igreja Avivamento e Restauração</h1>' +
+    '<p class="dim" style="margin-top:4px;font-size:19px">Cadastro de pessoas</p>' +
+    "</div></div>" + '<div class="rule"></div>';
+}
+function loginHtml() {
+  var cadastrar = state.authMode === "cadastrar";
+  return '<main class="auth-wrap">' + authHeaderHtml() +
+    '<div class="auth-card">' +
+      '<h2 class="font-display gold">' + (cadastrar ? "Criar conta" : "Entrar") + "</h2>" +
+      '<p class="dim" style="margin-top:6px;font-size:18px">' +
+        (cadastrar
+          ? "Depois de criar a conta, o administrador da igreja aprova o seu acesso."
+          : "Entre com o e-mail e a senha aprovados pelo administrador da igreja.") + "</p>" +
+      '<div class="auth-switch" role="group" aria-label="Entrar ou criar conta">' +
+        '<button type="button" data-action="auth-mode" data-mode="entrar" aria-pressed="' + !cadastrar +
+          '" class="' + (!cadastrar ? "active" : "") + '">Entrar</button>' +
+        '<button type="button" data-action="auth-mode" data-mode="cadastrar" aria-pressed="' + cadastrar +
+          '" class="' + (cadastrar ? "active" : "") + '">Criar conta</button>' +
+      "</div>" +
+      '<form id="auth-form" novalidate>' +
+        (cadastrar ? textField("Seu nome", "authNome", state.authNome, { placeholder: "Ex.: Maria da Silva" }) : "") +
+        textField("E-mail", "authEmail", state.authEmail, { type: "email", inputMode: "email", placeholder: "voce@email.com" }) +
+        textField("Senha", "authSenha", "", { type: "password", placeholder: cadastrar ? "Pelo menos 6 caracteres" : "Sua senha" }) +
+        (state.authMsg ? '<p class="auth-msg" role="status">' + esc(state.authMsg) + "</p>" : "") +
+        (state.authError ? '<p class="form-error" role="alert">' + esc(state.authError) + "</p>" : "") +
+        '<button type="submit" class="btn btn-gold" style="min-height:60px;font-size:20px"' +
+          (state.authBusy ? " disabled" : "") + ">" +
+          (state.authBusy ? "Aguarde…" : (cadastrar ? "Criar conta" : "Entrar")) + "</button>" +
+      "</form>" +
+    "</div></main>";
+}
+function waitingHtml() {
+  return '<main class="auth-wrap">' + authHeaderHtml() +
+    '<div class="auth-card" style="text-align:center">' +
+      '<h2 class="font-display gold">Aguardando aprovação</h2>' +
+      '<p style="margin-top:12px;font-size:19px">Olá, ' + esc((state.profile && state.profile.nome) || "") + "!</p>" +
+      '<p class="dim" style="margin-top:8px;font-size:18px">Sua conta (' +
+        esc((state.profile && state.profile.email) || "") +
+        ") foi criada. O administrador da igreja precisa aprovar o seu acesso antes de você ver os cadastros.</p>" +
+      (state.authError ? '<p class="form-error" role="alert" style="margin-top:16px">' + esc(state.authError) + "</p>" : "") +
+      '<button type="button" class="btn btn-gold" style="width:100%;min-height:60px;font-size:20px;margin-top:24px" data-action="check-approval">' +
+        I.refresh + " Já fui aprovado(a)</button>" +
+      '<button type="button" class="btn btn-plain" style="width:100%;min-height:56px;font-size:19px;margin-top:12px" data-action="logout">' +
+        I.logout + " Sair da conta</button>" +
+    "</div></main>";
+}
+function accountHtml() {
+  var me = state.profile || {};
+  var html = '<main class="page narrow"><h1 class="font-display">Minha conta</h1>' +
+    '<div class="user-card" style="margin-top:20px">' +
+      '<p class="who-name">' + esc(me.nome || me.email || "") + "</p>" +
+      '<p class="who-mail">' + esc(me.email || "") + "</p>" +
+      '<p style="margin-top:8px"><span class="role-badge">' + esc(ROLE_LABEL[me.papel] || me.papel || "") + "</span></p>" +
+      '<p class="dim" style="margin-top:10px">' +
+        (me.papel === "admin" ? "Você pode ver, cadastrar, editar, excluir e aprovar usuários."
+          : me.papel === "editor" ? "Você pode ver, cadastrar e editar pessoas."
+          : "Você pode ver os cadastros, sem alterar.") + "</p>" +
+    "</div>" +
+    '<div class="sync-line"><span style="display:inline-flex;align-items:center;gap:6px">' + I.cloud +
+      (state.syncing ? "Sincronizando…" :
+        "Sincronizado na nuvem" + (state.lastSync ? " · atualizado às " + state.lastSync : "")) +
+      '</span><button type="button" class="link-btn" data-action="refresh">' + I.refresh + " Atualizar</button></div>";
+  if (isAdmin()) {
+    var pend = state.profiles.filter(function (u) { return u.papel === "pendente"; });
+    var others = state.profiles.filter(function (u) { return u.papel !== "pendente"; });
+    function userCard(u) {
+      var self = state.user && u.id === state.user.id;
+      var btns = ["editor", "leitor", "admin", "pendente"].map(function (r) {
+        var label = r === "pendente" ? "Bloquear" : ROLE_LABEL[r];
+        return '<button type="button" data-action="set-role" data-id="' + u.id + '" data-role="' + r + '"' +
+          (u.papel === r ? ' class="active" aria-pressed="true"' : ' aria-pressed="false"') +
+          (self ? " disabled" : "") + ">" + label + "</button>";
+      }).join("");
+      return '<div class="user-card"><p class="who-name">' + esc(u.nome || u.email || "Sem nome") +
+        (self ? ' <span class="dim">(você)</span>' : "") + "</p>" +
+        '<p class="who-mail">' + esc(u.email || "") + "</p>" +
+        '<p style="margin-top:8px"><span class="role-badge' +
+          (u.papel === "pendente" ? " role-pendente" : "") + '">' +
+          esc(ROLE_LABEL[u.papel] || u.papel) + "</span></p>" +
+        '<div class="role-btns" role="group" aria-label="Permissão de ' + esc(u.nome || u.email || "") + '">' +
+          btns + "</div></div>";
+    }
+    html += '<section class="block"><h2 class="font-display gold">Aguardando aprovação (' + pend.length + ")</h2>" +
+      (pend.length
+        ? '<div class="stack">' + pend.map(userCard).join("") + "</div>"
+        : '<p class="dim" style="margin-top:10px;font-size:18px">Ninguém aguardando no momento.</p>') +
+      "</section>" +
+      '<section class="block"><h2 class="font-display gold">Usuários aprovados</h2>' +
+      '<div class="stack">' + others.map(userCard).join("") + "</div></section>";
+  }
+  html += '<button type="button" class="btn btn-plain" style="width:100%;min-height:60px;font-size:20px;margin-top:36px" data-action="logout">' +
+    I.logout + " Sair da conta</button></main>";
+  return html;
+}
+
+/* ===== render / navegação ===== */
+var toastTimer = null;
+function showNotice(msg) {
+  var el = document.getElementById("toast");
+  el.textContent = msg;
+  el.style.display = "block";
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { el.style.display = "none"; }, 4500);
+}
+function render() {
+  renderTabs();
+  var app = document.getElementById("app");
+  var modal = document.getElementById("modal");
+  modal.innerHTML = "";
+  if (!sb) {
+    app.innerHTML = '<main class="auth-wrap">' + authHeaderHtml() +
+      '<p class="form-error" role="alert" style="margin-top:28px">Não consegui carregar a conexão com a nuvem. ' +
+      "Verifique a internet e recarregue a página.</p></main>";
+    return;
+  }
+  if (!state.authReady) {
+    app.innerHTML = '<main class="auth-wrap">' + authHeaderHtml() +
+      '<p class="loading">Carregando…</p></main>';
+    return;
+  }
+  if (!state.user) { app.innerHTML = loginHtml(); bindAuth(); return; }
+  if (!state.profile || state.profile.papel === "pendente") { app.innerHTML = waitingHtml(); return; }
+  if (state.screen.kind === "form") {
+    app.innerHTML = formHtml();
+    bindForm();
+  } else if (state.screen.kind === "detail") {
+    var p = findPerson(state.screen.id);
+    if (!p) { state.screen = { kind: "tabs" }; render(); return; }
+    app.innerHTML = detailHtml(p);
+    if (state.showCard) modal.innerHTML = cardModalHtml(p);
+  } else if (state.tab === "inicio") {
+    app.innerHTML = homeHtml();
+  } else if (state.tab === "pessoas") {
+    app.innerHTML = peopleHtml();
+    bindPeople();
+  } else if (state.tab === "aniversarios") {
+    app.innerHTML = birthdaysHtml();
+  } else if (state.tab === "conta") {
+    app.innerHTML = accountHtml();
+  } else {
+    app.innerHTML = visitorsHtml();
+  }
+}
+function goTab(tab) {
+  state.tab = tab;
+  state.screen = { kind: "tabs" };
+  state.confirmDelete = false;
+  state.showCard = false;
+  render();
+  window.scrollTo(0, 0);
+}
+function openPerson(id) {
+  state.screen = { kind: "detail", id: id };
+  state.confirmDelete = false;
+  state.showCard = false;
+  render();
+  window.scrollTo(0, 0);
+}
+function openForm(person) {
+  state.form = person ? formFromPerson(person) : emptyForm();
+  state.formError = "";
+  state.screen = { kind: "form" };
+  render();
+  window.scrollTo(0, 0);
+}
+
+/* lê os campos de texto do formulário para o estado (antes de re-renderizar) */
+function syncFormFromDom() {
+  var form = document.getElementById("person-form");
+  if (!form || !state.form) return;
+  var data = new FormData(form);
+  ["fullName", "nickname", "birthDate", "sex", "maritalStatus", "cpf", "phone", "email",
+   "address", "neighborhood", "city", "familyName", "entryDate",
+   "baptismDate", "ministry", "cellGroup", "notes"].forEach(function (k) {
+    var v = data.get(k);
+    if (v !== null) state.form[k] = String(v);
+  });
+}
+
+function bindPeople() {
+  var search = document.getElementById("search");
+  if (search) {
+    search.addEventListener("input", function () {
+      state.search = search.value;
+      document.getElementById("people-results").innerHTML = peopleResultsHtml();
+      var btn = document.getElementById("export-btn");
+      if (btn) btn.disabled = filteredPeople().length === 0;
+    });
+  }
+  var ministry = document.getElementById("ministry-filter");
+  if (ministry) {
+    ministry.addEventListener("change", function () {
+      state.ministryFilter = ministry.value;
+      render();
+    });
+  }
+}
+
+function bindForm() {
+  var form = document.getElementById("person-form");
+  if (!form) return;
+  var nameInput = document.getElementById("f-fullName");
+  var initialsEl = document.getElementById("photo-initials");
+  if (nameInput && initialsEl) {
+    nameInput.addEventListener("input", function () {
+      initialsEl.textContent = nameInput.value.trim() ? initials(nameInput.value) : "?";
+    });
+  }
+  var photoInput = document.getElementById("photo-input");
+  if (photoInput) {
+    photoInput.addEventListener("change", function () {
+      var file = photoInput.files && photoInput.files[0];
+      photoInput.value = "";
+      if (!file) return;
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        var max = 640;
+        var scale = Math.min(1, max / Math.max(img.width, img.height));
+        var canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        var ctx = canvas.getContext("2d");
+        URL.revokeObjectURL(url);
+        if (!ctx) { state.formError = "Não consegui ler essa foto. Tente outra imagem."; render(); return; }
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        syncFormFromDom();
+        state.form.photoUrl = canvas.toDataURL("image/jpeg", 0.85);
+        state.form.photoChanged = true;
+        state.form.photoRemoved = false;
+        state.formError = "";
+        render();
+      };
+      img.onerror = function () {
+        URL.revokeObjectURL(url);
+        syncFormFromDom();
+        state.formError = "Não consegui ler essa foto. Tente outra imagem.";
+        render();
+      };
+      img.src = url;
+    });
+  }
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    if (state.saving) return;
+    syncFormFromDom();
+    var f = state.form;
+    if (!f.fullName.trim()) {
+      state.formError = "Informe o nome completo da pessoa.";
+      render();
+      var el = document.getElementById("f-fullName");
+      if (el) el.focus();
+      return;
+    }
+    state.saving = true;
+    state.formError = "";
+    render();
+    savePerson(f).then(function (saved) {
+      state.saving = false;
+      state.form = null;
+      showNotice(f.id
+        ? "Ficha de " + saved.fullName + " atualizada e sincronizada."
+        : saved.fullName + " cadastrado(a) e sincronizado(a).");
+      openPerson(saved.id);
+    }).catch(function (err) {
+      state.saving = false;
+      state.formError = friendlyError(err);
+      render();
+    });
+  });
+}
+
+/* ===== ações (delegação) ===== */
+document.addEventListener("click", function (e) {
+  var target = e.target.closest ? e.target.closest("[data-action]") : null;
+  if (!target) return;
+  var action = target.getAttribute("data-action");
+
+  if (action === "tab") { goTab(target.getAttribute("data-tab")); }
+  else if (action === "new") { openForm(null); }
+  else if (action === "open") { openPerson(target.getAttribute("data-id")); }
+  else if (action === "back") { state.screen = { kind: "tabs" }; state.showCard = false; render(); window.scrollTo(0, 0); }
+  else if (action === "edit") {
+    var p = findPerson(state.screen.id);
+    if (p) openForm(p);
+  }
+  else if (action === "form-cancel") {
+    var editingId = state.form && state.form.id;
+    state.form = null; state.formError = "";
+    if (editingId !== null && editingId !== undefined && findPerson(editingId)) openPerson(editingId);
+    else { state.screen = { kind: "tabs" }; render(); window.scrollTo(0, 0); }
+  }
+  else if (action === "form-status") {
+    syncFormFromDom();
+    state.form.status = target.getAttribute("data-value");
+    render();
+  }
+  else if (action === "yesno") {
+    syncFormFromDom();
+    state.form[target.getAttribute("data-name")] = target.getAttribute("data-value") === "1";
+    render();
+  }
+  else if (action === "photo-add") {
+    var input = document.getElementById("photo-input");
+    if (input) input.click();
+  }
+  else if (action === "photo-remove") {
+    syncFormFromDom();
+    state.form.photoUrl = null;
+    state.form.photoChanged = false;
+    state.form.photoRemoved = true;
+    render();
+  }
+  else if (action === "status-filter") {
+    var v = target.getAttribute("data-value");
+    state.statusFilter = state.statusFilter === v ? "" : v;
+    render();
+  }
+  else if (action === "clear-family") { state.familyFilter = ""; render(); }
+  else if (action === "family") {
+    state.familyFilter = target.getAttribute("data-name");
+    goTab("pessoas");
+  }
+  else if (action === "export") {
+    var list = filteredPeople();
+    if (list.length) exportCsv(list);
+  }
+  else if (action === "contact") {
+    var person = findPerson(target.getAttribute("data-id"));
+    if (person && canEdit()) {
+      var novoContato = person.visitorContactedAt ? null : todayISO();
+      sb.from("people").update({ ultimo_contato: novoContato }).eq("id", person.id)
+        .then(function (res) {
+          if (res.error) { showNotice(friendlyError(res.error)); return; }
+          person.visitorContactedAt = novoContato;
+          render();
+        });
+    }
+  }
+  else if (action === "auth-mode") {
+    state.authMode = target.getAttribute("data-mode");
+    state.authError = ""; state.authMsg = "";
+    render();
+  }
+  else if (action === "logout") { doLogout(); }
+  else if (action === "refresh") { refreshAll(true); }
+  else if (action === "check-approval") { checkApproval(); }
+  else if (action === "set-role") {
+    setRole(target.getAttribute("data-id"), target.getAttribute("data-role"));
+  }
+  else if (action === "delete-ask") { state.confirmDelete = true; render(); }
+  else if (action === "delete-cancel") { state.confirmDelete = false; render(); }
+  else if (action === "delete-yes") {
+    var victim = findPerson(state.screen.id);
+    if (!victim || !isAdmin()) { state.confirmDelete = false; render(); return; }
+    sb.from("people").delete().eq("id", victim.id).then(function (res) {
+      if (res.error) { showNotice(friendlyError(res.error)); return; }
+      if (victim.photoPath) sb.storage.from("fotos").remove([victim.photoPath]);
+      state.people = state.people.filter(function (x) { return x.id !== victim.id; });
+      state.confirmDelete = false;
+      showNotice("Cadastro de " + victim.fullName + " excluído.");
+      goTab("pessoas");
+    });
+  }
+  else if (action === "card") { state.showCard = true; render(); }
+  else if (action === "card-close") { state.showCard = false; render(); }
+  else if (action === "card-close-bg") {
+    if (e.target === target) { state.showCard = false; render(); }
+  }
+  else if (action === "card-download") {
+    var cp = findPerson(state.screen.id);
+    if (cp) downloadCard(cp);
+  }
+});
+
+/* ===== Supabase: login, perfis, pessoas, fotos, sincronização ===== */
+function dataUrlToBlob(dataUrl) {
+  var parts = dataUrl.split(",");
+  var mime = (parts[0].match(/:(.*?);/) || [])[1] || "image/jpeg";
+  var bin = atob(parts[1]);
+  var arr = new Uint8Array(bin.length);
+  for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+  return new Blob([arr], { type: mime });
+}
+function signPhotos(rows) {
+  var paths = [];
+  rows.forEach(function (r) {
+    if (r.foto_url && !signedPhotoCache[r.foto_url] && paths.indexOf(r.foto_url) === -1) paths.push(r.foto_url);
+  });
+  if (!paths.length) return Promise.resolve();
+  return sb.storage.from("fotos").createSignedUrls(paths, 3600).then(function (res) {
+    (res.data || []).forEach(function (item) {
+      if (item.signedUrl) signedPhotoCache[item.path] = item.signedUrl;
+    });
+  }).catch(function () {});
+}
+function loadPeople() {
+  return sb.from("people").select("*").order("nome").then(function (res) {
+    if (res.error) throw res.error;
+    return signPhotos(res.data || []).then(function () {
+      state.people = (res.data || []).map(rowToPerson);
+      state.lastSync = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    });
+  });
+}
+function loadProfiles() {
+  if (!isAdmin()) { state.profiles = []; return Promise.resolve(); }
+  return sb.from("profiles").select("*").order("created_at").then(function (res) {
+    if (!res.error) state.profiles = res.data || [];
+  });
+}
+function refreshAll(notify) {
+  if (!state.user || !state.profile || state.profile.papel === "pendente") return Promise.resolve();
+  state.syncing = true;
+  if (state.screen.kind !== "form") render();
+  return loadPeople().then(loadProfiles).then(function () {
+    state.syncing = false;
+    if (state.screen.kind !== "form") render();
+    if (notify) showNotice("Lista atualizada da nuvem.");
+  }).catch(function (err) {
+    state.syncing = false;
+    if (state.screen.kind !== "form") render();
+    if (notify) showNotice(friendlyError(err));
+  });
+}
+function savePerson(f) {
+  var row = personToRow(f);
+  var oldPath = f.photoPath || null;
+  var upload = Promise.resolve(oldPath);
+  if (f.photoChanged && f.photoUrl) {
+    var path = state.user.id + "/" + Date.now() + ".jpg";
+    upload = sb.storage.from("fotos")
+      .upload(path, dataUrlToBlob(f.photoUrl), { contentType: "image/jpeg", upsert: true })
+      .then(function (res) {
+        if (res.error) throw res.error;
+        return path;
+      });
+  } else if (f.photoRemoved) {
+    upload = Promise.resolve(null);
+  }
+  return upload.then(function (photoPath) {
+    row.foto_url = photoPath;
+    var query = f.id
+      ? sb.from("people").update(row).eq("id", f.id)
+      : sb.from("people").insert(Object.assign({ created_by: state.user.id }, row));
+    return query.select().single().then(function (res) {
+      if (res.error) throw res.error;
+      if (oldPath && oldPath !== photoPath) sb.storage.from("fotos").remove([oldPath]);
+      return signPhotos([res.data]).then(function () {
+        var saved = rowToPerson(res.data);
+        var found = false;
+        state.people = state.people.map(function (x) {
+          if (x.id === saved.id) { found = true; return saved; }
+          return x;
+        });
+        if (!found) state.people.push(saved);
+        return saved;
+      });
+    });
+  });
+}
+function fetchProfile(user) {
+  return sb.from("profiles").select("*").eq("id", user.id).maybeSingle().then(function (res) {
+    if (res.error) throw res.error;
+    if (res.data) return res.data;
+    var meta = user.user_metadata || {};
+    var novo = {
+      id: user.id, email: user.email,
+      nome: meta.nome || String(user.email || "").split("@")[0],
+      papel: "pendente"
+    };
+    return sb.from("profiles").insert(novo).select().single().then(function (ins) {
+      if (ins.error) throw ins.error;
+      return ins.data;
+    });
+  });
+}
+var realtimeChannel = null;
+function subscribeRealtime() {
+  if (realtimeChannel || !sb) return;
+  try {
+    realtimeChannel = sb.channel("pessoas-igreja")
+      .on("postgres_changes", { event: "*", schema: "public", table: "people" }, function () {
+        refreshAll(false);
+      })
+      .subscribe();
+  } catch (e) { /* sem realtime, vale o atualizar/foco */ }
+}
+function enterApp(user) {
+  state.user = user;
+  return fetchProfile(user).then(function (profile) {
+    state.profile = profile;
+    state.authReady = true;
+    render();
+    if (profile.papel !== "pendente") {
+      subscribeRealtime();
+      return refreshAll(false);
+    }
+  }).catch(function (err) {
+    state.authReady = true;
+    state.authError = friendlyError(err);
+    render();
+  });
+}
+function checkApproval() {
+  if (!state.user) return;
+  state.authError = "";
+  fetchProfile(state.user).then(function (profile) {
+    state.profile = profile;
+    if (profile.papel === "pendente") {
+      state.authError = "Ainda aguardando a aprovação do administrador.";
+      render();
+    } else {
+      showNotice("Acesso aprovado! Bem-vindo(a).");
+      subscribeRealtime();
+      refreshAll(false);
+      goTab("inicio");
+    }
+  }).catch(function (err) {
+    state.authError = friendlyError(err);
+    render();
+  });
+}
+function setRole(id, papel) {
+  sb.from("profiles").update({ papel: papel }).eq("id", id).then(function (res) {
+    if (res.error) { showNotice(friendlyError(res.error)); return; }
+    var u = null;
+    state.profiles.forEach(function (x) { if (x.id === id) { x.papel = papel; u = x; } });
+    showNotice(papel === "pendente"
+      ? "Acesso de " + ((u && (u.nome || u.email)) || "usuário") + " bloqueado."
+      : ((u && (u.nome || u.email)) || "Usuário") + " aprovado(a) como " + ROLE_LABEL[papel] + ".");
+    render();
+  });
+}
+function doLogout() {
+  sb.auth.signOut().then(function () {
+    state.user = null; state.profile = null; state.profiles = []; state.people = [];
+    state.tab = "inicio"; state.screen = { kind: "tabs" };
+    state.authMode = "entrar"; state.authError = ""; state.authMsg = "";
+    render();
+  });
+}
+function bindAuth() {
+  var form = document.getElementById("auth-form");
+  if (!form) return;
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    if (state.authBusy) return;
+    var data = new FormData(form);
+    var email = String(data.get("authEmail") || "").trim();
+    var senha = String(data.get("authSenha") || "");
+    var nome = String(data.get("authNome") || "").trim();
+    state.authEmail = email; state.authNome = nome;
+    if (!email || !senha) { state.authError = "Informe o e-mail e a senha."; render(); return; }
+    if (state.authMode === "cadastrar" && !nome) {
+      state.authError = "Informe o seu nome."; render(); return;
+    }
+    state.authBusy = true; state.authError = ""; state.authMsg = "";
+    render();
+    var done = function () { state.authBusy = false; };
+    if (state.authMode === "cadastrar") {
+      sb.auth.signUp({ email: email, password: senha, options: { data: { nome: nome } } })
+        .then(function (res) {
+          done();
+          if (res.error) { state.authError = friendlyError(res.error); render(); return; }
+          if (res.data && res.data.session && res.data.user) {
+            enterApp(res.data.user);
+          } else {
+            state.authMode = "entrar";
+            state.authMsg = "Conta criada! Abra o link de confirmação enviado para " + email +
+              " e depois entre aqui. O administrador ainda aprova o seu acesso.";
+            render();
+          }
+        }).catch(function (err) { done(); state.authError = friendlyError(err); render(); });
+    } else {
+      sb.auth.signInWithPassword({ email: email, password: senha })
+        .then(function (res) {
+          done();
+          if (res.error) { state.authError = friendlyError(res.error); render(); return; }
+          enterApp(res.data.user);
+        }).catch(function (err) { done(); state.authError = friendlyError(err); render(); });
+    }
+  });
+}
+document.addEventListener("visibilitychange", function () {
+  if (!document.hidden) refreshAll(false);
+});
+window.addEventListener("focus", function () { refreshAll(false); });
+
+render();
+if (sb) {
+  sb.auth.getSession().then(function (res) {
+    var session = res.data && res.data.session;
+    if (session && session.user) enterApp(session.user);
+    else { state.authReady = true; render(); }
+  }).catch(function () { state.authReady = true; render(); });
+} else {
+  state.authReady = true;
+  render();
+}
+</script>
+</body>
+</html>
