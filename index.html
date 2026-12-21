@@ -254,7 +254,13 @@
 var SUPABASE_URL = "https://gsibtmztkhiwegxzpovs.supabase.co";
 var SUPABASE_KEY = "sb_publishable_jpdxFO2fLaXURNYn4WgAoA_Cx8JJjOF";
 var sb = (window.supabase && window.supabase.createClient)
-  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+      auth: {
+        persistSession: true,      /* login fica salvo no aparelho: abre o app ja logado */
+        autoRefreshToken: true,    /* renova sozinho, ninguem e deslogado sozinho */
+        detectSessionInUrl: true   /* link de confirmacao de e-mail ja entra direto */
+      }
+    }) : null;
 var STATUSES = ["Membro", "Congregado", "Visitante", "Novo convertido", "Criança"];
 var MINISTRIES = ["Louvor", "Mídia", "Recepção", "Intercessão", "Infantil", "Diaconato", "Pastoral", "Outro"];
 var MARITAL = ["Solteiro(a)", "Casado(a)", "Divorciado(a)", "Viúvo(a)", "União estável"];
@@ -315,6 +321,10 @@ function friendlyError(err) {
 }
 function canEdit() { return state.profile && (state.profile.papel === "admin" || state.profile.papel === "editor"); }
 function isAdmin() { return state.profile && state.profile.papel === "admin"; }
+function isApproved() {
+  return !!(state.profile &&
+    ["admin", "editor", "leitor"].indexOf(state.profile.papel) !== -1);
+}
 
 var state = {
   people: [],
@@ -540,7 +550,7 @@ function findPerson(id) {
 /* ===== telas ===== */
 function renderTabs() {
   var nav = document.getElementById("tabs");
-  if (!state.user || !state.profile || state.profile.papel === "pendente") { nav.innerHTML = ""; return; }
+  if (!state.user || !isApproved()) { nav.innerHTML = ""; return; }
   var pending = visitorsList().filter(function (p) { return !p.visitorContactedAt; }).length;
   var pendingUsers = isAdmin()
     ? state.profiles.filter(function (u) { return u.papel === "pendente"; }).length : 0;
@@ -1038,7 +1048,7 @@ function downloadCard(p) {
 }
 
 /* ===== telas de conta ===== */
-var ROLE_LABEL = { admin: "Administrador", editor: "Editor", leitor: "Leitor", pendente: "Aguardando aprovação" };
+var ROLE_LABEL = { admin: "Administrador", editor: "Editor", leitor: "Leitor", pendente: "Aguardando aprovação", bloqueado: "Bloqueado" };
 function authHeaderHtml() {
   return '<div class="head-row"><span class="flame">' + I.flame + "</span><div>" +
     '<h1 class="font-display gold">Igreja Avivamento e Restauração</h1>' +
@@ -1162,7 +1172,7 @@ function render() {
     return;
   }
   if (!state.user) { app.innerHTML = loginHtml(); bindAuth(); return; }
-  if (!state.profile || state.profile.papel === "pendente") { app.innerHTML = waitingHtml(); return; }
+  if (!isApproved()) { app.innerHTML = waitingHtml(); return; }
   if (state.screen.kind === "form") {
     app.innerHTML = formHtml();
     bindForm();
@@ -1453,7 +1463,7 @@ function loadProfiles() {
   });
 }
 function refreshAll(notify) {
-  if (!state.user || !state.profile || state.profile.papel === "pendente") return Promise.resolve();
+  if (!state.user || !isApproved()) return Promise.resolve();
   state.syncing = true;
   if (state.screen.kind !== "form") render();
   return loadPeople().then(loadProfiles).then(function () {
@@ -1502,10 +1512,12 @@ function savePerson(f) {
     });
   });
 }
-function fetchProfile(user) {
+function fetchProfile(user, isRetry) {
   return sb.from("profiles").select("*").eq("id", user.id).maybeSingle().then(function (res) {
     if (res.error) throw res.error;
     if (res.data) return res.data;
+    /* primeiro login (e-mail ja confirmado) sem perfil: cria pendente sozinho,
+       para aparecer na aba Conta do administrador sem precisar de SQL */
     var meta = user.user_metadata || {};
     var novo = {
       id: user.id, email: user.email,
@@ -1513,12 +1525,89 @@ function fetchProfile(user) {
       papel: "pendente"
     };
     return sb.from("profiles").insert(novo).select().single().then(function (ins) {
-      if (ins.error) throw ins.error;
-      return ins.data;
+      if (!ins.error) return ins.data;
+      /* outra aba/aparelho criou ao mesmo tempo: busca o que ja existe */
+      return sb.from("profiles").select("*").eq("id", user.id).maybeSingle()
+        .then(function (again) {
+          if (again.data) return again.data;
+          throw ins.error;
+        });
     });
+  }).catch(function (err) {
+    if (isRetry) throw err;
+    /* falha passageira logo apos confirmar o e-mail: tenta de novo uma vez */
+    return new Promise(function (resolve) { setTimeout(resolve, 1200); })
+      .then(function () { return fetchProfile(user, true); });
   });
 }
 var realtimeChannel = null;
+var enteredUserId = null;   /* evita entrar duas vezes (getSession + evento + login manual) */
+var enteringPromise = null;
+var manualLogout = false;
+var roleCheckBusy = false;
+
+/* aplica o papel vindo do banco: aprovado entra direto; se o adm bloquear
+   (pendente/bloqueado), perde o acesso na hora e volta para aguardando aprovacao,
+   mas continua logado para reentrar sozinho se for aprovado de novo */
+function applyProfile(profile, opts) {
+  opts = opts || {};
+  var wasApproved = isApproved();
+  var hadProfile = !!state.profile;
+  var oldPapel = state.profile && state.profile.papel;
+  state.profile = profile;
+  state.authReady = true;
+  if (!isApproved() && hadProfile && !wasApproved && oldPapel === profile.papel) {
+    return; /* continua aguardando: tela fica como esta */
+  }
+  if (!isApproved()) {
+    state.people = [];
+    state.profiles = [];
+    state.form = null;
+    state.showCard = false;
+    state.confirmDelete = false;
+    state.screen = { kind: "tabs" };
+    if (wasApproved) showNotice("Seu acesso foi retirado pelo administrador.");
+    render();
+    return;
+  }
+  if (!wasApproved) {
+    /* primeira entrada ou aprovacao nova: entra direto no cadastro */
+    state.authError = "";
+    state.tab = "inicio";
+    state.screen = { kind: "tabs" };
+    render();
+    subscribeRealtime();
+    refreshAll(false);
+    if (opts.notifyApproved) showNotice("Acesso aprovado! Bem-vindo(a).");
+    return;
+  }
+  if (oldPapel !== profile.papel) {
+    /* papel trocou entre admin/editor/leitor com o app aberto */
+    if (!canEdit() && state.screen.kind === "form") {
+      state.form = null;
+      state.screen = { kind: "tabs" };
+    }
+    if (state.screen.kind !== "form") render();
+    refreshAll(false);
+  }
+}
+
+/* confere o papel no banco (ao abrir, ao voltar para o app e de tempos em tempos) */
+function checkOwnRole(opts) {
+  if (!sb || !state.user || roleCheckBusy) return Promise.resolve();
+  roleCheckBusy = true;
+  var user = state.user;
+  return fetchProfile(user).then(function (profile) {
+    roleCheckBusy = false;
+    if (!state.user || state.user.id !== user.id) return;
+    var wasApproved = isApproved();
+    applyProfile(profile, { notifyApproved: !wasApproved && !!(opts && opts.notifyApproved) });
+  }).catch(function () {
+    roleCheckBusy = false;
+    /* sem internet agora: mantem como esta e confere na proxima rodada */
+  });
+}
+
 function subscribeRealtime() {
   if (realtimeChannel || !sb) return;
   try {
@@ -1526,44 +1615,61 @@ function subscribeRealtime() {
       .on("postgres_changes", { event: "*", schema: "public", table: "people" }, function () {
         refreshAll(false);
       })
+      .on("postgres_changes", { event: "*", schema: "public", table: "profiles" }, function (payload) {
+        var row = payload && (payload.new || payload.old);
+        if (state.user && row && row.id === state.user.id) {
+          /* adm aprovou, bloqueou ou trocou meu papel: vale na hora */
+          checkOwnRole({ notifyApproved: true });
+        } else if (isAdmin()) {
+          loadProfiles().then(function () {
+            if (state.screen.kind !== "form") render();
+          });
+        }
+      })
       .subscribe();
-  } catch (e) { /* sem realtime, vale o atualizar/foco */ }
+  } catch (e) { /* sem realtime, vale a conferencia periodica abaixo */ }
 }
+
 function enterApp(user) {
+  if (!user) return Promise.resolve();
+  if (enteredUserId === user.id && state.profile) {
+    return checkOwnRole({ notifyApproved: true });
+  }
+  if (enteringPromise && enteredUserId === user.id) return enteringPromise;
+  enteredUserId = user.id;
+  manualLogout = false;
   state.user = user;
-  return fetchProfile(user).then(function (profile) {
-    state.profile = profile;
-    state.authReady = true;
-    render();
-    if (profile.papel !== "pendente") {
-      subscribeRealtime();
-      return refreshAll(false);
-    }
+  enteringPromise = fetchProfile(user).then(function (profile) {
+    enteringPromise = null;
+    if (!state.user || state.user.id !== user.id) return;
+    subscribeRealtime();
+    applyProfile(profile);
   }).catch(function (err) {
+    enteringPromise = null;
     state.authReady = true;
     state.authError = friendlyError(err);
     render();
   });
+  return enteringPromise;
 }
+
 function checkApproval() {
   if (!state.user) return;
   state.authError = "";
   fetchProfile(state.user).then(function (profile) {
-    state.profile = profile;
-    if (profile.papel === "pendente") {
+    if (["admin", "editor", "leitor"].indexOf(profile.papel) === -1) {
+      state.profile = profile;
       state.authError = "Ainda aguardando a aprovação do administrador.";
       render();
     } else {
-      showNotice("Acesso aprovado! Bem-vindo(a).");
-      subscribeRealtime();
-      refreshAll(false);
-      goTab("inicio");
+      applyProfile(profile, { notifyApproved: true });
     }
   }).catch(function (err) {
     state.authError = friendlyError(err);
     render();
   });
 }
+
 function setRole(id, papel) {
   sb.from("profiles").update({ papel: papel }).eq("id", id).then(function (res) {
     if (res.error) { showNotice(friendlyError(res.error)); return; }
@@ -1575,14 +1681,23 @@ function setRole(id, papel) {
     render();
   });
 }
+
 function doLogout() {
+  manualLogout = true;
   sb.auth.signOut().then(function () {
+    enteredUserId = null;
+    enteringPromise = null;
+    if (realtimeChannel) {
+      try { sb.removeChannel(realtimeChannel); } catch (e) {}
+      realtimeChannel = null;
+    }
     state.user = null; state.profile = null; state.profiles = []; state.people = [];
-    state.tab = "inicio"; state.screen = { kind: "tabs" };
+    state.tab = "inicio"; state.screen = { kind: "tabs" }; state.form = null;
     state.authMode = "entrar"; state.authError = ""; state.authMsg = "";
     render();
   });
 }
+
 function bindAuth() {
   var form = document.getElementById("auth-form");
   if (!form) return;
@@ -1625,18 +1740,55 @@ function bindAuth() {
     }
   });
 }
+function onReturnToApp() {
+  if (!state.user) return;
+  checkOwnRole({ notifyApproved: true }).then(function () { refreshAll(false); });
+}
 document.addEventListener("visibilitychange", function () {
-  if (!document.hidden) refreshAll(false);
+  if (!document.hidden) onReturnToApp();
 });
-window.addEventListener("focus", function () { refreshAll(false); });
+window.addEventListener("focus", onReturnToApp);
+/* conferencia periodica do papel: aprovacao entra sozinha e bloqueio
+   do adm tira o acesso mesmo com o app aberto (realtime acelera quando ativo) */
+setInterval(function () {
+  if (state.user && !document.hidden) checkOwnRole({ notifyApproved: true });
+}, 15000);
 
 render();
 if (sb) {
+  /* sessao salva no aparelho: abre ja logado, sem pedir e-mail e senha de novo.
+     O evento tambem cobre o retorno pelo link de confirmacao de e-mail. */
+  sb.auth.onAuthStateChange(function (event, session) {
+    setTimeout(function () {
+      if (session && session.user) {
+        if (event === "SIGNED_IN" || event === "INITIAL_SESSION" || !state.user) {
+          enterApp(session.user);
+        }
+        /* TOKEN_REFRESHED/USER_UPDATED: continua logado, nada muda na tela */
+      } else if (event === "SIGNED_OUT") {
+        enteredUserId = null;
+        enteringPromise = null;
+        state.user = null; state.profile = null; state.profiles = []; state.people = [];
+        state.authReady = true;
+        if (!manualLogout) {
+          state.authError = "Sua sessão terminou. Entre de novo com seu e-mail e senha.";
+        }
+        render();
+      }
+    }, 0);
+  });
   sb.auth.getSession().then(function (res) {
     var session = res.data && res.data.session;
     if (session && session.user) enterApp(session.user);
-    else { state.authReady = true; render(); }
-  }).catch(function () { state.authReady = true; render(); });
+    else if (!state.user && window.location.hash.indexOf("access_token") !== -1) {
+      setTimeout(function () {
+        if (!state.user) { state.authReady = true; render(); }
+      }, 4000);
+    }
+    else if (!state.user) { state.authReady = true; render(); }
+  }).catch(function () {
+    if (!state.user) { state.authReady = true; render(); }
+  });
 } else {
   state.authReady = true;
   render();
