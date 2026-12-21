@@ -385,7 +385,7 @@ var sb = (window.supabase && window.supabase.createClient)
 /* versao do app: comecou em 1.0.1 em 21/12/2026; subir o numero a cada
    atualizacao futura (1.0.2, 1.0.3, ...). A data de criacao e fixa e
    NUNCA muda. */
-var APP_VERSION = "1.0.6";
+var APP_VERSION = "1.0.7";
 var APP_CREATION_DATE = "21 de dezembro de 2026";
 var STATUSES = ["Membro", "Congregado", "Visitante", "Novo convertido", "Criança"];
 var MINISTRIES = ["Louvor", "Mídia", "Intercessão", "Infantil", "Diaconato", "Pastoral", "Líder de Célula", "Supervisor", "Teatro", "Outro"];
@@ -761,9 +761,16 @@ function birthdaySubtitle(next) {
   return next.date.getDate() + "/" + String(next.date.getMonth() + 1).padStart(2, "0") +
     " · faz " + next.turning + " anos · " + daysLabel(next.days);
 }
+/* mensagem de parabens aprovada pelo Roberto: vai pronta no botao de
+   WhatsApp do aniversariante (aba Aniversarios, alerta do dia e ficha
+   de quem faz aniversario hoje); o envio e manual, ao tocar no botao */
 function birthdayMessage(p) {
-  return "Olá, " + firstName(p) + "! " + churchName() + " deseja um feliz " +
-    "aniversário! Que Deus abençoe muito a sua vida.";
+  return "🎉 Feliz aniversário, " + firstName(p) + "! 🎂\n\n" +
+    "Hoje celebramos a sua vida e agradecemos a Deus por você fazer parte da nossa igreja. " +
+    "Que o Senhor te abençoe, te guarde e realize os desejos do seu coração neste novo ano.\n\n" +
+    "“Este é o dia que o Senhor fez; regozijemo-nos e alegremo-nos nele.”\n" +
+    "Salmos 118:24\n\n" +
+    "Receba o nosso abraço e as nossas orações. 🙏";
 }
 /* linha da lista de aniversarios: quem faz hoje vem em primeiro (ordenacao)
    e destacado em dourado, com selo "Aniversário hoje" */
@@ -1138,7 +1145,10 @@ function detailHtml(p) {
         : "") +
     "</div>" +
     '<div class="detail-actions">' +
-      whatsBtn(p, null, "WhatsApp") +
+      /* na ficha de quem faz aniversario hoje, o WhatsApp ja abre com a
+         mensagem de parabens aprovada; nos outros dias, abre sem texto */
+      whatsBtn(p, (p.birthDate && nextBirthday(p.birthDate).days === 0)
+        ? birthdayMessage(p) : null, "WhatsApp") +
       '<button type="button" class="btn btn-outline" data-action="card">' + I.card + " Carteirinha</button>" +
       '<button type="button" class="btn btn-plain" data-action="export-pdf" ' +
         'aria-label="Exportar cadastro em PDF"' + (state.pdfBusy ? " disabled" : "") + ">" + I.download + " " +
