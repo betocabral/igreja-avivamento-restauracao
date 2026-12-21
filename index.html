@@ -379,6 +379,38 @@
   .church-code-card h2{font-size:31px}
   .church-code-big{margin-top:14px;font-size:clamp(36px,9vw,48px);font-weight:800;letter-spacing:.16em;color:var(--accent-bright);overflow-wrap:anywhere}
   .church-code-card .btn{width:100%;min-height:64px;font-size:21px;font-weight:700;margin-top:18px}
+  /* trocar de igreja no mesmo login: botao grande no cabecalho, para
+     todos os papeis, com o nome da igreja atual */
+  .church-bar{max-width:1024px;margin:0 auto;padding:0 8px 8px}
+  .church-bar:empty{display:none}
+  .switch-church-btn{
+    width:100%;min-height:56px;border-radius:14px;border:2px solid #b3872c;
+    background:linear-gradient(135deg,#fdf6dd 0%,#f3e7c3 55%,#ecd9a0 100%);
+    box-shadow:0 4px 14px rgba(150,112,31,.22);color:var(--accent-bright);
+    display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;
+    font-size:19px;font-weight:800;padding:10px 16px;text-align:center;
+  }
+  .switch-church-btn .current{font-size:16px;font-weight:600;color:#5f4b14;overflow-wrap:anywhere}
+  .switch-big-btn{width:100%;min-height:64px;font-size:21px;font-weight:800;margin-top:20px}
+  /* tela Minhas igrejas: um cartao grande por igreja, com o papel */
+  .my-church-list{display:flex;flex-direction:column;gap:12px;margin-top:16px}
+  .my-church-card{
+    width:100%;text-align:left;border:1px solid var(--border);background:var(--surface);
+    box-shadow:var(--shadow);border-radius:20px;padding:20px;min-height:84px;
+    display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  }
+  .my-church-card.current{
+    border:2px solid #b3872c;
+    background:linear-gradient(135deg,#fdf6dd 0%,#f3e7c3 55%,#ecd9a0 100%);
+  }
+  .my-church-main{flex:1;min-width:min(220px,100%)}
+  .my-church-name{display:block;font-size:23px;font-weight:800;line-height:1.3;overflow-wrap:anywhere}
+  .my-church-sub{display:block;margin-top:4px;font-size:17px;line-height:1.4;color:var(--dim);overflow-wrap:anywhere}
+  .my-church-card.current .my-church-sub{color:#5f4b14}
+  .current-badge{
+    display:inline-block;border-radius:999px;padding:4px 14px;font-size:15px;font-weight:800;
+    background:var(--gold-grad);border:1px solid #96701f;color:var(--on-accent);
+  }
   @media(max-width:480px){nav.tabs button{font-size:13px;padding:6px 1px}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -387,6 +419,7 @@
 
 <header class="top">
   <nav class="tabs" aria-label="Seções do cadastro" id="tabs"></nav>
+  <div class="church-bar" id="church-bar"></div>
 </header>
 
 <div id="pending-banner"></div>
@@ -411,7 +444,7 @@ var sb = (window.supabase && window.supabase.createClient)
 /* versao do app: comecou em 1.0.1 em 21/12/2026; subir o numero a cada
    atualizacao futura (1.0.2, 1.0.3, ...). A data de criacao e fixa e
    NUNCA muda. */
-var APP_VERSION = "1.2.3"; /* auditoria completa + recuperacao de senha */
+var APP_VERSION = "1.3.0"; /* trocar de igreja no mesmo login (memberships) */
 var APP_CREATION_DATE = "21 de dezembro de 2026";
 var STATUSES = ["Membro", "Congregado", "Visitante", "Novo convertido", "Criança"];
 var MINISTRIES = ["Louvor", "Mídia", "Intercessão", "Infantil", "Diaconato", "Pastoral", "Líder de Célula", "Supervisor", "Teatro", "Voluntário", "Outro"];
@@ -484,9 +517,9 @@ function friendlyError(err) {
   if (/duplicate key/i.test(m)) return "Esse cadastro já existe.";
   if (/fotos_batismo|schema cache/i.test(m)) return "A área de Fotos do Batismo ainda está sendo preparada no banco de dados. Tente de novo daqui a pouco.";
   if (/codigo|código/i.test(m) && /nao|não|inval|errad|exist/i.test(m)) return "Código da igreja não encontrado. Confira o código com o administrador da igreja e tente de novo.";
-  if (/ja (tem|pertence|esta|possui)|já (tem|pertence|está|possui)/i.test(m)) return "Sua conta já está ligada a uma igreja.";
+  if (/ja (e|é|tem|pertence|esta|está|possui)|já (é|tem|pertence|está|possui)|already.*member/i.test(m)) return "Você já está nessa igreja neste mesmo login. Toque em Trocar de igreja para ver as suas igrejas.";
   if (/churches/i.test(m)) return "Não consegui salvar o nome da igreja agora. Tente de novo daqui a pouco.";
-  if (/app_settings/i.test(m)) return "Não consegui salvar agora. Tente de novo daqui a pouco.";
+  if (/memberships/i.test(m)) return "Não consegui atualizar o acesso agora. Tente de novo daqui a pouco.";
   return "Algo não deu certo: " + (m || "erro desconhecido") + ". Tente de novo.";
 }
 /* papel vindo do banco pode variar em maiusculas/espacos/sinonimo:
@@ -496,46 +529,136 @@ function normalizedRole(v) {
   if (r === "administrador" || r === "administrator") return "admin";
   return r;
 }
-function myRole() { return normalizedRole(state.profile && state.profile.papel); }
-/* varias igrejas no mesmo app: cada conta pertence a UMA igreja
-   (profiles.church_id). Sem igreja nao ha acesso a cadastro nenhum:
-   a pessoa cria a igreja dela (vira administradora principal) ou entra
-   numa igreja com o codigo de convite (fica pendente ate o adm aprovar). */
+/* ===== varias igrejas no mesmo login (public.memberships) =====
+   Um login pode ter um vinculo (membership) em cada igreja, com papel
+   proprio em cada uma: admin, editor, leitor, pendente ou recusado.
+   A igreja ATUAL e a que esta aberta na tela; o papel que vale e o do
+   vinculo dela. Pendente/recusado numa igreja nao bloqueia as outras. */
+function membershipRole(m) { return normalizedRole(m && m.papel); }
+function isApprovedRole(papel) {
+  return ["admin", "editor", "leitor"].indexOf(normalizedRole(papel)) !== -1;
+}
+function roleLabel(papel) {
+  var r = normalizedRole(papel);
+  if (r === "admin") return "Administrador";
+  if (r === "editor") return "Editor";
+  if (r === "leitor") return "Leitor";
+  if (r === "pendente") return "Aguardando aprovação";
+  if (r === "recusado") return "Acesso recusado";
+  return papel || "";
+}
+function currentMembership() {
+  for (var i = 0; i < state.memberships.length; i++) {
+    if (String(state.memberships[i].church_id) === String(state.currentChurchId)) {
+      return state.memberships[i];
+    }
+  }
+  return null;
+}
+function findMembership(churchId) {
+  for (var i = 0; i < state.memberships.length; i++) {
+    if (String(state.memberships[i].church_id) === String(churchId)) return state.memberships[i];
+  }
+  return null;
+}
+function membershipChurchName(m) {
+  return (m && m.church && m.church.nome) || "Igreja";
+}
+function myRole() { return membershipRole(currentMembership()); }
 function myChurchId() {
-  return (state.profile && state.profile.church_id) ||
-    (state.church && state.church.id) || null;
+  return state.currentChurchId || null;
 }
-function hasChurch() { return !!myChurchId(); }
+function hasChurch() { return !!currentMembership(); }
+function hasMemberships() { return state.memberships.length > 0; }
+function hasApprovedMembership() {
+  return state.memberships.some(function (m) { return isApprovedRole(m.papel); });
+}
 function canEdit() { return hasChurch() && (myRole() === "admin" || myRole() === "editor"); }
-/* REGRA: somente administradores gerenciam usuarios — aprovar, recusar,
-   promover, rebaixar e remover o acesso de um usuario ou de outro
-   administrador. Editor/leitor nao veem lista de usuarios nem nenhum
-   botao de gerenciar acesso (nem a aba Conta, que so aparece para
-   administradores; editor/leitor so tem o botao Sair no cabecalho),
-   e as funcoes que gravam (setRole, refuseUser,
-   removeAccess) conferem isAdmin() antes de qualquer escrita. */
+/* REGRA: somente administradores DA IGREJA ATUAL gerenciam os vinculos
+   dela — aprovar, recusar, promover, rebaixar e remover o acesso de um
+   usuario ou de outro administrador daquela igreja. Editor/leitor nao
+   veem lista de usuarios nem nenhum botao de gerenciar acesso (nem a
+   aba Conta, que so aparece para administradores; editor/leitor so tem
+   o botao Sair no cabecalho), e as funcoes que gravam (setRole,
+   refuseUser, removeAccess) conferem isAdmin() antes de qualquer
+   escrita e gravam sempre com o church_id da igreja atual. */
 function isAdmin() { return hasChurch() && myRole() === "admin"; }
-function isApproved() {
-  return hasChurch() && ["admin", "editor", "leitor"].indexOf(myRole()) !== -1;
+function isApproved() { return hasChurch() && isApprovedRole(myRole()); }
+/* igreja atual salva no aparelho, separada por login: ao reabrir, volta
+   para a mesma igreja; sem nada salvo, entra na primeira aprovada */
+function currentChurchStorageKey(userId) {
+  return "cadastro-da-igreja:igreja-atual:" + userId;
 }
-/* pessoas novas aguardando aprovacao e administradores atuais (aba Conta).
-   Quem um administrador recusou continua pendente no banco (sem acesso),
-   mas sai do aviso/selo: os ids recusados ficam em app_settings
-   (chave usuarios_recusados), igual para todos os administradores. */
-function isRefused(u) {
-  return state.refusedIds.indexOf(u.id) !== -1;
+function storedChurchId(userId) {
+  if (!userId) return null;
+  try { return window.localStorage.getItem(currentChurchStorageKey(userId)); }
+  catch (e) { return null; }
 }
+function storeCurrentChurchId() {
+  if (!state.user || !state.currentChurchId) return;
+  try {
+    window.localStorage.setItem(
+      currentChurchStorageKey(state.user.id), String(state.currentChurchId));
+  } catch (e) { /* aparelho sem armazenamento: vale a primeira aprovada */ }
+}
+/* limpa tudo que era da igreja anterior antes de abrir outra: cadastros,
+   busca, filtros, fotos assinadas, formulario e telas abertas */
+function clearChurchData() {
+  state.people = [];
+  state.profiles = [];
+  state.refusedIds = [];
+  state.search = ""; state.statusFilter = "";
+  state.ministryFilter = ""; state.familyFilter = "";
+  state.form = null; state.formError = "";
+  state.tab = "inicio"; state.screen = { kind: "tabs" };
+  state.confirmDelete = false; state.deleteBusy = false;
+  state.showCard = false; state.showAppInfo = false;
+  state.removeAccessId = null; state.removeAccessBusy = false;
+  state.birthdaySentBusyId = null; state.pdfBusy = null;
+  state.baptismBusy = false; state.baptismError = "";
+  state.baptismConfirmDelete = null; state.baptismLightbox = null;
+  state.churchNameDraft = null; state.churchNameError = "";
+  state.churchNameBusy = false; state.codeCopied = false;
+  state.lastSync = null; state.syncing = false; state.saving = false;
+  signedPhotoCache = {}; signedPhotoExpiry = {};
+  resetProfilesNoticeState();
+}
+/* perfil da igreja atual (nome/e-mail/papel do vinculo), para as telas
+   que mostram quem esta logado; sem vinculo, usa os dados da conta */
+function syncProfileFromMembership() {
+  var m = currentMembership();
+  if (!state.user) { state.profile = null; return; }
+  state.profile = {
+    id: state.user.id, user_id: state.user.id,
+    church_id: m ? m.church_id : null,
+    email: (m && m.email) || state.identityEmail || state.user.email || "",
+    nome: (m && m.nome) || state.identityNome || "",
+    papel: m ? m.papel : null
+  };
+  if (m && m.church) {
+    state.church = m.church;
+    applyChurchName(m.church.nome);
+  } else if (!m) {
+    state.church = null;
+    state.churchName = "";
+    document.title = "Cadastro da Igreja";
+  }
+}
+/* pessoas aguardando aprovacao, recusadas e administradores da igreja
+   ATUAL (aba Conta). Recusado e papel do proprio vinculo (recusado):
+   sem acesso e sem aviso, e da para aprovar de novo no cartao. */
+function isRefused(u) { return normalizedRole(u && u.papel) === "recusado"; }
 function sameChurchProfile(u) {
   return !!u && !!myChurchId() && String(u.church_id || "") === String(myChurchId());
 }
 function pendingProfiles() {
   return state.profiles.filter(function (u) {
-    return sameChurchProfile(u) && normalizedRole(u.papel) === "pendente" && !isRefused(u);
+    return sameChurchProfile(u) && normalizedRole(u.papel) === "pendente";
   });
 }
 function refusedProfiles() {
   return state.profiles.filter(function (u) {
-    return sameChurchProfile(u) && normalizedRole(u.papel) === "pendente" && isRefused(u);
+    return sameChurchProfile(u) && isRefused(u);
   });
 }
 function adminProfiles() {
@@ -562,7 +685,7 @@ var churchLoadId = null;
 function loadChurch(force) {
   var id = myChurchId();
   if (!sb || !id) return Promise.resolve(null);
-  if (!force && state.church && String(state.church.id) === String(id)) {
+  if (!force && state.church && String(state.church.id) === String(id) && state.church.codigo) {
     return Promise.resolve(state.church);
   }
   if (!force && churchLoadPromise && String(churchLoadId) === String(id)) {
@@ -576,6 +699,8 @@ function loadChurch(force) {
       if (String(myChurchId() || "") !== String(id)) return null; /* trocou de conta/igreja */
       if (res.error || !res.data) return null; /* mantem o que ja esta na tela */
       state.church = res.data;
+      var m = currentMembership();
+      if (m) m.church = res.data;
       var old = state.churchName;
       if (applyChurchName(res.data.nome)) {
         if (state.churchNameDraft === null || state.churchNameDraft === old) {
@@ -613,6 +738,8 @@ function saveChurchName(name) {
         return;
       }
       if (state.church) state.church.nome = clean;
+      var m = currentMembership();
+      if (m && m.church) m.church.nome = clean;
       applyChurchName(clean);
       state.churchNameDraft = clean;
       render();
@@ -625,7 +752,13 @@ function saveChurchName(name) {
     });
 }
 var state = {
-  church: null,            /* linha de churches da minha igreja: {id, nome, codigo} */
+  memberships: [],         /* meus vinculos: um por igreja, com papel em cada uma */
+  currentChurchId: null,   /* igreja aberta agora (salva no aparelho por login) */
+  membershipsLoaded: false,
+  membershipSignature: "", /* para a conferencia periodica nao redesenhar a toa */
+  identityNome: "", identityEmail: "",
+  showChurchSwitcher: false, /* tela "Minhas igrejas" aberta */
+  church: null,            /* linha de churches da igreja atual: {id, nome, codigo} */
   churchName: "",
   churchNameDraft: null,   /* texto digitado pelo adm na aba Conta (null = nome atual) */
   churchNameBusy: false,
@@ -793,7 +926,8 @@ var I = {
   logout: icon('<path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h11"/>', 22),
   cloud: icon('<path d="M7 18h10a4 4 0 0 0 .8-7.9A6 6 0 0 0 6.2 12 3.8 3.8 0 0 0 7 18Z"/>', 22),
   bell: icon('<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15Z"/><path d="M10 21a2.2 2.2 0 0 0 4 0"/>', 28),
-  info: icon('<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6a.9.9 0 1 0 0-.01"/>', 26)
+  info: icon('<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6a.9.9 0 1 0 0-.01"/>', 26),
+  switchChurch: icon('<path d="m7 4-3 3 3 3"/><path d="M4 7h13"/><path d="m17 20 3-3-3-3"/><path d="M20 17H7"/>', 26)
 };
 
 /* ===== peças ===== */
@@ -850,8 +984,8 @@ function birthdayMessage(p) {
 }
 /* "Mensagem enviada" do aniversariante do dia, salvo na nuvem para todos
    verem: fica em people.ultimo_contato (data do ultimo contato; a
-   mensagem de parabens e um contato), porque a escrita em app_settings
-   e so do administrador e assim administrador E editor conseguem marcar
+   mensagem de parabens e um contato), porque assim administrador E
+   editor conseguem marcar
    (mesma escrita do "Marcar contato feito" de visitante, que o editor ja
    pode fazer), sem precisar de SQL novo; leitor so ve o estado. So conta
    como enviado se o contato foi HOJE, no dia do aniversario: contato
@@ -1019,41 +1153,59 @@ function findPerson(id) {
 /* ===== telas ===== */
 function renderTabs() {
   var nav = document.getElementById("tabs");
-  if (state.recovery || !state.user || !isApproved()) { nav.innerHTML = ""; return; }
-  var pending = visitorsList().filter(function (p) { return !p.visitorContactedAt; }).length;
-  var pendingUsers = isAdmin() ? pendingProfiles().length : 0;
-  /* aniversariantes do dia: so o numero pequeno (selo) junto ao nome da
-     aba Aniversarios, como tinha antes; a tela inicial continua sem
-     nenhum aniversario, e o alerta com os nomes fica dentro da aba */
-  var birthdaysToday = todaysBirthdays().length;
-  var tabs = [
-    { key: "inicio", label: "Início", icon: I.home },
-    { key: "pessoas", label: "Pessoas", icon: I.users },
-    { key: "aniversarios", label: "Aniversários", icon: I.cake, badge: birthdaysToday || 0 },
-    { key: "visitantes", label: "Visitantes/Contato", icon: I.heart, badge: pending || 0 }
-  ];
-  /* aba Conta so para administradores; editor/leitor nao veem a aba e
-     ganham um botao Sair discreto no cabecalho, para nao ficarem presos */
-  if (isAdmin()) {
-    tabs.push({ key: "conta", label: "Conta", icon: I.user, badge: pendingUsers || 0 });
+  var bar = document.getElementById("church-bar");
+  /* botao grande "Trocar de igreja" no cabecalho, visivel para todos os
+     papeis (admin, editor, leitor e quem aguarda aprovacao), menos com
+     o formulario aberto ou ja na tela Minhas igrejas */
+  if (bar) {
+    var showBar = !state.recovery && !!state.user && state.membershipsLoaded &&
+      hasMemberships() && !state.showChurchSwitcher &&
+      state.screen.kind !== "form" && myRole() !== "recusado";
+    bar.innerHTML = showBar
+      ? '<button type="button" class="switch-church-btn" data-action="switch-church-open" ' +
+          'aria-label="Trocar de igreja. Igreja atual: ' + esc(churchName()) + '">' +
+          I.switchChurch + "<span>Trocar de igreja</span>" +
+          '<span class="current">Atual: ' + esc(churchName()) + "</span></button>"
+      : "";
   }
-  document.getElementById("tabs").innerHTML = tabs.map(function (t) {
-    var active = state.screen.kind === "tabs" && state.tab === t.key;
-    return '<button type="button" data-action="tab" data-tab="' + t.key + '"' +
-      (t.key === "conta" && t.badge
-        ? ' aria-label="Conta, ' + t.badge + (t.badge === 1
-            ? " pessoa aguardando aprovação" : " pessoas aguardando aprovação") + '"'
-        : t.key === "aniversarios" && t.badge
-        ? ' aria-label="Aniversários, ' + t.badge + (t.badge === 1
-            ? " aniversariante hoje" : " aniversariantes hoje") + '"'
-        : "") +
-      (active ? ' class="active" aria-current="page"' : "") + ">" +
-      t.icon + "<span>" + t.label + "</span>" +
-      (t.badge ? '<span class="badge">' + t.badge + "</span>" : "") +
-      "</button>";
-  }).join("") + (isAdmin() ? "" :
-    '<button type="button" data-action="logout" aria-label="Sair da conta">' +
-    I.logout + "<span>Sair</span></button>");
+  if (state.recovery || !state.user || !isApproved()) {
+    nav.innerHTML = "";
+  } else {
+    var pending = visitorsList().filter(function (p) { return !p.visitorContactedAt; }).length;
+    var pendingUsers = isAdmin() ? pendingProfiles().length : 0;
+    /* aniversariantes do dia: so o numero pequeno (selo) junto ao nome da
+       aba Aniversarios, como tinha antes; a tela inicial continua sem
+       nenhum aniversario, e o alerta com os nomes fica dentro da aba */
+    var birthdaysToday = todaysBirthdays().length;
+    var tabs = [
+      { key: "inicio", label: "Início", icon: I.home },
+      { key: "pessoas", label: "Pessoas", icon: I.users },
+      { key: "aniversarios", label: "Aniversários", icon: I.cake, badge: birthdaysToday || 0 },
+      { key: "visitantes", label: "Visitantes/Contato", icon: I.heart, badge: pending || 0 }
+    ];
+    /* aba Conta so para administradores da igreja atual; editor/leitor
+       nao veem a aba e ganham um botao Sair discreto no cabecalho */
+    if (isAdmin()) {
+      tabs.push({ key: "conta", label: "Conta", icon: I.user, badge: pendingUsers || 0 });
+    }
+    nav.innerHTML = tabs.map(function (t) {
+      var active = !state.showChurchSwitcher && state.screen.kind === "tabs" && state.tab === t.key;
+      return '<button type="button" data-action="tab" data-tab="' + t.key + '"' +
+        (t.key === "conta" && t.badge
+          ? ' aria-label="Conta, ' + t.badge + (t.badge === 1
+              ? " pessoa aguardando aprovação" : " pessoas aguardando aprovação") + '"'
+          : t.key === "aniversarios" && t.badge
+          ? ' aria-label="Aniversários, ' + t.badge + (t.badge === 1
+              ? " aniversariante hoje" : " aniversariantes hoje") + '"'
+          : "") +
+        (active ? ' class="active" aria-current="page"' : "") + ">" +
+        t.icon + "<span>" + t.label + "</span>" +
+        (t.badge ? '<span class="badge">' + t.badge + "</span>" : "") +
+        "</button>";
+    }).join("") + (isAdmin() ? "" :
+      '<button type="button" data-action="logout" aria-label="Sair da conta">' +
+      I.logout + "<span>Sair</span></button>");
+  }
   var header = document.querySelector("header.top");
   if (header && header.offsetHeight) {
     document.documentElement.style.setProperty("--tabs-h", header.offsetHeight + "px");
@@ -2245,7 +2397,7 @@ function downloadCadastroPdf(p) {
 }
 
 /* ===== telas de conta ===== */
-var ROLE_LABEL = { admin: "Administrador", editor: "Editor", leitor: "Leitor", pendente: "Aguardando aprovação", bloqueado: "Bloqueado" };
+var ROLE_LABEL = { admin: "Administrador", editor: "Editor", leitor: "Leitor", pendente: "Aguardando aprovação", recusado: "Recusado" };
 function authHeaderHtml() {
   return churchHeaderHtml();
 }
@@ -2365,53 +2517,177 @@ function waitingHtml() {
       '<p class="dim" style="margin-top:8px;font-size:18px">Sua conta (' +
         esc((state.profile && state.profile.email) || "") + ") " +
         (cn ? "pediu para entrar em <strong>" + esc(cn) + "</strong>. " : "foi criada. ") +
-        "O administrador da igreja precisa aprovar o seu acesso antes de você ver os cadastros.</p>" +
+        "O administrador da igreja precisa aprovar o seu acesso antes de você ver os cadastros dela.</p>" +
+      (state.memberships.length > 1
+        ? '<p class="dim" style="margin-top:8px;font-size:18px">Você tem outras igrejas neste mesmo login. ' +
+          "Toque em <strong>Trocar de igreja</strong> para ver todas.</p>"
+        : "") +
       (state.authError ? '<p class="form-error" role="alert" style="margin-top:16px">' + esc(state.authError) + "</p>" : "") +
       '<button type="button" class="btn btn-gold" style="width:100%;min-height:60px;font-size:20px;margin-top:24px" data-action="check-approval">' +
         I.refresh + " Já fui aprovado(a)</button>" +
+      '<button type="button" class="btn btn-outline switch-big-btn" data-action="switch-church-open">' +
+        I.switchChurch + " Trocar de igreja</button>" +
       '<button type="button" class="btn btn-plain" style="width:100%;min-height:56px;font-size:19px;margin-top:12px" data-action="logout">' +
         I.logout + " Sair da conta</button>" +
     "</div>" + "</main>";
 }
-/* conta logada SEM igreja (pessoa nova ou pendente sem church_id):
-   tela grande com os dois caminhos. Criar: vira administradora
-   principal da igreja dela. Entrar com codigo: fica pendente ate o
-   administrador daquela igreja aprovar. Nenhum cadastro aparece aqui. */
-function churchChoiceHtml() {
+/* formularios de criar/entrar numa igreja: servem para quem ainda nao
+   tem vinculo nenhum (primeira igreja) e para quem ja esta numa igreja
+   e quer outra no mesmo login (tela Minhas igrejas) */
+function churchFormsHtml(outra) {
   var busy = state.churchChoiceBusy;
+  var createTitle = outra ? "Criar outra igreja" : "Criar minha igreja";
+  var joinTitle = outra ? "Entrar em outra igreja" : "Entrar numa igreja";
+  return (state.churchChoiceError
+      ? '<p class="form-error" role="alert" style="margin-top:16px">' + esc(state.churchChoiceError) + "</p>"
+      : "") +
+    '<section class="choice-card" aria-label="' + createTitle + '">' +
+      '<h2 class="font-display gold">' + createTitle + "</h2>" +
+      '<p class="lead">Para começar o cadastro de uma igreja do zero. ' +
+        "Você vira o <strong>administrador principal</strong> dela e recebe um código " +
+        "para convidar a equipe." +
+        (outra ? " As suas outras igrejas continuam neste mesmo login." : "") + "</p>" +
+      '<form id="create-church-form" novalidate>' +
+        textField("Nome da igreja", "newChurchName", state.newChurchName,
+          { placeholder: "Ex.: Igreja Batista Central", maxlength: 120 }) +
+        '<button type="submit" class="btn btn-gold"' + (busy ? " disabled" : "") + ">" +
+          (busy === "criar" ? "Criando a igreja…" : createTitle) + "</button>" +
+      "</form></section>" +
+    '<section class="choice-card" aria-label="' + joinTitle + '">' +
+      '<h2 class="font-display gold">' + joinTitle + "</h2>" +
+      '<p class="lead">Para entrar numa igreja que já usa o app. Digite o ' +
+        "<strong>código da igreja</strong> que o administrador dela passou para você. " +
+        "Depois é só aguardar ele aprovar o seu acesso." +
+        (outra ? " Enquanto isso, você continua usando as igrejas em que já foi aprovado(a)." : "") + "</p>" +
+      '<form id="join-church-form" novalidate>' +
+        textField("Código da igreja", "joinCode", state.joinCode,
+          { placeholder: "Ex.: ABC123", maxlength: 20 }) +
+        '<button type="submit" class="btn btn-outline"' + (busy ? " disabled" : "") + ">" +
+          (busy === "entrar" ? "Enviando pedido…" : joinTitle) + "</button>" +
+      "</form></section>";
+}
+/* conta logada SEM vinculo nenhum: tela grande com os dois caminhos */
+function churchChoiceHtml() {
   return '<main class="auth-wrap">' + authHeaderHtml() +
     '<p style="margin-top:24px;font-size:21px;text-align:center">Olá, ' +
       esc((state.profile && state.profile.nome) || "") + "!</p>" +
     '<p class="dim" style="margin-top:6px;font-size:19px;text-align:center">' +
       "Você ainda não está em nenhuma igreja. Escolha um dos caminhos abaixo:</p>" +
-    (state.churchChoiceError
-      ? '<p class="form-error" role="alert" style="margin-top:16px">' + esc(state.churchChoiceError) + "</p>"
-      : "") +
-    '<section class="choice-card" aria-label="Criar minha igreja">' +
-      '<h2 class="font-display gold">Criar minha igreja</h2>' +
-      '<p class="lead">Para começar o cadastro da sua igreja do zero. ' +
-        "Você vira o <strong>administrador principal</strong> dela e recebe um código " +
-        "para convidar a sua equipe.</p>" +
-      '<form id="create-church-form" novalidate>' +
-        textField("Nome da igreja", "newChurchName", state.newChurchName,
-          { placeholder: "Ex.: Igreja Batista Central", maxlength: 120 }) +
-        '<button type="submit" class="btn btn-gold"' + (busy ? " disabled" : "") + ">" +
-          (busy === "criar" ? "Criando sua igreja…" : "Criar minha igreja") + "</button>" +
-      "</form></section>" +
-    '<section class="choice-card" aria-label="Entrar numa igreja">' +
-      '<h2 class="font-display gold">Entrar numa igreja</h2>' +
-      '<p class="lead">Para entrar numa igreja que já usa o app. Digite o ' +
-        "<strong>código da igreja</strong> que o administrador dela passou para você. " +
-        "Depois é só aguardar ele aprovar o seu acesso.</p>" +
-      '<form id="join-church-form" novalidate>' +
-        textField("Código da igreja", "joinCode", state.joinCode,
-          { placeholder: "Ex.: ABC123", maxlength: 20 }) +
-        '<button type="submit" class="btn btn-outline"' + (busy ? " disabled" : "") + ">" +
-          (busy === "entrar" ? "Enviando pedido…" : "Entrar numa igreja") + "</button>" +
-      "</form></section>" +
+    churchFormsHtml(false) +
     '<button type="button" class="btn btn-plain" style="width:100%;min-height:56px;font-size:19px;margin-top:20px" data-action="logout">' +
       I.logout + " Sair da conta</button>" +
     "</main>";
+}
+/* tela "Minhas igrejas": todas as igrejas deste login, com o papel em
+   cada uma. Tocar numa igreja aprovada troca para ela na hora, sem
+   sair da conta. Embaixo, entrar em outra com codigo e criar outra. */
+function myChurchesHtml() {
+  var current = currentMembership();
+  var canGoBack = isApproved() || (current && myRole() === "pendente");
+  var back = canGoBack
+    ? '<button type="button" class="btn btn-gold app-info-back" data-action="switch-church-close">← Voltar</button>'
+    : "";
+  var cards = state.memberships.map(function (m) {
+    var papel = membershipRole(m);
+    var isCurrent = current && String(m.church_id) === String(current.church_id);
+    var sub = isCurrent
+      ? "Você está nesta igreja agora."
+      : papel === "pendente"
+        ? (hasApprovedMembership()
+            ? "Aguardando o administrador aprovar. Você continua usando as suas igrejas aprovadas."
+            : "Aguardando o administrador aprovar o seu acesso.")
+        : papel === "recusado"
+          ? "Sem acesso a esta igreja. Fale com o administrador dela."
+          : "Toque para entrar nesta igreja.";
+    return '<button type="button" class="my-church-card' + (isCurrent ? " current" : "") + '"' +
+      ' data-action="switch-church" data-id="' + esc(m.church_id) + '"' +
+      ' aria-label="' + (isCurrent ? "Igreja atual: " : "Trocar para ") +
+        esc(membershipChurchName(m)) + ", " + esc(roleLabel(papel)) + '">' +
+      '<span class="my-church-main">' +
+        '<span class="my-church-name">' + esc(membershipChurchName(m)) + "</span>" +
+        '<span class="my-church-sub">' + esc(sub) + "</span>" +
+      "</span>" +
+      (isCurrent ? '<span class="current-badge">Igreja atual</span>' : "") +
+      '<span class="role-badge' +
+        (papel === "pendente" || papel === "recusado" ? " role-pendente" : "") + '">' +
+        esc(roleLabel(papel)) + "</span>" +
+    "</button>";
+  }).join("");
+  return '<main class="page narrow">' + back +
+    '<h1 class="font-display" style="margin-top:16px">Minhas igrejas</h1>' +
+    '<p class="dim" style="margin-top:8px;font-size:19px">Mesmo login, várias igrejas. ' +
+      "Toque numa igreja para entrar nela. Cada igreja só vê os cadastros dela, " +
+      "e o seu papel pode ser diferente em cada uma.</p>" +
+    (current && myRole() === "recusado" && !hasApprovedMembership()
+      ? '<p class="auth-msg" role="status" style="margin-top:16px">O seu acesso a <strong>' +
+        esc(membershipChurchName(current)) + "</strong> foi recusado. " +
+        "Entre em outra igreja com o código dela ou crie a sua igreja abaixo.</p>"
+      : "") +
+    '<div class="my-church-list">' + cards + "</div>" +
+    churchFormsHtml(true) +
+    '<button type="button" class="btn btn-plain" style="width:100%;min-height:56px;font-size:19px;margin-top:20px" data-action="logout">' +
+      I.logout + " Sair da conta</button>" +
+    (back ? '<div style="margin-top:16px">' + back + "</div>" : "") +
+    "</main>";
+}
+function openChurchSwitcher() {
+  if (!hasMemberships() || state.screen.kind === "form") return;
+  state.showChurchSwitcher = true;
+  state.showAppInfo = false;
+  state.showCard = false;
+  state.baptismLightbox = null;
+  state.baptismConfirmDelete = null;
+  state.churchChoiceError = "";
+  render();
+  window.scrollTo(0, 0);
+}
+function closeChurchSwitcher() {
+  state.showChurchSwitcher = false;
+  state.churchChoiceError = "";
+  render();
+  window.scrollTo(0, 0);
+}
+/* troca para outra igreja do mesmo login: limpa cadastros, filtros e
+   fotos da anterior e recarrega so os dados da igreja escolhida */
+function switchChurch(churchId) {
+  var m = findMembership(churchId);
+  if (!m) return;
+  var papel = membershipRole(m);
+  var nome = membershipChurchName(m);
+  if (papel === "recusado") {
+    showNotice("Você não tem acesso a " + nome + ". Fale com o administrador dela.");
+    return;
+  }
+  if (String(churchId) === String(state.currentChurchId)) {
+    closeChurchSwitcher();
+    return;
+  }
+  if (papel === "pendente" && hasApprovedMembership()) {
+    /* pendente numa igreja nao bloqueia as aprovadas: continua onde esta */
+    showNotice("Seu acesso a " + nome + " ainda está aguardando aprovação. " +
+      "Você continua nas suas igrejas aprovadas.");
+    return;
+  }
+  clearChurchData();
+  state.currentChurchId = m.church_id;
+  storeCurrentChurchId();
+  syncProfileFromMembership();
+  state.membershipSignature = membershipsSignature();
+  state.showChurchSwitcher = false;
+  state.churchChoiceError = "";
+  state.newChurchName = ""; state.joinCode = "";
+  state.authError = "";
+  render();
+  window.scrollTo(0, 0);
+  subscribeRealtime();
+  if (isApproved()) {
+    refreshAll(false);
+    showNotice("Você entrou em " + nome + " como " + roleLabel(papel) + ".");
+  } else {
+    loadChurch();
+    showNotice("Aguardando aprovação em " + nome + ".");
+  }
+  checkOwnRole({ notifyApproved: true }); /* confere o vinculo no banco */
 }
 function bindChurchChoice() {
   var createForm = document.getElementById("create-church-form");
@@ -2433,40 +2709,108 @@ function bindChurchChoice() {
     joinChurch(codeInput ? codeInput.value : state.joinCode);
   });
 }
-function afterChurchChoice(kind) {
-  return fetchProfile(state.user).then(function (profile) {
-    state.churchChoiceBusy = null;
-    state.churchChoiceError = "";
-    applyProfile(profile, { notifyApproved: kind === "criar" });
-    if (kind === "criar") {
-      showNotice("Igreja criada! Você é o administrador principal. " +
-        "O código para convidar a equipe está na aba Conta.");
-    } else {
-      showNotice("Pedido enviado! Agora é só aguardar o administrador da igreja aprovar.");
+function extractRpcChurchId(data) {
+  if (!data) return null;
+  if (typeof data === "string") return data;
+  if (Array.isArray(data)) return data.length ? extractRpcChurchId(data[0]) : null;
+  return data.church_id || data.igreja_id || data.id || null;
+}
+function findChoiceTarget(kind, data, beforeIds, rpcChurchId, joinCode) {
+  var list = (data && data.memberships) || [];
+  if (rpcChurchId) {
+    for (var i = 0; i < list.length; i++) {
+      if (String(list[i].church_id) === String(rpcChurchId)) return list[i];
     }
+  }
+  var novos = list.filter(function (m) {
+    return beforeIds.indexOf(String(m.church_id)) === -1;
+  });
+  if (kind === "criar") {
+    for (var j = 0; j < novos.length; j++) {
+      if (membershipRole(novos[j]) === "admin") return novos[j];
+    }
+  }
+  if (novos.length) return novos[0];
+  if (kind === "entrar" && joinCode) {
+    for (var k = 0; k < list.length; k++) {
+      if (list[k].church &&
+          String(list[k].church.codigo || "").toUpperCase() === joinCode) return list[k];
+    }
+  }
+  return null;
+}
+function handleChurchChoiceSuccess(kind, data, target, wasSwitcher) {
+  state.churchChoiceBusy = null;
+  state.churchChoiceError = "";
+  var nome = membershipChurchName(target);
+  if (kind === "criar") {
+    /* igreja nova criada: entra nela como administrador principal,
+       sem apagar os vinculos das outras igrejas */
+    state.newChurchName = "";
+    state.showChurchSwitcher = false;
+    applyMemberships(data, {
+      selectChurchId: target.church_id, forceRender: true, suppressWelcome: true
+    });
+    showNotice("Igreja criada: " + nome + "! Você é o administrador principal. " +
+      "O código para convidar a equipe está na aba Conta.");
+    return;
+  }
+  state.joinCode = "";
+  if (isApprovedRole(target.papel)) {
+    state.showChurchSwitcher = false;
+    applyMemberships(data, {
+      selectChurchId: target.church_id, forceRender: true, suppressWelcome: true
+    });
+    showNotice("Você já está em " + nome + " como " + roleLabel(target.papel) + ".");
+    return;
+  }
+  if (hasApprovedMembership() && isApproved()) {
+    /* ja tem igreja aprovada aberta: o pedido novo fica pendente sem
+       tirar a pessoa de onde ela esta */
+    state.showChurchSwitcher = wasSwitcher;
+    applyMemberships(data, { forceRender: true, suppressWelcome: true });
+    showNotice("Pedido enviado para " + nome + "! Agora é só aguardar o " +
+      "administrador dela aprovar. Você continua nas suas igrejas aprovadas.");
+    return;
+  }
+  state.showChurchSwitcher = false;
+  applyMemberships(data, {
+    selectChurchId: target.church_id, forceRender: true, suppressWelcome: true
+  });
+  showNotice("Pedido enviado para " + nome + "! Agora é só aguardar o administrador aprovar.");
+}
+function afterChurchChoice(kind, beforeIds, rpcData, wasSwitcher, joinCode) {
+  return fetchMemberships(state.user).then(function (data) {
+    var target = findChoiceTarget(kind, data, beforeIds, extractRpcChurchId(rpcData), joinCode);
+    if (!target) {
+      state.churchChoiceBusy = null;
+      applyMemberships(data, { forceRender: true, suppressWelcome: true });
+      state.churchChoiceError = kind === "criar"
+        ? "A igreja pode ter sido criada, mas não consegui carregá-la agora. Toque em Trocar de igreja para ver as suas igrejas."
+        : "Não consegui confirmar o pedido agora. Toque em Trocar de igreja para ver as suas igrejas.";
+      render();
+      return;
+    }
+    handleChurchChoiceSuccess(kind, data, target, wasSwitcher);
   });
 }
-/* erro ao criar/entrar: confere o perfil antes de mostrar erro, porque
-   a igreja pode ter sido criada e so a leitura seguinte ter falhado */
-function recoverChurchChoice(kind, err) {
+/* erro ao criar/entrar: confere os vinculos antes de mostrar erro,
+   porque a igreja pode ter sido criada e so a leitura seguinte falhar */
+function recoverChurchChoice(kind, err, beforeIds, wasSwitcher, joinCode) {
   if (!state.user) {
     state.churchChoiceBusy = null;
     state.churchChoiceError = friendlyError(err);
     render();
     return;
   }
-  fetchProfile(state.user).then(function (profile) {
-    if (profile && profile.church_id) {
-      state.churchChoiceBusy = null;
-      state.churchChoiceError = "";
-      applyProfile(profile, { notifyApproved: kind === "criar" });
-      if (kind === "criar") {
-        showNotice("Igreja criada! Você é o administrador principal. " +
-          "O código para convidar a equipe está na aba Conta.");
-      }
+  fetchMemberships(state.user).then(function (data) {
+    var target = findChoiceTarget(kind, data, beforeIds, null, joinCode);
+    if (target) {
+      handleChurchChoiceSuccess(kind, data, target, wasSwitcher);
       return;
     }
     state.churchChoiceBusy = null;
+    applyMemberships(data, { forceRender: true, suppressWelcome: true });
     state.churchChoiceError = friendlyError(err);
     render();
   }).catch(function () {
@@ -2478,7 +2822,7 @@ function recoverChurchChoice(kind, err) {
 function createChurch(name) {
   var clean = String(name || "").trim();
   state.newChurchName = clean;
-  if (state.churchChoiceBusy || hasChurch()) return;
+  if (state.churchChoiceBusy) return;
   if (clean.length < 3) {
     state.churchChoiceError = "Informe o nome da igreja.";
     render();
@@ -2489,30 +2833,51 @@ function createChurch(name) {
     render();
     return;
   }
+  var beforeIds = state.memberships.map(function (m) { return String(m.church_id); });
+  var wasSwitcher = state.showChurchSwitcher;
   state.churchChoiceBusy = "criar";
   state.churchChoiceError = "";
   render();
+  /* criar_igreja sempre cria uma igreja nova e vira admin dela,
+     mantendo os vinculos das outras igrejas do mesmo login */
   sb.rpc("criar_igreja", { nome_igreja: clean }).then(function (res) {
     if (res.error) throw res.error;
-    return afterChurchChoice("criar");
-  }).catch(function (err) { recoverChurchChoice("criar", err); });
+    return afterChurchChoice("criar", beforeIds, res.data, wasSwitcher);
+  }).catch(function (err) { recoverChurchChoice("criar", err, beforeIds, wasSwitcher); });
 }
 function joinChurch(code) {
   var clean = String(code || "").trim().toUpperCase().replace(/\s+/g, "");
   state.joinCode = clean;
-  if (state.churchChoiceBusy || hasChurch()) return;
+  if (state.churchChoiceBusy) return;
   if (clean.length < 4) {
     state.churchChoiceError = "Informe o código da igreja que o administrador passou para você.";
     render();
     return;
   }
+  var jaTem = null;
+  state.memberships.forEach(function (m) {
+    if (m.church && String(m.church.codigo || "").toUpperCase() === clean) jaTem = m;
+  });
+  if (jaTem && membershipRole(jaTem) !== "recusado") {
+    state.churchChoiceError = "";
+    showNotice(membershipRole(jaTem) === "pendente"
+      ? "Você já pediu para entrar em " + membershipChurchName(jaTem) +
+        " e está aguardando aprovação."
+      : "Você já está em " + membershipChurchName(jaTem) + " neste mesmo login.");
+    render();
+    return;
+  }
+  var beforeIds = state.memberships.map(function (m) { return String(m.church_id); });
+  var wasSwitcher = state.showChurchSwitcher;
   state.churchChoiceBusy = "entrar";
   state.churchChoiceError = "";
   render();
+  /* entrar_igreja cria um vinculo pendente naquela igreja, sem apagar
+     os vinculos das outras igrejas do mesmo login */
   sb.rpc("entrar_igreja", { codigo_igreja: clean }).then(function (res) {
     if (res.error) throw res.error;
-    return afterChurchChoice("entrar");
-  }).catch(function (err) { recoverChurchChoice("entrar", err); });
+    return afterChurchChoice("entrar", beforeIds, res.data, wasSwitcher, clean);
+  }).catch(function (err) { recoverChurchChoice("entrar", err, beforeIds, wasSwitcher, clean); });
 }
 function copyChurchCode() {
   var code = state.church && state.church.codigo;
@@ -2540,7 +2905,11 @@ function copyChurchCode() {
 function accountHtml() {
   var me = state.profile || {};
   var role = myRole();
-  var html = '<main class="page narrow"><h1 class="font-display">Minha conta</h1>';
+  var html = '<main class="page narrow"><h1 class="font-display">Minha conta</h1>' +
+    '<button type="button" class="btn btn-outline switch-big-btn" data-action="switch-church-open">' +
+      I.switchChurch + " Trocar de igreja</button>" +
+    '<p class="dim" style="margin-top:10px;font-size:18px">Igreja atual: <strong>' +
+      esc(churchName()) + "</strong>. O mesmo login pode estar em várias igrejas.</p>";
   /* primeiro cartao da aba, so para o administrador: impossivel nao ver */
   if (isAdmin()) {
     var draft = state.churchNameDraft !== null ? state.churchNameDraft : churchName();
@@ -2564,8 +2933,10 @@ function accountHtml() {
       '<section class="church-code-card" aria-label="Código da igreja">' +
         '<h2 class="font-display gold">Código da igreja</h2>' +
         '<p class="dim" style="margin-top:8px;font-size:18px">Passe este código para a sua equipe. ' +
-          "A pessoa cria a conta dela, toca em <strong>Entrar numa igreja</strong>, digita o código " +
-          "e você aprova o acesso aqui na aba Conta.</p>" +
+          "Quem ainda não tem conta cria a conta e toca em <strong>Entrar numa igreja</strong>. " +
+          "Quem já usa o app em outra igreja entra com o mesmo login, toca em " +
+          "<strong>Trocar de igreja</strong> e depois em <strong>Entrar em outra igreja</strong>, " +
+          "digita o código e você aprova o acesso aqui na aba Conta.</p>" +
         (state.church && state.church.codigo
           ? '<p class="church-code-big">' + esc(state.church.codigo) + "</p>" +
             '<button type="button" class="btn btn-gold" data-action="copy-church-code">' +
@@ -2600,7 +2971,7 @@ function accountHtml() {
     var pend = pendingProfiles();
     var admins = adminProfiles();
     var others = state.profiles.filter(function (u) {
-      return sameChurchProfile(u) && normalizedRole(u.papel) !== "pendente";
+      return sameChurchProfile(u) && isApprovedRole(u.papel);
     });
     function userCard(u) {
       var self = state.user && u.id === state.user.id;
@@ -2632,8 +3003,9 @@ function accountHtml() {
       } else if (papel === "admin") {
         note = '<p class="role-note">Administrador: recebe o aviso de novas pessoas e pode aprovar acessos. ' +
           "Para rebaixar, toque em Editor ou Leitor. Para tirar o acesso, toque em Remover acesso.</p>";
-      } else if (papel === "pendente" && isRefused(u)) {
-        note = '<p class="role-note">Recusado(a): sem acesso e sem aviso para os administradores. ' +
+      } else if (papel === "recusado") {
+        note = '<p class="role-note">Recusado(a) nesta igreja: sem acesso aos cadastros dela e sem aviso ' +
+          "para os administradores. As outras igrejas dessa pessoa não mudam. " +
           "Para liberar depois, aprove tocando em Editor, Leitor ou Administrador.</p>";
       } else if (papel === "pendente") {
         note = '<p class="role-note">Para aprovar, toque em Editor, Leitor ou Administrador. ' +
@@ -2641,7 +3013,7 @@ function accountHtml() {
       }
       var hasAccess = ["admin", "editor", "leitor"].indexOf(papel) !== -1;
       var removeHtml = "";
-      if (papel === "pendente" && !isRefused(u)) {
+      if (papel === "pendente") {
         removeHtml = '<button type="button" class="refuse-btn" data-action="refuse-user" data-id="' + u.id + '"' +
           ' aria-label="Recusar — ' + esc(u.nome || u.email || "") + '">Recusar</button>';
       } else if (hasAccess && state.removeAccessId === u.id) {
@@ -2651,11 +3023,12 @@ function accountHtml() {
           (u.nome && u.email ? '<p class="remove-mail">' + esc(u.email) + "</p>" : "") +
           '<p class="remove-text">Hoje essa pessoa é <strong>' + esc(ROLE_LABEL[papel] || papel) + "</strong>. " +
             (self
-              ? "É a sua própria conta: você perde o acesso na hora e fica aguardando outro " +
-                "administrador aprovar você de novo."
-              : "A pessoa perde o acesso aos cadastros na hora" +
-                (papel === "admin" ? " e deixa de ser administrador(a)" : "") +
-                ", e vai para a lista de Recusados. Dá para aprovar de novo depois, se quiser.") +
+              ? "É a sua própria conta: você perde o acesso a esta igreja na hora. " +
+                "Se tiver outra igreja aprovada neste login, você entra nela."
+              : "A pessoa perde o acesso aos cadastros desta igreja na hora" +
+                (papel === "admin" ? " e deixa de ser administrador(a) dela" : "") +
+                ", e vai para a lista de Recusados. As outras igrejas dela não mudam. " +
+                "Dá para aprovar de novo depois, se quiser.") +
             "</p>" +
           '<div class="remove-row">' +
             '<button type="button" class="btn btn-danger" data-action="remove-access-yes" data-id="' + u.id + '"' +
@@ -2678,7 +3051,7 @@ function accountHtml() {
         '<p class="who-mail">' + esc(u.email || "") + "</p>" +
         '<p style="margin-top:8px"><span class="role-badge' +
           (papel === "pendente" ? " role-pendente" : "") + '">' +
-          esc(papel === "pendente" && isRefused(u) ? "Recusado" : (ROLE_LABEL[papel] || u.papel)) +
+          esc(ROLE_LABEL[papel] || u.papel) +
           "</span></p>" + note +
         '<div class="role-btns" role="group" aria-label="Permissão de ' + esc(u.nome || u.email || "") + '">' +
           btns + "</div>" +
@@ -2686,8 +3059,9 @@ function accountHtml() {
         "</div>";
     }
     html += '<section class="block" id="pending-users"><h2 class="font-display gold">Aguardando aprovação (' + pend.length + ")</h2>" +
-      '<p class="dim" style="margin-top:10px;font-size:18px">Quando uma pessoa nova criar conta e entrar ' +
-        "com o código da igreja, todos os administradores veem um aviso grande dentro do app e o número de " +
+      '<p class="dim" style="margin-top:10px;font-size:18px">Quando uma pessoa entrar com o código ' +
+        "desta igreja — conta nova ou o mesmo login de outra igreja —, todos os administradores " +
+        "desta igreja veem um aviso grande dentro do app e o número de " +
         "pendentes na aba Conta. O aviso é só dentro do app — não chega e-mail nem notificação no " +
         "celular — e continua aparecendo ao abrir o app até a pessoa ser aprovada ou recusada.</p>" +
       (pend.length
@@ -2696,8 +3070,8 @@ function accountHtml() {
       "</section>" +
       (refusedProfiles().length
         ? '<section class="block"><h2 class="font-display gold">Recusados (' + refusedProfiles().length + ")</h2>" +
-          '<p class="dim" style="margin-top:10px;font-size:18px">Sem acesso aos cadastros e sem aviso. ' +
-          "Se mudar de ideia, aprove a pessoa no cartão dela.</p>" +
+          '<p class="dim" style="margin-top:10px;font-size:18px">Sem acesso aos cadastros desta igreja ' +
+          "e sem aviso. Se mudar de ideia, aprove a pessoa no cartão dela.</p>" +
           '<div class="stack">' + refusedProfiles().map(userCard).join("") + "</div></section>"
         : "") +
       '<section class="block"><h2 class="font-display gold">Administradores (' + admins.length + ")</h2>" +
@@ -2762,6 +3136,7 @@ function appInfoHtml() {
     "</div></main>";
 }
 function openAppInfo() {
+  state.showChurchSwitcher = false;
   state.showAppInfo = true;
   render();
   window.scrollTo(0, 0);
@@ -2828,6 +3203,7 @@ function openPendingApprovals() {
   hideToast();
   if (!isAdmin()) return; /* aprovar usuarios e so para administradores */
   state.form = null;
+  state.showChurchSwitcher = false;
   state.tab = "conta";
   state.screen = { kind: "tabs" };
   state.confirmDelete = false;
@@ -2839,6 +3215,16 @@ function openPendingApprovals() {
   render();
   var el = document.getElementById("pending-users");
   if (el && el.scrollIntoView) el.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+function restoreFocus(focusId, focusSel) {
+  if (!focusId) return;
+  var restored = document.getElementById(focusId);
+  if (restored) {
+    restored.focus();
+    if (focusSel && restored.setSelectionRange) {
+      try { restored.setSelectionRange(focusSel[0], focusSel[1]); } catch (e) {}
+    }
+  }
 }
 function render() {
   /* re-renderizar com o formulario aberto nunca apaga o que foi digitado */
@@ -2867,16 +3253,34 @@ function render() {
       '<p class="loading">Carregando…</p>' + "</main>";
     return;
   }
-  if (!state.user) { state.showAppInfo = false; state.showCard = false; app.innerHTML = loginHtml(); bindAuth(); return; }
-  if (!state.profile) {
+  if (!state.user) {
+    state.showAppInfo = false; state.showCard = false; state.showChurchSwitcher = false;
+    app.innerHTML = loginHtml(); bindAuth(); return;
+  }
+  if (!state.membershipsLoaded) {
     app.innerHTML = '<main class="auth-wrap">' + authHeaderHtml() +
-      '<p class="loading">Carregando…</p>' + "</main>";
+      (state.authError
+        ? '<div class="auth-card" style="text-align:center">' +
+          '<p class="form-error" role="alert">' + esc(state.authError) + "</p>" +
+          '<button type="button" class="btn btn-gold" style="width:100%;min-height:60px;font-size:20px;margin-top:20px" data-action="check-approval">' +
+            I.refresh + " Tentar de novo</button>" +
+          '<button type="button" class="btn btn-plain" style="width:100%;min-height:56px;font-size:19px;margin-top:12px" data-action="logout">' +
+            I.logout + " Sair da conta</button></div>"
+        : '<p class="loading">Carregando…</p>') + "</main>";
     return;
   }
-  /* logado sem igreja: criar a propria ou entrar com codigo; nenhum cadastro */
-  if (!hasChurch()) {
-    state.showAppInfo = false; state.showCard = false;
+  /* logado sem vinculo nenhum: criar a propria igreja ou entrar com codigo */
+  if (!hasMemberships()) {
+    state.showAppInfo = false; state.showCard = false; state.showChurchSwitcher = false;
     app.innerHTML = churchChoiceHtml(); bindChurchChoice(); return;
+  }
+  /* tela Minhas igrejas (trocar/entrar em outra/criar outra); tambem e a
+     tela de quem so tem acesso recusado, para poder entrar em outra */
+  if (state.showChurchSwitcher || !currentMembership() || myRole() === "recusado") {
+    state.showAppInfo = false; state.showCard = false;
+    app.innerHTML = myChurchesHtml(); bindChurchChoice();
+    restoreFocus(focusId, focusSel);
+    return;
   }
   if (!isApproved()) { state.showAppInfo = false; state.showCard = false; app.innerHTML = waitingHtml(); return; }
   /* aba Conta e so de administrador: quem perdeu o admin estando nela
@@ -2922,18 +3326,11 @@ function render() {
   } else {
     app.innerHTML = visitorsHtml();
   }
-  if (focusId) {
-    var restored = document.getElementById(focusId);
-    if (restored) {
-      restored.focus();
-      if (focusSel && restored.setSelectionRange) {
-        try { restored.setSelectionRange(focusSel[0], focusSel[1]); } catch (e) {}
-      }
-    }
-  }
+  restoreFocus(focusId, focusSel);
 }
 function goTab(tab) {
   if (tab === "conta" && !isAdmin()) tab = "inicio";
+  state.showChurchSwitcher = false;
   state.tab = tab;
   state.screen = { kind: "tabs" };
   state.confirmDelete = false;
@@ -3367,6 +3764,9 @@ document.addEventListener("click", function (e) {
   else if (action === "check-approval") { checkApproval(); }
   else if (action === "forgot-password") { forgotPassword(); }
   else if (action === "copy-church-code") { copyChurchCode(); }
+  else if (action === "switch-church-open") { openChurchSwitcher(); }
+  else if (action === "switch-church-close") { closeChurchSwitcher(); }
+  else if (action === "switch-church") { switchChurch(target.getAttribute("data-id")); }
   else if (action === "set-role") {
     setRole(target.getAttribute("data-id"), target.getAttribute("data-role"));
   }
@@ -3469,6 +3869,8 @@ document.addEventListener("click", function (e) {
 });
 
 document.addEventListener("keydown", function (e) {
+  if (e.key === "Escape" && state.showChurchSwitcher &&
+      (isApproved() || myRole() === "pendente")) { closeChurchSwitcher(); return; }
   if (e.key === "Escape" && state.showAppInfo) { closeAppInfo(); return; }
   if (e.key === "Escape" && state.showCard) { closeCard(); return; }
   if (state.baptismLightbox === null) return;
@@ -3563,74 +3965,37 @@ function profilesSignature(list) {
     return [u.id, u.papel, u.nome, u.email, u.church_id].join("|");
   }).join(";");
 }
-function parseRefusedIds(valor) {
-  var arr = valor;
-  if (typeof arr === "string") {
-    try { arr = JSON.parse(arr); } catch (e) { arr = []; }
-  }
-  if (!Array.isArray(arr)) return [];
-  return arr.filter(function (x) { return typeof x === "string" && x; });
+function membershipRowToProfile(r) {
+  return {
+    id: r.user_id, user_id: r.user_id, church_id: r.church_id,
+    email: r.email || "", nome: r.nome || String(r.email || "").split("@")[0],
+    papel: r.papel, created_at: r.created_at || null
+  };
 }
-function fetchRefusedIds() {
-  if (!myChurchId()) return Promise.resolve(null);
-  return sb.from("app_settings").select("valor")
-    .eq("church_id", myChurchId()).eq("chave", "usuarios_recusados").maybeSingle()
-    .then(function (res) {
-      if (res.error || !res.data) return null; /* mantem a lista atual */
-      return parseRefusedIds(res.data.valor);
-    })
-    .catch(function () { return null; });
-}
-/* grava uma configuracao da MINHA igreja (app_settings com church_id):
-   atualiza a linha se ja existe, cria se ainda nao existe */
-function upsertSetting(chave, valor) {
-  var cid = myChurchId();
-  if (!cid) return Promise.reject(new Error("sem igreja"));
-  return sb.from("app_settings").update({ valor: valor })
-    .eq("church_id", cid).eq("chave", chave).select()
-    .then(function (res) {
-      if (res.error) throw res.error;
-      if (res.data && res.data.length) return res.data;
-      return sb.from("app_settings")
-        .insert({ church_id: cid, chave: chave, valor: valor })
-        .then(function (ins) {
-          if (ins.error) throw ins.error;
-          return ins.data;
-        });
-    });
-}
-/* grava a lista de recusados relendo antes, para um administrador nao
-   apagar a recusa feita por outro ao mesmo tempo. Ajudante interno:
-   so e chamado por refuseUser, setRole e removeAccess, que conferem
-   isAdmin() antes de gravar qualquer coisa. */
-function updateRefusedIds(addId, removeId) {
-  return fetchRefusedIds().then(function (current) {
-    var list = (current !== null ? current : state.refusedIds).slice();
-    if (addId && list.indexOf(addId) === -1) list.push(addId);
-    if (removeId) list = list.filter(function (x) { return x !== removeId; });
-    return upsertSetting("usuarios_recusados", JSON.stringify(list))
-      .then(function () {
-        state.refusedIds = list;
-        return list;
-      });
-  });
-}
+/* recusar quem aguarda aprovacao NESTA igreja: o vinculo vira recusado
+   (sem acesso e sem aviso); as outras igrejas da pessoa nao mudam */
 function refuseUser(id) {
   if (!isAdmin()) return;
   var u = null;
   state.profiles.forEach(function (x) { if (x.id === id) u = x; });
   if (!u || !sameChurchProfile(u) || normalizedRole(u.papel) !== "pendente") return;
-  updateRefusedIds(id, null).then(function () {
-    showNotice((u.nome || u.email || "Pessoa") +
-      " recusado(a): continua sem acesso e o aviso some. Dá para aprovar depois em Recusados.");
-    render();
-  }).catch(function () {
-    showNotice("Não consegui recusar agora. Verifique a internet e tente de novo.");
-  });
+  var cid = myChurchId();
+  sb.from("memberships").update({ papel: "recusado" })
+    .eq("user_id", id).eq("church_id", cid).then(function (res) {
+      if (res.error) throw res.error;
+      if (String(myChurchId() || "") !== String(cid)) return;
+      u.papel = "recusado";
+      state.refusedIds = refusedProfiles().map(function (x) { return x.id; });
+      showNotice((u.nome || u.email || "Pessoa") +
+        " recusado(a) nesta igreja: continua sem acesso e o aviso some. " +
+        "Dá para aprovar depois em Recusados.");
+      render();
+    }).catch(function (err) { showNotice(friendlyError(err)); });
 }
-/* le todos os perfis (so administrador ve). Devolve true se algo mudou.
-   Pessoa pendente com id ainda nao visto = pessoa nova: avisa na hora
-   (toast grande + banner + selo na aba Conta), para todos os administradores. */
+/* le os vinculos da igreja ATUAL (so administrador ve). Devolve true se
+   algo mudou. Pessoa pendente com id ainda nao visto = pessoa nova:
+   avisa na hora (toast grande + banner + selo na aba Conta). Nunca le
+   vinculo de outra igreja: a consulta e sempre pelo church_id atual. */
 function loadProfiles() {
   if (!isAdmin()) {
     state.profiles = [];
@@ -3639,40 +4004,39 @@ function loadProfiles() {
     return Promise.resolve(false);
   }
   var cid = myChurchId();
-  var allProfiles = [];
-  function profilesPage(from) {
-    return sb.from("profiles").select("*").eq("church_id", cid).order("created_at")
-      .range(from, from + 999).then(function (res) {
+  function fetchAll(orderByCreated) {
+    var allRows = [];
+    function page(from) {
+      var q = sb.from("memberships").select("*").eq("church_id", cid);
+      if (orderByCreated) q = q.order("created_at", { ascending: true });
+      return q.range(from, from + 999).then(function (res) {
         if (res.error) throw res.error;
         var rows = res.data || [];
-        allProfiles = allProfiles.concat(rows);
-        if (rows.length === 1000) return profilesPage(from + 1000);
-        return allProfiles;
+        allRows = allRows.concat(rows);
+        if (rows.length === 1000) return page(from + 1000);
+        return allRows;
       });
+    }
+    return page(0);
   }
-  return Promise.all([
-    profilesPage(0).then(function (rows) { return { data: rows, error: null }; },
-      function (err) { return { data: null, error: err }; }),
-    fetchRefusedIds()
-  ]).then(function (results) {
-    if (String(myChurchId() || "") !== String(cid)) return false; /* trocou de igreja */
-    var res = results[0];
-    if (res.error) return false;
-    var list = (res.data || []).filter(sameChurchProfile);
-    var refused = results[1] !== null ? results[1] : state.refusedIds;
-    var changed = profilesSignature(list) !== profilesSignature(state.profiles) ||
-      refused.join(",") !== state.refusedIds.join(",");
-    state.profiles = list;
-    state.refusedIds = refused;
-    var newPending = pendingProfiles().filter(function (u) {
-      return !knownProfileIds[u.id];
-    });
-    knownProfileIds = {};
-    list.forEach(function (u) { knownProfileIds[u.id] = true; });
-    if (profilesLoadedAsAdmin && newPending.length) showPendingNotice(newPending);
-    profilesLoadedAsAdmin = true;
-    return changed;
-  }).catch(function () { return false; });
+  return fetchAll(true).catch(function () { return fetchAll(false); })
+    .then(function (rows) {
+      if (String(myChurchId() || "") !== String(cid)) return false; /* trocou de igreja */
+      var list = rows
+        .filter(function (r) { return String(r.church_id || "") === String(cid); })
+        .map(membershipRowToProfile);
+      var changed = profilesSignature(list) !== profilesSignature(state.profiles);
+      state.profiles = list;
+      state.refusedIds = refusedProfiles().map(function (u) { return u.id; });
+      var newPending = pendingProfiles().filter(function (u) {
+        return !knownProfileIds[u.id];
+      });
+      knownProfileIds = {};
+      list.forEach(function (u) { knownProfileIds[u.id] = true; });
+      if (profilesLoadedAsAdmin && newPending.length) showPendingNotice(newPending);
+      profilesLoadedAsAdmin = true;
+      return changed;
+    }).catch(function () { return false; });
 }
 var lastLoadErrorAt = 0;
 function refreshAll(notify) {
@@ -3697,7 +4061,7 @@ function savePerson(f) {
     return Promise.reject(new Error("Sua conta ainda não está ligada a uma igreja."));
   }
   var row = personToRow(f);
-  row.church_id = myChurchId(); /* cadastro sempre na igreja da conta logada */
+  row.church_id = myChurchId(); /* cadastro sempre na igreja atual */
   var oldPath = f.photoPath || null;
   var upload = Promise.resolve(oldPath);
   if (f.photoChanged && f.photoUrl) {
@@ -3733,33 +4097,68 @@ function savePerson(f) {
     });
   });
 }
-function fetchProfile(user, isRetry) {
-  return sb.from("profiles").select("*").eq("id", user.id).maybeSingle().then(function (res) {
-    if (res.error) throw res.error;
-    if (res.data) return res.data;
-    /* primeiro login (e-mail ja confirmado) sem perfil: cria pendente sozinho,
-       para aparecer na aba Conta do administrador sem precisar de SQL */
-    var meta = user.user_metadata || {};
-    var novo = {
-      id: user.id, email: user.email,
-      nome: meta.nome || String(user.email || "").split("@")[0],
-      papel: "pendente"
-    };
-    return sb.from("profiles").insert(novo).select().single().then(function (ins) {
-      if (!ins.error) return ins.data;
-      /* outra aba/aparelho criou ao mesmo tempo: busca o que ja existe */
-      return sb.from("profiles").select("*").eq("id", user.id).maybeSingle()
-        .then(function (again) {
-          if (again.data) return again.data;
-          throw ins.error;
-        });
+/* carrega os meus vinculos (um por igreja) e os dados de cada igreja */
+function fetchMemberships(user, isRetry) {
+  function query(orderByCreated) {
+    var q = sb.from("memberships").select("*").eq("user_id", user.id);
+    if (orderByCreated) q = q.order("created_at", { ascending: true });
+    return q.then(function (res) {
+      if (res.error) throw res.error;
+      return res.data || [];
     });
-  }).catch(function (err) {
-    if (isRetry) throw err;
-    /* falha passageira logo apos confirmar o e-mail: tenta de novo uma vez */
-    return new Promise(function (resolve) { setTimeout(resolve, 1200); })
-      .then(function () { return fetchProfile(user, true); });
-  });
+  }
+  return query(true).catch(function () { return query(false); })
+    .then(function (rows) {
+      var ids = [];
+      rows.forEach(function (r) {
+        if (r.church_id && ids.indexOf(r.church_id) === -1) ids.push(r.church_id);
+      });
+      var churchesPromise = ids.length
+        ? sb.from("churches").select("id,nome,codigo,created_by").in("id", ids)
+            .then(function (res) {
+              if (res.error) throw res.error;
+              return res.data || [];
+            })
+            .catch(function () {
+              return sb.from("churches").select("id,nome,codigo").in("id", ids)
+                .then(function (res) { return res.error ? [] : (res.data || []); })
+                .catch(function () { return []; });
+            })
+        : Promise.resolve([]);
+      return churchesPromise.then(function (churches) {
+        var byId = {};
+        churches.forEach(function (c) { byId[String(c.id)] = c; });
+        var memberships = rows.map(function (r) {
+          return {
+            user_id: r.user_id, church_id: r.church_id,
+            email: r.email || user.email || "",
+            nome: r.nome || "",
+            papel: r.papel, created_at: r.created_at || null,
+            church: byId[String(r.church_id)] || null
+          };
+        });
+        var meta = user.user_metadata || {};
+        var firstNamed = memberships.filter(function (m) { return m.nome; })[0];
+        return {
+          memberships: memberships,
+          identityNome: (firstNamed && firstNamed.nome) || meta.nome ||
+            String(user.email || "").split("@")[0],
+          identityEmail: user.email || (firstNamed && firstNamed.email) || ""
+        };
+      });
+    })
+    .catch(function (err) {
+      if (isRetry) throw err;
+      /* falha passageira logo apos confirmar o e-mail: tenta de novo uma vez */
+      return new Promise(function (resolve) { setTimeout(resolve, 1200); })
+        .then(function () { return fetchMemberships(user, true); });
+    });
+}
+function membershipsSignature() {
+  return state.memberships.map(function (m) {
+    return [m.church_id, membershipRole(m),
+      m.church ? m.church.nome : ""].join("|");
+  }).join(";") + "@" + String(state.currentChurchId || "");
 }
 var realtimeChannel = null;
 var enteredUserId = null;   /* evita entrar duas vezes (getSession + evento + login manual) */
@@ -3767,94 +4166,115 @@ var enteringPromise = null;
 var manualLogout = false;
 var roleCheckBusy = false;
 
-/* aplica o papel vindo do banco: aprovado entra direto; se o adm bloquear
-   (pendente/bloqueado), perde o acesso na hora e volta para aguardando aprovacao,
-   mas continua logado para reentrar sozinho se for aprovado de novo */
-function applyProfile(profile, opts) {
+/* aplica os vinculos vindos do banco e escolhe a igreja atual:
+   1) a pedida explicitamente; 2) a atual, se continua aprovada;
+   3) a salva no aparelho, se aprovada; 4) a primeira aprovada.
+   Pendente/recusado numa igreja nunca bloqueia uma aprovada: se o
+   acesso da igreja aberta cair e houver outra aprovada, entra nela.
+   Sem nenhuma aprovada, fica na pendente (aguardando) ou na lista. */
+function applyMemberships(data, opts) {
   opts = opts || {};
+  var wasLoaded = state.membershipsLoaded;
   var wasApproved = isApproved();
-  var hadProfile = !!state.profile;
-  var oldPapel = state.profile && state.profile.papel;
   var oldChurchId = myChurchId();
-  state.profile = profile;
+  var oldRole = myRole();
+  var oldChurchName = churchName();
+  state.identityNome = data.identityNome || state.identityNome;
+  state.identityEmail = data.identityEmail || state.identityEmail;
+  state.memberships = data.memberships || [];
+  state.membershipsLoaded = true;
   state.authReady = true;
-  var churchId = profile && profile.church_id ? profile.church_id : null;
-  var churchChanged = String(churchId || "") !== String(oldChurchId || "");
-  if (!churchId) {
-    /* sem igreja: nenhum cadastro; tela de criar/entrar numa igreja */
-    state.church = null;
-    state.churchName = "";
-    document.title = "Cadastro da Igreja";
-    state.people = [];
-    state.profiles = [];
-    state.refusedIds = [];
-    state.removeAccessId = null;
-    resetProfilesNoticeState();
-    state.form = null;
-    state.showCard = false;
-    state.confirmDelete = false;
-    state.screen = { kind: "tabs" };
+
+  function find(id) {
+    if (!id) return null;
+    for (var i = 0; i < state.memberships.length; i++) {
+      if (String(state.memberships[i].church_id) === String(id)) return state.memberships[i];
+    }
+    return null;
+  }
+  var selected = find(opts.selectChurchId);
+  if (!selected) {
+    var old = find(oldChurchId);
+    if (old && isApprovedRole(old.papel)) selected = old;
+  }
+  if (!selected) {
+    var stored = find(storedChurchId(state.user && state.user.id));
+    if (stored && isApprovedRole(stored.papel)) selected = stored;
+  }
+  if (!selected) {
+    selected = state.memberships.filter(function (m) {
+      return isApprovedRole(m.papel);
+    })[0] || null;
+  }
+  if (!selected) {
+    var oldPending = find(oldChurchId);
+    if (oldPending && membershipRole(oldPending) === "pendente") selected = oldPending;
+  }
+  if (!selected) {
+    var storedPending = find(storedChurchId(state.user && state.user.id));
+    if (storedPending && membershipRole(storedPending) === "pendente") {
+      selected = storedPending;
+    }
+  }
+  if (!selected) {
+    selected = state.memberships.filter(function (m) {
+      return membershipRole(m) === "pendente";
+    })[0] || state.memberships[0] || null;
+  }
+  state.currentChurchId = selected ? selected.church_id : null;
+  if (selected) storeCurrentChurchId();
+  syncProfileFromMembership();
+
+  var signature = membershipsSignature();
+  var unchanged = wasLoaded && signature === state.membershipSignature;
+  state.membershipSignature = signature;
+  if (unchanged && !opts.forceRender) return false;
+
+  var churchChanged = String(oldChurchId || "") !== String(state.currentChurchId || "");
+  var roleChanged = oldRole !== myRole();
+
+  if (!state.memberships.length) {
+    clearChurchData();
+    state.showChurchSwitcher = false;
+    syncProfileFromMembership();
     if (wasApproved) {
-      showNotice("Sua conta não está ligada a nenhuma igreja. Crie a sua ou entre com um código.");
-    }
-    if (hadProfile && !wasApproved && !oldChurchId && oldPapel === profile.papel) {
-      return; /* ja esta na tela de escolha: nao apaga o que esta digitando */
+      showNotice("Você não está em nenhuma igreja. Crie a sua ou entre com um código.");
     }
     render();
-    return;
+    return true;
   }
-  if (churchChanged) {
-    /* entrou numa igreja (nova): limpa tudo da anterior antes de carregar */
-    state.church = null;
-    state.churchName = "";
-    state.churchNameDraft = null;
-    state.codeCopied = false;
-    state.people = [];
-    state.profiles = [];
-    state.refusedIds = [];
-    resetProfilesNoticeState();
-    state.removeAccessId = null;
-    state.form = null;
-    state.showCard = false;
-    state.confirmDelete = false;
-    state.tab = "inicio";
-    state.screen = { kind: "tabs" };
-  }
-  loadChurch(); /* nome/codigo da igreja (renderiza quando chegam) */
   if (!isApproved()) {
-    /* pendente COM igreja: aguardando o administrador dela aprovar */
-    state.people = [];
-    state.profiles = [];
-    state.refusedIds = [];
-    state.removeAccessId = null;
-    resetProfilesNoticeState();
-    state.form = null;
-    state.showCard = false;
-    state.confirmDelete = false;
-    state.screen = { kind: "tabs" };
-    if (wasApproved) showNotice("Seu acesso foi retirado pelo administrador.");
-    if (hadProfile && !wasApproved && !churchChanged && oldPapel === profile.papel) {
-      return; /* continua aguardando: tela fica como esta */
-    }
+    /* pendente: aguardando o adm daquela igreja; recusado: lista com
+       entrar em outra/criar outra. Nenhum cadastro aparece. */
+    clearChurchData();
+    syncProfileFromMembership();
     render();
-    return;
+    if (wasApproved) {
+      showNotice(myRole() === "recusado"
+        ? "Seu acesso a " + oldChurchName + " foi retirado pelo administrador."
+        : "Seu acesso foi retirado pelo administrador.");
+    }
+    return true;
   }
-  if (!wasApproved || churchChanged) {
-    /* primeira entrada, aprovacao nova ou igreja nova: entra no cadastro */
-    state.authError = "";
-    state.tab = "inicio";
-    state.screen = { kind: "tabs" };
+  if (churchChanged || !wasApproved || !wasLoaded) {
+    /* primeira entrada, aprovacao nova ou troca de igreja: limpa tudo
+       da anterior e recarrega so os dados da igreja atual */
+    clearChurchData();
+    syncProfileFromMembership();
     render();
     subscribeRealtime();
     refreshAll(false);
-    if (opts.notifyApproved) showNotice("Acesso aprovado! Bem-vindo(a).");
-    return;
+    if (wasApproved && churchChanged && !opts.selectChurchId) {
+      showNotice("Seu acesso a " + oldChurchName + " foi retirado. " +
+        "Você entrou em " + churchName() + ".");
+    } else if (opts.notifyApproved && wasLoaded && !wasApproved && !opts.suppressWelcome) {
+      showNotice("Acesso aprovado! Bem-vindo(a) a " + churchName() + ".");
+    }
+    return true;
   }
-  if (oldPapel !== profile.papel) {
-    /* papel trocou entre admin/editor/leitor com o app aberto */
+  if (roleChanged) {
+    /* papel trocou dentro da mesma igreja com o app aberto */
     if (!isAdmin()) {
-      /* deixou de ser administrador: a lista de usuarios e qualquer
-         confirmacao de remover acesso somem na hora deste aparelho */
       state.profiles = [];
       state.refusedIds = [];
       state.removeAccessId = null;
@@ -3864,21 +4284,26 @@ function applyProfile(profile, opts) {
       state.form = null;
       state.screen = { kind: "tabs" };
     }
+    syncProfileFromMembership();
     if (state.screen.kind !== "form") render();
     refreshAll(false);
+    return true;
   }
+  if (state.screen.kind !== "form") render();
+  return true;
 }
 
-/* confere o papel no banco (ao abrir, ao voltar para o app e de tempos em tempos) */
+/* confere os vinculos no banco (ao abrir, ao voltar para o app e de
+   tempos em tempos): aprovacao entra sozinha e a retirada de acesso
+   numa igreja nao bloqueia as outras aprovadas */
 function checkOwnRole(opts) {
   if (!sb || !state.user || roleCheckBusy) return Promise.resolve();
   roleCheckBusy = true;
   var user = state.user;
-  return fetchProfile(user).then(function (profile) {
+  return fetchMemberships(user).then(function (data) {
     roleCheckBusy = false;
     if (!state.user || state.user.id !== user.id) return;
-    var wasApproved = isApproved();
-    applyProfile(profile, { notifyApproved: !wasApproved && !!(opts && opts.notifyApproved) });
+    applyMemberships(data, { notifyApproved: !!(opts && opts.notifyApproved) });
   }).catch(function () {
     roleCheckBusy = false;
     /* sem internet agora: mantem como esta e confere na proxima rodada */
@@ -3889,31 +4314,34 @@ function subscribeRealtime() {
   if (realtimeChannel || !sb) return;
   try {
     realtimeChannel = sb.channel("pessoas-igreja")
-      .on("postgres_changes", { event: "*", schema: "public", table: "people" }, function () {
+      .on("postgres_changes", { event: "*", schema: "public", table: "people" }, function (payload) {
+        var row = payload && (payload.new || payload.old);
+        if (row && row.church_id && String(row.church_id) !== String(myChurchId())) return;
         refreshAll(false);
       })
-      .on("postgres_changes", { event: "*", schema: "public", table: "churches" }, function () {
-        loadChurch(true); /* nome da igreja mudou em outro aparelho */
-      })
-      .on("postgres_changes", { event: "*", schema: "public", table: "app_settings" }, function () {
-        if (isAdmin()) {
-          /* outro administrador recusou/aprovou alguem: aviso e selo acompanham */
-          loadProfiles().then(function (changed) {
-            if (!changed) return;
-            if (state.screen.kind !== "form") render();
-            else { renderTabs(); renderPendingBanner(); }
-          });
+      .on("postgres_changes", { event: "*", schema: "public", table: "churches" }, function (payload) {
+        var row = payload && (payload.new || payload.old);
+        if (row && row.id) {
+          var m = findMembership(row.id);
+          if (m && payload.new && payload.new.nome) {
+            m.church = Object.assign({}, m.church || {}, payload.new);
+          }
+        }
+        if (row && String(row.id || "") === String(myChurchId() || "")) {
+          loadChurch(true); /* nome/codigo da igreja atual mudou */
+        } else if (state.showChurchSwitcher) {
+          render(); /* nome de outra igreja da lista mudou */
         }
       })
-      .on("postgres_changes", { event: "*", schema: "public", table: "profiles" }, function (payload) {
+      .on("postgres_changes", { event: "*", schema: "public", table: "memberships" }, function (payload) {
         var row = payload && (payload.new || payload.old);
-        if (state.user && row && row.id === state.user.id) {
-          /* adm aprovou, bloqueou ou trocou meu papel: vale na hora */
+        if (state.user && row && row.user_id === state.user.id) {
+          /* adm aprovou, recusou ou trocou meu papel em alguma igreja */
           checkOwnRole({ notifyApproved: true });
         }
-        if (isAdmin()) {
-          /* pessoa nova pendente ou troca de papel: atualiza aviso, selo e lista.
-             loadProfiles dispara o toast grande se for uma pessoa nova. */
+        if (isAdmin() && row && String(row.church_id || "") === String(myChurchId() || "")) {
+          /* pessoa nova pendente ou troca de papel na igreja atual:
+             atualiza aviso, selo e lista da aba Conta */
           loadProfiles().then(function () {
             if (state.screen.kind !== "form") render();
             else { renderTabs(); renderPendingBanner(); }
@@ -3926,18 +4354,30 @@ function subscribeRealtime() {
 
 function enterApp(user) {
   if (!user) return Promise.resolve();
-  if (enteredUserId === user.id && state.profile) {
+  if (enteredUserId === user.id && state.membershipsLoaded) {
     return checkOwnRole({ notifyApproved: true });
   }
   if (enteringPromise && enteredUserId === user.id) return enteringPromise;
   enteredUserId = user.id;
   manualLogout = false;
+  if (!state.user || state.user.id !== user.id) {
+    clearChurchData();
+    state.memberships = [];
+    state.currentChurchId = null;
+    state.membershipsLoaded = false;
+    state.membershipSignature = "";
+    state.showChurchSwitcher = false;
+    var meta = user.user_metadata || {};
+    state.identityNome = meta.nome || String(user.email || "").split("@")[0];
+    state.identityEmail = user.email || "";
+  }
   state.user = user;
-  enteringPromise = fetchProfile(user).then(function (profile) {
+  syncProfileFromMembership();
+  enteringPromise = fetchMemberships(user).then(function (data) {
     enteringPromise = null;
     if (!state.user || state.user.id !== user.id) return;
     subscribeRealtime();
-    applyProfile(profile);
+    applyMemberships(data);
   }).catch(function (err) {
     enteringPromise = null;
     state.authReady = true;
@@ -3950,16 +4390,11 @@ function enterApp(user) {
 function checkApproval() {
   if (!state.user) return;
   state.authError = "";
-  fetchProfile(state.user).then(function (profile) {
-    if (!profile.church_id) {
-      applyProfile(profile); /* sem igreja: volta para criar/entrar */
-    } else if (["admin", "editor", "leitor"].indexOf(normalizedRole(profile.papel)) === -1) {
-      state.profile = profile;
-      loadChurch();
+  fetchMemberships(state.user).then(function (data) {
+    applyMemberships(data, { notifyApproved: true, forceRender: true });
+    if (!isApproved() && hasMemberships() && myRole() === "pendente") {
       state.authError = "Ainda aguardando a aprovação do administrador.";
       render();
-    } else {
-      applyProfile(profile, { notifyApproved: true });
     }
   }).catch(function (err) {
     state.authError = friendlyError(err);
@@ -3967,58 +4402,61 @@ function checkApproval() {
   });
 }
 
+/* confere no banco quantos administradores a igreja atual tem, para
+   nunca deixar AQUELA igreja sem administrador */
+function countCurrentChurchAdmins() {
+  return sb.from("memberships").select("user_id,papel")
+    .eq("church_id", myChurchId()).then(function (res) {
+      if (res.error) throw res.error;
+      return (res.data || []).filter(function (x) {
+        return normalizedRole(x.papel) === "admin";
+      });
+    });
+}
+
 function setRole(id, papel) {
   if (!isAdmin()) return;
   var target = null;
   state.profiles.forEach(function (x) { if (x.id === id) target = x; });
-  if (!target || !sameChurchProfile(target)) return; /* so usuarios da minha igreja */
+  if (!target || !sameChurchProfile(target)) return; /* so vinculos da igreja atual */
   if (normalizedRole(target.papel) === papel) return;
   if (state.user && id === state.user.id) {
     showNotice("Você não pode mudar a própria permissão. Peça a outro administrador.");
     return;
   }
-  var wasAdmin = target && normalizedRole(target.papel) === "admin";
-  var wasPending = target && normalizedRole(target.papel) === "pendente";
+  var cid = myChurchId();
+  var wasAdmin = normalizedRole(target.papel) === "admin";
+  var wasPending = normalizedRole(target.papel) === "pendente" ||
+    normalizedRole(target.papel) === "recusado";
   function doUpdate() {
-    sb.from("profiles").update({ papel: papel }).eq("id", id).eq("church_id", myChurchId()).then(function (res) {
-      if (res.error) { showNotice(friendlyError(res.error)); return; }
-      state.removeAccessId = null;
-      var u = null;
-      state.profiles.forEach(function (x) { if (x.id === id) { x.papel = papel; u = x; } });
-      if (papel !== "pendente" && state.refusedIds.indexOf(id) !== -1) {
-        /* aprovado depois de recusado: sai da lista de recusados */
-        updateRefusedIds(null, id).then(function () { render(); }).catch(function () {});
-      }
-      var who = (u && (u.nome || u.email)) || "Usuário";
-      if (papel === "admin") {
-        showNotice(who + " agora é Administrador(a) e também recebe o aviso de novas pessoas.");
-      } else if (papel === "pendente") {
-        showNotice("Acesso de " + who + " bloqueado." +
-          (wasAdmin ? " Não é mais administrador." : ""));
-      } else if (wasAdmin) {
-        showNotice(who + " deixou de ser administrador e agora é " + ROLE_LABEL[papel] + ".");
-      } else {
-        showNotice(who + (wasPending ? " aprovado(a) como " : " agora é ") + ROLE_LABEL[papel] + ".");
-      }
-      render();
-    }).catch(function (err) { showNotice(friendlyError(err)); });
+    sb.from("memberships").update({ papel: papel })
+      .eq("user_id", id).eq("church_id", cid).then(function (res) {
+        if (res.error) { showNotice(friendlyError(res.error)); return; }
+        if (String(myChurchId() || "") !== String(cid)) return;
+        state.removeAccessId = null;
+        target.papel = papel;
+        state.refusedIds = refusedProfiles().map(function (x) { return x.id; });
+        var who = target.nome || target.email || "Usuário";
+        if (papel === "admin") {
+          showNotice(who + " agora é Administrador(a) desta igreja e também recebe o aviso de novas pessoas.");
+        } else if (wasAdmin) {
+          showNotice(who + " deixou de ser administrador desta igreja e agora é " + ROLE_LABEL[papel] + ".");
+        } else {
+          showNotice(who + (wasPending ? " aprovado(a) nesta igreja como " : " agora é ") + ROLE_LABEL[papel] + ".");
+        }
+        render();
+      }).catch(function (err) { showNotice(friendlyError(err)); });
   }
   if (wasAdmin && papel !== "admin") {
-    /* rebaixar administrador: confere no banco antes, para nunca deixar
-       o app sem nenhum administrador (mesmo com a lista desatualizada) */
     if (adminProfiles().length <= 1) {
-      showNotice("Não dá para rebaixar o último administrador. Promova outra pessoa antes.");
+      showNotice("Não dá para rebaixar o último administrador desta igreja. Promova outra pessoa antes.");
       render();
       return;
     }
-    sb.from("profiles").select("id,papel").eq("church_id", myChurchId()).then(function (res) {
-      if (res.error) { showNotice(friendlyError(res.error)); return; }
-      var adminsNow = (res.data || []).filter(function (x) {
-        return normalizedRole(x.papel) === "admin";
-      });
-      var targetStillAdmin = adminsNow.some(function (x) { return x.id === id; });
+    countCurrentChurchAdmins().then(function (adminsNow) {
+      var targetStillAdmin = adminsNow.some(function (x) { return x.user_id === id; });
       if (targetStillAdmin && adminsNow.length <= 1) {
-        showNotice("Não dá para rebaixar o último administrador. Promova outra pessoa antes.");
+        showNotice("Não dá para rebaixar o último administrador desta igreja. Promova outra pessoa antes.");
         loadProfiles().then(function () { render(); });
         return;
       }
@@ -4029,74 +4467,68 @@ function setRole(id, papel) {
   doUpdate();
 }
 
-/* remover o acesso de quem ja tem (adm, editor ou leitor): volta para
-   pendente e entra na lista de recusados, sem acesso e sem disparar o
-   aviso de pessoa nova. Na tela da pessoa o acesso cai na hora
-   (realtime/conferencia de 15s). Protecoes: nunca remover o ultimo
-   administrador, nem a si mesmo sem outro administrador. */
+/* remover o acesso de quem ja tem NESTA igreja (adm, editor ou leitor):
+   o vinculo vira recusado, sem acesso aos cadastros dela e sem aviso.
+   As outras igrejas da pessoa nao mudam. Na tela dela o acesso cai na
+   hora (realtime/conferencia de 15s) e, se ela tiver outra igreja
+   aprovada, ela entra nela. Protecao: nunca remover o ultimo
+   administrador desta igreja, nem a si mesmo sem outro administrador. */
 function removeAccess(id) {
   if (!isAdmin() || state.removeAccessBusy) return;
   var target = null;
   state.profiles.forEach(function (x) { if (x.id === id) target = x; });
   var papel = target ? normalizedRole(target.papel) : "";
-  if (!target || !sameChurchProfile(target) || ["admin", "editor", "leitor"].indexOf(papel) === -1) {
+  if (!target || !sameChurchProfile(target) || !isApprovedRole(papel)) {
     state.removeAccessId = null;
     render();
     return;
   }
+  var cid = myChurchId();
   var self = !!(state.user && id === state.user.id);
   function doRemove() {
     state.removeAccessBusy = true;
     render();
-    sb.from("profiles").update({ papel: "pendente" }).eq("id", id).eq("church_id", myChurchId()).then(function (res) {
-      if (res.error) throw res.error;
-      return updateRefusedIds(id, null).then(
-        function () { return true; },
-        function () { return false; });
-    }).then(function (refusedOk) {
-      state.removeAccessBusy = false;
-      state.removeAccessId = null;
-      state.profiles.forEach(function (x) { if (x.id === id) x.papel = "pendente"; });
-      var who = target.nome || target.email || "Usuário";
-      if (self) {
-        var mine = {};
-        Object.keys(state.profile || {}).forEach(function (k) { mine[k] = state.profile[k]; });
-        mine.papel = "pendente";
-        applyProfile(mine);
-        showNotice("Seu acesso foi removido. Outro administrador pode aprovar você de novo.");
-        return;
-      }
-      showNotice(refusedOk
-        ? "Acesso de " + who + " removido. A pessoa está em Recusados e pode ser aprovada de novo depois."
-        : "Acesso de " + who + " removido. Ela aparece em Aguardando aprovação; toque em Recusar para o aviso sumir.");
-      render();
-    }).catch(function (err) {
-      state.removeAccessBusy = false;
-      showNotice(friendlyError(err));
-      render();
-    });
+    sb.from("memberships").update({ papel: "recusado" })
+      .eq("user_id", id).eq("church_id", cid).then(function (res) {
+        if (res.error) throw res.error;
+        state.removeAccessBusy = false;
+        state.removeAccessId = null;
+        target.papel = "recusado";
+        state.refusedIds = refusedProfiles().map(function (x) { return x.id; });
+        var who = target.nome || target.email || "Usuário";
+        if (self) {
+          return fetchMemberships(state.user).then(function (data) {
+            applyMemberships(data, { forceRender: true, suppressWelcome: true });
+            showNotice(hasApprovedMembership()
+              ? "Seu acesso a esta igreja foi removido. Você entrou em " + churchName() + "."
+              : "Seu acesso a esta igreja foi removido.");
+          });
+        }
+        showNotice("Acesso de " + who + " removido nesta igreja. " +
+          "A pessoa está em Recusados e pode ser aprovada de novo depois.");
+        render();
+        return null;
+      }).catch(function (err) {
+        state.removeAccessBusy = false;
+        showNotice(friendlyError(err));
+        render();
+      });
   }
   if (papel === "admin") {
-    /* confere no banco antes, para nunca deixar o app sem administrador
-       (mesmo com a lista desatualizada) */
     if (adminProfiles().length <= 1) {
       showNotice(self
-        ? "Você é o único administrador: não dá para remover o seu próprio acesso. Promova outra pessoa a Administrador antes."
-        : "Não dá para remover o acesso do último administrador. Promova outra pessoa antes.");
+        ? "Você é o único administrador desta igreja: não dá para remover o seu próprio acesso. Promova outra pessoa a Administrador antes."
+        : "Não dá para remover o acesso do último administrador desta igreja. Promova outra pessoa antes.");
       state.removeAccessId = null;
       render();
       return;
     }
-    sb.from("profiles").select("id,papel").eq("church_id", myChurchId()).then(function (res) {
-      if (res.error) { showNotice(friendlyError(res.error)); return; }
-      var adminsNow = (res.data || []).filter(function (x) {
-        return normalizedRole(x.papel) === "admin";
-      });
-      var targetStillAdmin = adminsNow.some(function (x) { return x.id === id; });
+    countCurrentChurchAdmins().then(function (adminsNow) {
+      var targetStillAdmin = adminsNow.some(function (x) { return x.user_id === id; });
       if (targetStillAdmin && adminsNow.length <= 1) {
         showNotice(self
-          ? "Você é o único administrador: não dá para remover o seu próprio acesso. Promova outra pessoa a Administrador antes."
-          : "Não dá para remover o acesso do último administrador. Promova outra pessoa antes.");
+          ? "Você é o único administrador desta igreja: não dá para remover o seu próprio acesso. Promova outra pessoa a Administrador antes."
+          : "Não dá para remover o acesso do último administrador desta igreja. Promova outra pessoa antes.");
         state.removeAccessId = null;
         loadProfiles().then(function () { render(); });
         return;
@@ -4112,6 +4544,10 @@ function resetSessionState() {
   enteredUserId = null;
   enteringPromise = null;
   state.user = null; state.profile = null; state.profiles = []; state.people = [];
+  state.memberships = []; state.currentChurchId = null;
+  state.membershipsLoaded = false; state.membershipSignature = "";
+  state.identityNome = ""; state.identityEmail = "";
+  state.showChurchSwitcher = false;
   state.church = null; state.churchName = ""; document.title = "Cadastro da Igreja";
   state.newChurchName = ""; state.joinCode = "";
   state.churchChoiceBusy = null; state.churchChoiceError = ""; state.codeCopied = false;
@@ -4208,7 +4644,7 @@ setInterval(function () {
       refreshAll(false);
     }
     /* administrador: confere pessoas novas mesmo se o realtime falhar;
-       so re-renderiza se a lista de perfis tiver mudado */
+       so re-renderiza se a lista de membros tiver mudado */
     if (!isAdmin()) return;
     loadProfiles().then(function (changed) {
       if (!changed) return;
