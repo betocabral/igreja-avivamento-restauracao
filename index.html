@@ -385,7 +385,7 @@ var sb = (window.supabase && window.supabase.createClient)
 /* versao do app: comecou em 1.0.1 em 21/12/2026; subir o numero a cada
    atualizacao futura (1.0.2, 1.0.3, ...). A data de criacao e fixa e
    NUNCA muda. */
-var APP_VERSION = "1.0.5";
+var APP_VERSION = "1.0.6";
 var APP_CREATION_DATE = "21 de dezembro de 2026";
 var STATUSES = ["Membro", "Congregado", "Visitante", "Novo convertido", "Criança"];
 var MINISTRIES = ["Louvor", "Mídia", "Intercessão", "Infantil", "Diaconato", "Pastoral", "Líder de Célula", "Supervisor", "Teatro", "Outro"];
@@ -470,8 +470,9 @@ function canEdit() { return myRole() === "admin" || myRole() === "editor"; }
 /* REGRA: somente administradores gerenciam usuarios — aprovar, recusar,
    promover, rebaixar e remover o acesso de um usuario ou de outro
    administrador. Editor/leitor nao veem lista de usuarios nem nenhum
-   botao de gerenciar acesso (na aba Conta so tem Informacoes sobre o
-   app e Sair), e as funcoes que gravam (setRole, refuseUser,
+   botao de gerenciar acesso (nem a aba Conta, que so aparece para
+   administradores; editor/leitor so tem o botao Sair no cabecalho),
+   e as funcoes que gravam (setRole, refuseUser,
    removeAccess) conferem isAdmin() antes de qualquer escrita. */
 function isAdmin() { return myRole() === "admin"; }
 function isApproved() {
@@ -838,9 +839,13 @@ function renderTabs() {
     { key: "inicio", label: "Início", icon: I.home },
     { key: "pessoas", label: "Pessoas", icon: I.users },
     { key: "aniversarios", label: "Aniversários", icon: I.cake, badge: birthdaysToday || 0 },
-    { key: "visitantes", label: "Visitantes", icon: I.heart, badge: pending || 0 },
-    { key: "conta", label: "Conta", icon: I.user, badge: pendingUsers || 0 }
+    { key: "visitantes", label: "Visitantes", icon: I.heart, badge: pending || 0 }
   ];
+  /* aba Conta so para administradores; editor/leitor nao veem a aba e
+     ganham um botao Sair discreto no cabecalho, para nao ficarem presos */
+  if (isAdmin()) {
+    tabs.push({ key: "conta", label: "Conta", icon: I.user, badge: pendingUsers || 0 });
+  }
   document.getElementById("tabs").innerHTML = tabs.map(function (t) {
     var active = state.screen.kind === "tabs" && state.tab === t.key;
     return '<button type="button" data-action="tab" data-tab="' + t.key + '"' +
@@ -855,7 +860,9 @@ function renderTabs() {
       t.icon + "<span>" + t.label + "</span>" +
       (t.badge ? '<span class="badge">' + t.badge + "</span>" : "") +
       "</button>";
-  }).join("");
+  }).join("") + (isAdmin() ? "" :
+    '<button type="button" data-action="logout" aria-label="Sair da conta">' +
+    I.logout + "<span>Sair</span></button>");
 }
 
 /* logo aprovada do app (ficha, lapis e igrejinha em cinza e dourado) */
@@ -2407,6 +2414,9 @@ function render() {
   }
   if (!state.user) { state.showAppInfo = false; app.innerHTML = loginHtml(); bindAuth(); return; }
   if (!isApproved()) { state.showAppInfo = false; app.innerHTML = waitingHtml(); return; }
+  /* aba Conta e so de administrador: quem perdeu o admin estando nela
+     volta para o Inicio */
+  if (state.tab === "conta" && !isAdmin()) state.tab = "inicio";
   if (state.screen.kind === "form") {
     app.innerHTML = formHtml();
     bindForm();
@@ -2442,6 +2452,7 @@ function render() {
   }
 }
 function goTab(tab) {
+  if (tab === "conta" && !isAdmin()) tab = "inicio";
   state.tab = tab;
   state.screen = { kind: "tabs" };
   state.confirmDelete = false;
