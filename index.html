@@ -3,27 +3,30 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="color-scheme" content="dark" />
-<meta name="theme-color" content="#0b0906" />
-<meta name="apple-mobile-web-app-title" content="Avivamento e Restauração" />
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0906'/%3E%3Cg transform='translate(8 6) scale(2)'%3E%3Cpath d='M12 3c1 3.5-3.5 5.2-3.5 9a3.5 3.5 0 0 0 7 0c0-1.2-.5-2.2-1.2-3.2 2 1.2 3.7 3.4 3.7 6A6 6 0 0 1 6 14.8C6 9.5 11 7.5 12 3Z' fill='%23c9a227'/%3E%3Cpath d='M12 11.5c.6 2-1.8 2.9-1.8 4.8a1.9 1.9 0 0 0 3.8 0c0-1-.5-1.7-1-2.4.2 1-.3 1.6-.8 1.9.3-1.5-.1-3.1-.2-4.3Z' fill='%23e8c65a'/%3E%3C/g%3E%3C/svg%3E" />
-<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0906'/%3E%3Cg transform='translate(8 6) scale(2)'%3E%3Cpath d='M12 3c1 3.5-3.5 5.2-3.5 9a3.5 3.5 0 0 0 7 0c0-1.2-.5-2.2-1.2-3.2 2 1.2 3.7 3.4 3.7 6A6 6 0 0 1 6 14.8C6 9.5 11 7.5 12 3Z' fill='%23c9a227'/%3E%3Cpath d='M12 11.5c.6 2-1.8 2.9-1.8 4.8a1.9 1.9 0 0 0 3.8 0c0-1-.5-1.7-1-2.4.2 1-.3 1.6-.8 1.9.3-1.5-.1-3.1-.2-4.3Z' fill='%23e8c65a'/%3E%3C/g%3E%3C/svg%3E" />
-<title>Igreja Avivamento e Restauração — Cadastro</title>
+<meta name="color-scheme" content="light" />
+<meta name="theme-color" content="#eceef1" />
+<meta name="apple-mobile-web-app-title" content="Cadastro da Igreja" />
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23eceef1'/%3E%3Cg transform='translate(8 9) scale(2)' fill='none' stroke='%23a87f24' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 6.2C10.2 4.8 8 4.2 5 4.2v13.6c3 0 5.2.6 7 2 1.8-1.4 4-2 7-2V4.2c-3 0-5.2.6-7 2Z'/%3E%3Cpath d='M12 8.2v5.6M9.9 10.2h4.2M12 13.8v6'/%3E%3C/g%3E%3C/svg%3E" />
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23eceef1'/%3E%3Cg transform='translate(8 9) scale(2)' fill='none' stroke='%23a87f24' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 6.2C10.2 4.8 8 4.2 5 4.2v13.6c3 0 5.2.6 7 2 1.8-1.4 4-2 7-2V4.2c-3 0-5.2.6-7 2Z'/%3E%3Cpath d='M12 8.2v5.6M9.9 10.2h4.2M12 13.8v6'/%3E%3C/g%3E%3C/svg%3E" />
+<title>Cadastro da Igreja — Igreja Avivamento e Restauração</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Marcellus&display=swap" rel="stylesheet" />
 <style>
   :root{
-    color-scheme:dark;
-    --bg:#0b0906; --surface:#171310; --surface-2:#201a14;
-    --text:#f7f0dd; --dim:#b8ab8e; --border:#33291a;
-    --accent:#c9a227; --accent-bright:#e8c65a; --on-accent:#1a1405;
-    --danger:#e5735a;
+    color-scheme:light;
+    --bg:#eceef1; --surface:#ffffff; --surface-2:#f2f3f5;
+    --text:#22252a; --dim:#565b64; --border:#d3d7de; --border-gold:#d9c98f;
+    --accent:#a87f24; --accent-bright:#7d5a10; --on-accent:#2a1f05;
+    --danger:#b3371f;
+    --gold-grad:linear-gradient(135deg,#f3df9f 0%,#dcb95c 34%,#bf9435 64%,#96701f 100%);
+    --gold-text:linear-gradient(100deg,#96701f,#7d5a10 45%,#a87f24);
+    --shadow:0 1px 3px rgba(35,38,43,.08),0 6px 18px rgba(35,38,43,.06);
   }
   *{box-sizing:border-box}
   html{-webkit-text-size-adjust:100%}
   body{
-    margin:0; background:var(--bg); color:var(--text);
+    margin:0; background:linear-gradient(180deg,#eff1f4 0%,#e6e9ed 100%); background-attachment:fixed; color:var(--text);
     font-family:system-ui,"Segoe UI",Roboto,sans-serif; font-size:17px; line-height:1.45;
     padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
   }
@@ -32,14 +35,14 @@
   button:disabled{opacity:.45;cursor:default}
   button,select,input:not([type="checkbox"],[type="radio"]){min-height:44px}
   .font-display{font-family:"Marcellus",Georgia,"Times New Roman",serif;letter-spacing:.01em;font-weight:400}
-  h1{font-size:34px;line-height:1.18;margin:0}
+  h1{font-size:34px;line-height:1.18;margin:0;background:var(--gold-text);-webkit-background-clip:text;background-clip:text;color:transparent}
   h2{font-size:27px;line-height:1.25;margin:0}
   p{margin:0}
   a{color:inherit}
 
   header.top{
-    position:sticky;top:0;z-index:30;border-bottom:1px solid var(--border);
-    background:rgba(11,9,6,.96);backdrop-filter:blur(8px);
+    position:sticky;top:0;z-index:30;border-bottom:1px solid var(--border-gold);
+    background:rgba(255,255,255,.94);backdrop-filter:blur(8px);
     padding-top:env(safe-area-inset-top,0px);
   }
   nav.tabs{max-width:1024px;margin:0 auto;display:flex;gap:4px;padding:8px}
@@ -48,10 +51,10 @@
     display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
     font-size:15px;font-weight:600;color:var(--dim);
   }
-  nav.tabs button.active{background:var(--surface-2);color:var(--accent-bright)}
+  nav.tabs button.active{background:#f3e7c3;box-shadow:inset 0 0 0 1px #e0cd92;color:var(--accent-bright)}
   nav.tabs .badge{
     position:absolute;right:8px;top:6px;min-width:24px;height:24px;padding:0 4px;
-    border-radius:999px;background:var(--accent);color:var(--on-accent);
+    border-radius:999px;background:var(--gold-grad);color:var(--on-accent);
     font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;
   }
   @media(min-width:640px){
@@ -59,34 +62,35 @@
   }
   main.page{max-width:1024px;margin:0 auto;padding:20px 16px 64px}
   main.narrow{max-width:768px}
-  .gold{color:var(--accent-bright)}
+  .gold{background:var(--gold-text);-webkit-background-clip:text;background-clip:text;color:transparent}
   .dim{color:var(--dim)}
-  .rule{height:1px;margin-top:12px;background:linear-gradient(to right,var(--accent),var(--border),transparent)}
+  .rule{height:2px;border-radius:2px;margin-top:12px;background:linear-gradient(to right,#96701f,#dcb95c 45%,transparent)}
   .head-row{display:flex;align-items:flex-start;gap:12px}
-  .head-row .flame{color:var(--accent);margin-top:4px;flex-shrink:0}
+  .head-row .app-mark{color:#b3872c;margin-top:4px;flex-shrink:0;display:flex}
+  .church-sub{margin-top:2px;font-size:21px;color:#3c4048}
 
   .btn{
     display:inline-flex;align-items:center;justify-content:center;gap:8px;
     min-height:48px;border-radius:999px;padding:10px 20px;
     font-size:17px;font-weight:600;text-decoration:none;text-align:center;
   }
-  .btn-gold{background:var(--accent);color:var(--on-accent);font-weight:700}
-  .btn-outline{border:1px solid var(--accent);color:var(--accent-bright)}
+  .btn-gold{background:var(--gold-grad);border:1px solid #96701f;box-shadow:0 3px 10px rgba(150,112,31,.35);color:var(--on-accent);font-weight:700}
+  .btn-outline{border:1px solid var(--accent);background:var(--surface);color:var(--accent-bright)}
   .btn-plain{border:1px solid var(--border);background:var(--surface)}
-  .btn-soft{background:var(--surface-2);color:var(--accent-bright)}
-  .btn-whats{background:#1d3a28;color:#5eeaa0;min-width:48px;padding:10px 16px}
+  .btn-soft{background:#f3e7c3;color:var(--accent-bright)}
+  .btn-whats{background:#dcf0e2;color:#14632f;min-width:48px;padding:10px 16px}
   .btn-big{width:100%;min-height:64px;font-size:20px;font-weight:700;margin-top:20px}
   .back{display:inline-flex;align-items:center;gap:4px;min-height:48px;font-size:19px;font-weight:600;color:var(--accent-bright);padding-right:12px}
   .link-btn{min-height:44px;padding:6px 8px;font-size:17px;font-weight:600;color:var(--accent-bright)}
 
-  .welcome{margin-top:40px;border:1px solid var(--border);background:var(--surface);border-radius:24px;padding:32px 24px;text-align:center}
+  .welcome{margin-top:40px;border:1px solid var(--border);background:var(--surface);box-shadow:var(--shadow);border-radius:24px;padding:32px 24px;text-align:center}
   .welcome p.lead{max-width:480px;margin:12px auto 0;font-size:19px;color:var(--dim)}
   .welcome .btn{margin-top:24px;min-height:56px;padding:12px 32px;font-size:19px}
 
   .stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:24px}
   @media(min-width:1024px){.stats{grid-template-columns:repeat(4,1fr)}}
-  .stat{border:1px solid var(--border);background:var(--surface);border-radius:24px;padding:20px;text-align:left;min-height:110px}
-  .stat .num{display:block;font-size:52px;line-height:1.1;color:var(--accent-bright)}
+  .stat{border:1px solid var(--border);background:var(--surface);box-shadow:var(--shadow);border-radius:24px;padding:20px;text-align:left;min-height:110px}
+  .stat .num{display:block;font-size:52px;line-height:1.1;background:var(--gold-text);-webkit-background-clip:text;background-clip:text;color:transparent}
   .stat .lbl{display:block;margin-top:4px;font-size:17px;font-weight:600;color:var(--dim)}
 
   section.block{margin-top:40px}
@@ -97,30 +101,30 @@
 
   .person{
     display:flex;align-items:center;gap:12px;border:1px solid var(--border);
-    background:var(--surface);border-radius:16px;padding:12px;
+    background:var(--surface);box-shadow:var(--shadow);border-radius:16px;padding:12px;
   }
   .person-main{flex:1;min-width:0;display:flex;align-items:center;gap:12px;text-align:left;min-height:56px}
   .avatar{
-    flex-shrink:0;border-radius:50%;border:2px solid var(--accent);
-    background:var(--surface-2);color:var(--accent-bright);
+    flex-shrink:0;border-radius:50%;border:2px solid #b3872c;
+    background:#f3e7c3;color:var(--accent-bright);
     display:flex;align-items:center;justify-content:center;object-fit:cover;
   }
   .p-name{display:block;font-size:19px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
   .p-name .nick{font-weight:400;color:var(--dim)}
   .p-sub{display:block;font-size:17px;line-height:1.35;color:var(--dim);overflow-wrap:anywhere}
   .badge-status{display:inline-block;margin-top:4px;border-radius:999px;padding:3px 12px;font-size:15px;font-weight:600}
-  .st-membro{background:#c9a227;color:#1a1405}
-  .st-congregado{background:#3a2f16;color:#e8c65a}
-  .st-visitante{background:#233026;color:#8fd6a4}
-  .st-novo{background:#2c2438;color:#c4aef0}
-  .st-crianca{background:#33241d;color:#f0b48a}
+  .st-membro{background:var(--gold-grad);color:var(--on-accent)}
+  .st-congregado{background:#f3e7c3;color:#7d5a10}
+  .st-visitante{background:#dcf0e2;color:#14632f}
+  .st-novo{background:#e9e2f7;color:#4b3480}
+  .st-crianca{background:#fbe7d7;color:#8a4a12}
 
   .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
   .chip{
     min-height:48px;border-radius:999px;border:1px solid var(--border);
     background:var(--surface);color:var(--dim);padding:10px 20px;font-size:17px;font-weight:600;
   }
-  .chip.active{border-color:var(--accent);background:var(--accent);color:var(--on-accent)}
+  .chip.active{background:var(--gold-grad);border-color:#96701f;color:var(--on-accent)}
   .fam-chip{border:1px solid var(--border);background:var(--surface);border-radius:999px;min-height:48px;padding:10px 20px;font-size:17px;font-weight:600}
   .fam-chip span{color:var(--accent-bright)}
 
@@ -130,14 +134,14 @@
     width:100%;min-height:56px;border-radius:999px;border:1px solid var(--border);
     background:var(--surface);padding:12px 16px 12px 48px;font-size:19px;outline:none;
   }
-  .search-wrap input:focus{border-color:var(--accent)}
+  .search-wrap input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(191,148,53,.25)}
   .filter-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:16px}
   .filter-row select{
     flex:1;min-width:200px;min-height:48px;border-radius:12px;border:1px solid var(--border);
-    background:var(--surface);padding:10px 16px;font-size:17px;outline:none;color-scheme:dark;
+    background:var(--surface);padding:10px 16px;font-size:17px;outline:none;color-scheme:light;
   }
   .count{margin-top:16px;color:var(--dim)}
-  .empty{margin-top:24px;border:1px dashed var(--border);border-radius:16px;padding:32px 24px;text-align:center;font-size:19px}
+  .empty{margin-top:24px;border:1px dashed #b9bfc9;background:rgba(255,255,255,.55);border-radius:16px;padding:32px 24px;text-align:center;font-size:19px}
   .empty .btn{margin-top:16px}
 
   .title-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
@@ -145,19 +149,19 @@
   /* ficha */
   .detail-head{display:flex;flex-direction:column;align-items:center;text-align:center;margin-top:8px}
   .detail-actions{margin-top:24px;display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
-  .panel{margin-top:24px;border:1px solid var(--border);background:var(--surface);border-radius:16px;padding:16px}
+  .panel{margin-top:24px;border:1px solid var(--border);background:var(--surface);box-shadow:var(--shadow);border-radius:16px;padding:16px}
   .fields{display:grid;grid-template-columns:1fr;gap:12px;margin-top:12px}
   @media(min-width:640px){.fields{grid-template-columns:1fr 1fr}}
   .field{background:var(--surface-2);border-radius:12px;padding:12px 16px}
   .field .fl{font-size:14px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--dim)}
   .field .fv{margin-top:2px;font-size:19px;overflow-wrap:anywhere}
-  .notes{margin-top:12px;white-space:pre-wrap;border:1px solid var(--border);background:var(--surface);border-radius:16px;padding:16px;font-size:19px}
+  .notes{margin-top:12px;white-space:pre-wrap;border:1px solid var(--border);background:var(--surface);box-shadow:var(--shadow);border-radius:16px;padding:16px;font-size:19px}
   .danger-zone{margin-top:40px;border-top:1px solid var(--border);padding-top:24px}
   .btn-danger-text{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:10px 16px;font-size:17px;font-weight:600;color:var(--danger)}
   .confirm{border:1px solid var(--danger);background:var(--surface);border-radius:16px;padding:16px}
   .confirm .row{display:flex;gap:12px;margin-top:16px;flex-wrap:wrap}
   .confirm .row .btn{flex:1}
-  .btn-danger{background:var(--danger);color:#2a0f08;font-weight:700}
+  .btn-danger{background:var(--danger);color:#fff;font-weight:700}
 
   /* formulário */
   form.person-form{margin-top:24px;display:flex;flex-direction:column;gap:20px}
@@ -166,47 +170,48 @@
   label.flabel{display:block;margin-bottom:6px;font-size:17px;font-weight:600;color:var(--dim)}
   .input{
     width:100%;min-height:56px;border-radius:12px;border:1px solid var(--border);
-    background:var(--surface-2);padding:12px 16px;font-size:19px;outline:none;color-scheme:dark;
+    background:var(--surface);padding:12px 16px;font-size:19px;outline:none;color-scheme:light;
   }
-  .input:focus{border-color:var(--accent)}
+  .input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(191,148,53,.25)}
   textarea.input{resize:vertical}
   .photo-row{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
   .photo-btns{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
   .yesno{display:flex;gap:8px}
   .yesno button{
     flex:1;min-height:56px;border-radius:12px;border:1px solid var(--border);
-    background:var(--surface-2);color:var(--dim);font-size:19px;font-weight:600;
+    background:var(--surface);color:var(--dim);font-size:19px;font-weight:600;
   }
-  .yesno button.active{border-color:var(--accent);background:var(--accent);color:var(--on-accent)}
-  .form-error{border:1px solid var(--danger);background:var(--surface);border-radius:12px;padding:12px 16px;font-size:19px;color:var(--danger)}
+  .yesno button.active{background:var(--gold-grad);border-color:#96701f;color:var(--on-accent)}
+  .form-error{border:1px solid var(--danger);background:#fdf0ec;border-radius:12px;padding:12px 16px;font-size:19px;color:#a02c14}
   .form-actions{display:flex;gap:12px;padding-bottom:16px;flex-wrap:wrap}
   .form-actions .btn{flex:1;min-height:56px;font-size:19px}
   .form-actions .btn-gold{flex:2}
 
   /* visitantes */
-  .visitor{border:1px solid var(--border);background:var(--surface);border-radius:16px;padding:16px}
+  .visitor{border:1px solid var(--border);background:var(--surface);box-shadow:var(--shadow);border-radius:16px;padding:16px}
   .visitor-top{display:flex;align-items:center;gap:12px}
   .visitor-foot{margin-top:12px;border-top:1px solid var(--border);padding-top:12px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-  .done{color:#8fd6a4;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+  .done{color:#14632f;font-weight:600;display:inline-flex;align-items:center;gap:6px}
 
   /* carteirinha / modal */
   .modal-bg{
-    position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.82);
+    position:fixed;inset:0;z-index:40;background:rgba(35,38,43,.55);
     display:flex;align-items:center;justify-content:center;padding:16px;
     padding-bottom:max(16px,env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
   }
   .modal{width:100%;max-width:560px;max-height:calc(100dvh - 32px);overflow-y:auto}
-  .id-card{border:2px solid var(--accent);background:#0b0906;border-radius:24px;padding:20px;box-shadow:0 24px 60px rgba(0,0,0,.6)}
+  .id-card{border:2px solid #b3872c;background:linear-gradient(150deg,#ffffff 0%,#eef0f2 55%,#e2e6eb 100%);border-radius:24px;padding:20px;box-shadow:0 24px 60px rgba(35,38,43,.35)}
   .id-card .card-top{display:flex;align-items:center;gap:12px}
-  .id-card .card-top .flame{color:var(--accent);flex-shrink:0;display:flex}
-  .id-card .church{font-size:25px;line-height:1.2;color:var(--accent-bright)}
+  .id-card .app-foot{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:20px;color:var(--dim);font-size:15px}
+  .id-card .app-foot svg{color:#b3872c}
+  .id-card .church{font-size:25px;line-height:1.2;background:var(--gold-text);-webkit-background-clip:text;background-clip:text;color:transparent}
   .id-card .sub{margin-top:2px;color:var(--dim)}
-  .id-card .who{margin-top:18px;padding-top:18px;border-top:1px solid var(--accent);display:flex;align-items:center;gap:16px}
+  .id-card .who{margin-top:18px;padding-top:18px;border-top:1px solid var(--border-gold);display:flex;align-items:center;gap:16px}
   .id-card .card-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;margin-top:18px}
   .id-card .card-grid .fl{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--dim)}
   .id-card .card-grid .fv{margin-top:2px;font-size:18px;overflow-wrap:anywhere}
   .id-card .sign{margin-top:22px;text-align:center}
-  .id-card .sign .line{border-top:1px solid var(--dim);width:min(280px,80%);margin:0 auto}
+  .id-card .sign .line{border-top:1px solid #a8aeb8;width:min(280px,80%);margin:0 auto}
   .id-card .sign p{margin-top:6px;font-size:15px;color:var(--dim)}
   .modal-actions{margin-top:16px;display:flex;gap:12px;flex-wrap:wrap}
   .modal-actions .btn{flex:1;min-height:56px;font-size:19px}
@@ -214,11 +219,12 @@
   #toast{
     position:fixed;left:16px;right:16px;z-index:50;max-width:448px;margin:0 auto;
     bottom:calc(96px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
-    border:1px solid var(--accent);background:var(--surface-2);border-radius:16px;
+    border:1px solid var(--accent);background:var(--surface);border-radius:16px;
     padding:16px 20px;text-align:center;font-size:19px;font-weight:600;
-    box-shadow:0 20px 50px rgba(0,0,0,.55);display:none;
+    box-shadow:0 20px 50px rgba(35,38,43,.25);display:none;
   }
   .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  input::placeholder,textarea::placeholder{color:#8a9099}
   @media print{
     header.top,#toast,.no-print{display:none !important}
     body{background:#fff;color:#000}
@@ -230,39 +236,40 @@
   .baptism-thumb{display:block;width:100%;padding:0;min-height:0}
   .baptism-thumb img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
   .baptism-missing{aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;color:var(--dim);padding:16px;text-align:center;font-size:17px}
-  .baptism-del{position:absolute;top:8px;right:8px;width:48px;height:48px;min-height:48px;border-radius:999px;background:rgba(11,9,6,.9);border:1px solid var(--danger);color:var(--danger);display:flex;align-items:center;justify-content:center}
+  .baptism-del{position:absolute;top:8px;right:8px;width:48px;height:48px;min-height:48px;border-radius:999px;background:rgba(255,255,255,.95);border:1px solid var(--danger);color:var(--danger);display:flex;align-items:center;justify-content:center}
   .baptism-confirm{padding:12px}
   .baptism-confirm .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
   .baptism-confirm .row .btn{flex:1;min-height:52px;padding:8px 10px}
-  .baptism-empty{margin-top:12px;border:1px dashed var(--border);border-radius:16px;padding:24px;text-align:center;font-size:19px;color:var(--dim)}
+  .baptism-empty{margin-top:12px;border:1px dashed #b9bfc9;background:rgba(255,255,255,.55);border-radius:16px;padding:24px;text-align:center;font-size:19px;color:var(--dim)}
   .baptism-add{width:100%;min-height:60px;font-size:19px;margin-top:16px}
-  .lightbox{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.96);display:flex;flex-direction:column;padding:16px;padding-bottom:max(16px,env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+  .lightbox{position:fixed;inset:0;z-index:60;background:rgba(20,22,26,.96);display:flex;flex-direction:column;padding:16px;padding-bottom:max(16px,env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
   .lightbox-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
   .lightbox-img-wrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:16px 0}
   .lightbox-img-wrap img{max-width:100%;max-height:100%;object-fit:contain;border-radius:12px}
   .lightbox-nav{display:flex;align-items:center;justify-content:space-between;gap:12px}
   .lightbox-nav .btn{flex:1;min-height:56px;font-size:19px}
-  .lightbox-count{font-size:19px;font-weight:600;color:var(--dim);white-space:nowrap}
+  .lightbox-count{font-size:19px;font-weight:600;color:#d7dae0;white-space:nowrap}
+  .lightbox .dim{color:#c9ced6}
   /* conta / login / administração */
   .auth-wrap{max-width:560px;margin:0 auto;padding:32px 16px 64px}
-  .auth-card{margin-top:28px;border:1px solid var(--border);background:var(--surface);border-radius:24px;padding:28px 24px}
+  .auth-card{margin-top:28px;border:1px solid var(--border);background:var(--surface);box-shadow:var(--shadow);border-radius:24px;padding:28px 24px}
   .auth-card form{display:flex;flex-direction:column;gap:18px;margin-top:20px}
   .auth-switch{display:flex;gap:8px;margin-top:20px}
-  .auth-switch button{flex:1;min-height:56px;border-radius:12px;border:1px solid var(--border);background:var(--surface-2);color:var(--dim);font-size:19px;font-weight:700}
-  .auth-switch button.active{border-color:var(--accent);background:var(--accent);color:var(--on-accent)}
-  .auth-msg{border:1px solid var(--accent);background:var(--surface-2);border-radius:12px;padding:14px 16px;font-size:18px}
+  .auth-switch button{flex:1;min-height:56px;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--dim);font-size:19px;font-weight:700}
+  .auth-switch button.active{background:var(--gold-grad);border-color:#96701f;color:var(--on-accent)}
+  .auth-msg{border:1px solid var(--accent);background:#f7efda;border-radius:12px;padding:14px 16px;font-size:18px}
   .loading{text-align:center;padding:80px 16px;font-size:20px;color:var(--dim)}
   .sync-line{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:16px;color:var(--dim);font-size:16px}
-  .role-badge{display:inline-block;border-radius:999px;padding:3px 12px;font-size:15px;font-weight:700;background:#3a2f16;color:#e8c65a}
-  .role-pendente{background:#33241d;color:#f0b48a}
-  .user-card{border:1px solid var(--border);background:var(--surface);border-radius:16px;padding:16px}
+  .role-badge{display:inline-block;border-radius:999px;padding:3px 12px;font-size:15px;font-weight:700;background:#f3e7c3;color:#7d5a10}
+  .role-pendente{background:#fbe7d7;color:#8a4a12}
+  .user-card{border:1px solid var(--border);background:var(--surface);box-shadow:var(--shadow);border-radius:16px;padding:16px}
   .user-card .who-name{font-size:20px;font-weight:700;overflow-wrap:anywhere}
   .user-card .who-mail{color:var(--dim);overflow-wrap:anywhere}
   .role-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-  .role-btns button{flex:1;min-width:104px;min-height:52px;border-radius:12px;border:1px solid var(--border);background:var(--surface-2);color:var(--dim);font-size:17px;font-weight:700;padding:8px}
-  .role-btns button.active{border-color:var(--accent);background:var(--accent);color:var(--on-accent)}
+  .role-btns button{flex:1;min-width:104px;min-height:52px;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--dim);font-size:17px;font-weight:700;padding:8px}
+  .role-btns button.active{background:var(--gold-grad);border-color:#96701f;color:var(--on-accent)}
   /* nome da igreja: primeiro cartao da aba Conta, bem visivel para o adm */
-  .church-name-card{margin-top:20px;border:2px solid var(--accent);background:var(--surface);border-radius:24px;padding:24px 20px}
+  .church-name-card{margin-top:20px;border:2px solid #b3872c;background:var(--surface);box-shadow:0 6px 20px rgba(150,112,31,.18);border-radius:24px;padding:24px 20px}
   .church-name-card h2{font-size:31px}
   .church-name-card .flabel{font-size:19px;color:var(--text)}
   .church-name-card .input{min-height:64px;font-size:21px}
@@ -388,9 +395,7 @@ function applyChurchName(name) {
   if (!clean) return false;
   var changed = clean !== state.churchName;
   state.churchName = clean;
-  document.title = clean + " — Cadastro";
-  var meta = document.querySelector('meta[name="apple-mobile-web-app-title"]');
-  if (meta) meta.setAttribute("content", clean);
+  document.title = "Cadastro da Igreja — " + clean;
   return changed;
 }
 function loadChurchName() {
@@ -576,7 +581,8 @@ var I = {
   trash: icon('<path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/>', 22),
   download: icon('<path d="M12 4v11m0 0 4.5-4.5M12 15 7.5 10.5M4.5 20h15"/>', 22),
   card: icon('<rect x="3" y="5.5" width="18" height="13" rx="2"/><circle cx="8.5" cy="11" r="2"/><path d="M5.8 16.5c.6-1.4 1.5-2 2.7-2s2.1.6 2.7 2M14.5 10h4M14.5 13.5h4"/>', 22),
-  flame: icon('<path d="M12 3c1 3.5-3.5 5.2-3.5 9a3.5 3.5 0 0 0 7 0c0-1.2-.5-2.2-1.2-3.2 2 1.2 3.7 3.4 3.7 6A6 6 0 0 1 6 14.8C6 9.5 11 7.5 12 3Z"/>', 30),
+  appMark: icon('<path d="M12 6.2C10.2 4.8 8 4.2 5 4.2v13.6c3 0 5.2.6 7 2 1.8-1.4 4-2 7-2V4.2c-3 0-5.2.6-7 2Z"/><path d="M12 8.2v5.6M9.9 10.2h4.2M12 13.8v6"/>', 34),
+  appMarkSm: icon('<path d="M12 6.2C10.2 4.8 8 4.2 5 4.2v13.6c3 0 5.2.6 7 2 1.8-1.4 4-2 7-2V4.2c-3 0-5.2.6-7 2Z"/><path d="M12 8.2v5.6M9.9 10.2h4.2M12 13.8v6"/>', 22),
   whatsapp: icon('<path d="M20 11.8a8 8 0 0 1-11.7 7.1L4 20l1.2-4.1A8 8 0 1 1 20 11.8Z"/><path d="M9 9.2c0 3 2.8 5.8 5.8 5.8l1-1.8-2.4-1-1 .8a6.6 6.6 0 0 1-2.4-2.4l.8-1-1-2.4Z"/>'),
   camera: icon('<path d="M4 8h3l2-2.5h6L17 8h3v11H4Z"/><circle cx="12" cy="13" r="3.2"/>', 22),
   user: icon('<circle cx="12" cy="8" r="3.8"/><path d="M4.5 20.5c1-3.6 3.9-5.5 7.5-5.5s6.5 1.9 7.5 5.5"/>'),
@@ -711,9 +717,9 @@ function homeHtml() {
   var fams = familiesList();
 
   var html = '<main class="page">' +
-    '<div class="head-row"><span class="flame">' + I.flame + "</span><div>" +
-      '<h1 class="font-display gold">' + esc(churchName()) + "</h1>" +
-      '<p class="dim" style="margin-top:4px;font-size:19px">Cadastro de pessoas</p>' +
+    '<div class="head-row"><span class="app-mark">' + I.appMark + "</span><div>" +
+      '<h1 class="font-display gold">Cadastro da Igreja</h1>' +
+      '<p class="church-sub font-display">' + esc(churchName()) + "</p>" +
     "</div></div>" +
     '<div class="rule"></div>' +
     '<div class="sync-line"><span style="display:inline-flex;align-items:center;gap:6px">' + I.cloud +
@@ -1225,7 +1231,7 @@ function cardModalHtml(p) {
   cells.push(["Emitida em", dates.issued]);
   return '<div class="modal-bg" data-action="card-close-bg" role="dialog" aria-label="Carteirinha de ' + esc(p.fullName) + '">' +
     '<div class="modal"><div class="id-card">' +
-      '<div class="card-top"><span class="flame">' + I.flame + "</span><div>" +
+      '<div class="card-top"><div>' +
         '<p class="church font-display">' + esc(churchName()) + "</p>" +
         '<p class="sub">Carteirinha de membro</p>' +
       "</div></div>" +
@@ -1238,6 +1244,7 @@ function cardModalHtml(p) {
         return '<div><p class="fl">' + esc(c[0]) + '</p><p class="fv">' + esc(c[1]) + "</p></div>";
       }).join("") + "</div>" +
       '<div class="sign"><div class="line"></div><p>Assinatura do pastor</p></div>' +
+      '<div class="app-foot">' + I.appMarkSm + "<span>Cadastro da Igreja</span></div>" +
     "</div>" +
     '<div class="modal-actions">' +
       '<button type="button" class="btn btn-gold" data-action="card-download"' +
@@ -1285,18 +1292,25 @@ function roundRectPath(ctx, x, y, w, h, r) {
   ctx.arcTo(x, y, x + w, y, r);
   ctx.closePath();
 }
-function drawFlame(ctx, x, y, size) {
-  var outer = "M12 3c1 3.5-3.5 5.2-3.5 9a3.5 3.5 0 0 0 7 0c0-1.2-.5-2.2-1.2-3.2 2 1.2 3.7 3.4 3.7 6A6 6 0 0 1 6 14.8C6 9.5 11 7.5 12 3Z";
-  var inner = "M12 11.5c.6 2-1.8 2.9-1.8 4.8a1.9 1.9 0 0 0 3.8 0c0-1-.5-1.7-1-2.4.2 1-.3 1.6-.8 1.9.3-1.5-.1-3.1-.2-4.3Z";
+function drawAppMark(ctx, x, y, size) {
+  /* simbolo do app: livro de registro aberto com cruz, traco dourado metalico */
+  var book = "M12 6.2C10.2 4.8 8 4.2 5 4.2v13.6c3 0 5.2.6 7 2 1.8-1.4 4-2 7-2V4.2c-3 0-5.2.6-7 2Z";
+  var cross = "M12 8.2v5.6M9.9 10.2h4.2M12 13.8v6";
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(size / 24, size / 24);
   try {
-    ctx.fillStyle = "#c9a227";
-    ctx.fill(new Path2D(outer));
-    ctx.fillStyle = "#e8c65a";
-    ctx.fill(new Path2D(inner));
-  } catch (e) { /* sem Path2D, a chama so nao aparece */ }
+    var grad = ctx.createLinearGradient(4, 3, 20, 21);
+    grad.addColorStop(0, "#dcb95c");
+    grad.addColorStop(0.55, "#bf9435");
+    grad.addColorStop(1, "#96701f");
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = 2.1;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.stroke(new Path2D(book));
+    ctx.stroke(new Path2D(cross));
+  } catch (e) { /* sem Path2D, o simbolo so nao aparece */ }
   ctx.restore();
 }
 function wrapCanvasText(ctx, text, maxWidth) {
@@ -1338,22 +1352,30 @@ function drawCardCanvas(p, photoImg) {
   canvas.width = W; canvas.height = H;
   var ctx = canvas.getContext("2d");
   var dates = cardDates();
-  ctx.fillStyle = "#0b0906";
+  var bgGrad = ctx.createLinearGradient(0, 0, W, H);
+  bgGrad.addColorStop(0, "#ffffff");
+  bgGrad.addColorStop(0.55, "#eef0f2");
+  bgGrad.addColorStop(1, "#e0e4e9");
+  ctx.fillStyle = bgGrad;
   ctx.fillRect(0, 0, W, H);
-  ctx.strokeStyle = "#c9a227"; ctx.lineWidth = 6;
+  var goldGrad = ctx.createLinearGradient(0, 0, W, 0);
+  goldGrad.addColorStop(0, "#96701f");
+  goldGrad.addColorStop(0.35, "#e6c86e");
+  goldGrad.addColorStop(0.65, "#bf9435");
+  goldGrad.addColorStop(1, "#8a6414");
+  ctx.strokeStyle = goldGrad; ctx.lineWidth = 6;
   roundRectPath(ctx, 24, 24, W - 48, H - 48, 44); ctx.stroke();
-  ctx.strokeStyle = "rgba(201,162,39,.45)"; ctx.lineWidth = 2;
+  ctx.strokeStyle = "rgba(150,112,31,.5)"; ctx.lineWidth = 2;
   roundRectPath(ctx, 44, 44, W - 88, H - 88, 34); ctx.stroke();
 
-  drawFlame(ctx, 84, 62, 112);
   ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
-  ctx.fillStyle = "#e8c65a";
-  fitFont(ctx, churchName(), "400", 64, 'Georgia, "Times New Roman", serif', W - 320);
-  ctx.fillText(churchName(), 228, 124);
-  ctx.fillStyle = "#b8ab8e";
+  ctx.fillStyle = "#7d5a10";
+  fitFont(ctx, churchName(), "400", 64, 'Georgia, "Times New Roman", serif', W - 168);
+  ctx.fillText(churchName(), 84, 124);
+  ctx.fillStyle = "#565b64";
   ctx.font = "34px system-ui, sans-serif";
-  ctx.fillText("Carteirinha de membro", 232, 178);
-  ctx.strokeStyle = "#c9a227"; ctx.lineWidth = 3;
+  ctx.fillText("Carteirinha de membro", 88, 178);
+  ctx.strokeStyle = goldGrad; ctx.lineWidth = 3;
   ctx.beginPath(); ctx.moveTo(84, 222); ctx.lineTo(W - 84, 222); ctx.stroke();
 
   /* foto (ou iniciais) */
@@ -1363,26 +1385,26 @@ function drawCardCanvas(p, photoImg) {
   if (photoImg) {
     drawCoverImage(ctx, photoImg, cx - r, cy - r, r * 2, r * 2);
   } else {
-    ctx.fillStyle = "#201a14";
+    ctx.fillStyle = "#f3e7c3";
     ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
-    ctx.fillStyle = "#e8c65a";
+    ctx.fillStyle = "#7d5a10";
     ctx.font = "140px Georgia, serif";
     ctx.textAlign = "center";
     ctx.fillText(initials(p.fullName), cx, cy + 52);
     ctx.textAlign = "left";
   }
   ctx.restore();
-  ctx.strokeStyle = "#c9a227"; ctx.lineWidth = 6;
+  ctx.strokeStyle = "#b3872c"; ctx.lineWidth = 6;
   ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
 
   /* nome, status e dados */
   var ix = 530, iw = W - ix - 84;
-  ctx.fillStyle = "#f7f0dd";
+  ctx.fillStyle = "#22252a";
   ctx.font = "bold 66px system-ui, sans-serif";
   var nameLines = wrapCanvasText(ctx, p.fullName, iw).slice(0, 2);
   var y = 322;
   nameLines.forEach(function (line) { ctx.fillText(line, ix, y); y += 76; });
-  ctx.fillStyle = "#e8c65a";
+  ctx.fillStyle = "#7d5a10";
   ctx.font = "600 44px system-ui, sans-serif";
   var statusLine = p.status + (p.ministry ? " · " + p.ministry : "");
   fitFont(ctx, statusLine, "600", 44, "system-ui, sans-serif", iw);
@@ -1401,10 +1423,10 @@ function drawCardCanvas(p, photoImg) {
   cells.forEach(function (cell, i) {
     var cellX = ix + (i % 2) * (colW + 40);
     var cellY = y + Math.floor(i / 2) * 98;
-    ctx.fillStyle = "#b8ab8e";
+    ctx.fillStyle = "#565b64";
     ctx.font = "600 26px system-ui, sans-serif";
     ctx.fillText(cell[0].toUpperCase(), cellX, cellY);
-    ctx.fillStyle = "#f7f0dd";
+    ctx.fillStyle = "#22252a";
     fitFont(ctx, cell[1], "400", 38, "system-ui, sans-serif", colW);
     ctx.fillText(cell[1], cellX, cellY + 46);
   });
@@ -1413,14 +1435,18 @@ function drawCardCanvas(p, photoImg) {
   /* assinatura do pastor */
   var signY = Math.max(gridBottom + 26, H - 118);
   if (signY < H - 92) {
-    ctx.strokeStyle = "#b8ab8e"; ctx.lineWidth = 2;
+    ctx.strokeStyle = "#a8aeb8"; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(W - 520, signY); ctx.lineTo(W - 110, signY); ctx.stroke();
-    ctx.fillStyle = "#b8ab8e";
+    ctx.fillStyle = "#565b64";
     ctx.font = "26px system-ui, sans-serif";
     ctx.textAlign = "center";
     ctx.fillText("Assinatura do pastor", W - 315, signY + 40);
     ctx.textAlign = "left";
   }
+  drawAppMark(ctx, 84, H - 118, 54);
+  ctx.fillStyle = "#565b64";
+  ctx.font = "26px system-ui, sans-serif";
+  ctx.fillText("Cadastro da Igreja", 152, H - 82);
   return canvas;
 }
 
@@ -1461,27 +1487,34 @@ function personExportSections(p) {
 function drawCadastroCanvases(p, photoImg, baptismImgs) {
   var W = 1240, H = 1754, M = 90, CW = W - M * 2; /* A4 */
   var pages = [], canvas = null, ctx = null, y = 0;
-  var ink = "#1d1708", dim = "#6f6350", goldDark = "#8a6d14", gold = "#c9a227";
+  var ink = "#22252a", dim = "#565b64", goldDark = "#7d5a10", gold = "#b3872c";
 
   function newPage(first) {
     canvas = document.createElement("canvas");
     canvas.width = W; canvas.height = H;
     ctx = canvas.getContext("2d");
-    ctx.fillStyle = "#ffffff";
+    ctx.fillStyle = "#f2f3f5";
     ctx.fillRect(0, 0, W, H);
     ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
     pages.push(canvas);
     if (first) {
-      ctx.fillStyle = "#0b0906";
+      ctx.fillStyle = "#ffffff";
       ctx.fillRect(0, 0, W, 196);
-      drawFlame(ctx, M, 42, 112);
-      ctx.fillStyle = "#e8c65a";
+      var bandGold = ctx.createLinearGradient(0, 0, W, 0);
+      bandGold.addColorStop(0, "#96701f");
+      bandGold.addColorStop(0.35, "#e6c86e");
+      bandGold.addColorStop(0.65, "#bf9435");
+      bandGold.addColorStop(1, "#8a6414");
+      ctx.fillStyle = bandGold;
+      ctx.fillRect(0, 196, W, 6);
+      drawAppMark(ctx, W - M - 88, 52, 88);
+      ctx.fillStyle = "#7d5a10";
       fitFont(ctx, churchName(), "400", 56,
-        'Georgia, "Times New Roman", serif', CW - 150);
-      ctx.fillText(churchName(), M + 142, 104);
-      ctx.fillStyle = "#b8ab8e";
+        'Georgia, "Times New Roman", serif', CW - 120);
+      ctx.fillText(churchName(), M, 104);
+      ctx.fillStyle = "#565b64";
       ctx.font = "31px system-ui, sans-serif";
-      ctx.fillText("Cadastro de pessoas", M + 146, 152);
+      ctx.fillText("Cadastro da Igreja", M + 4, 152);
       y = 292;
       ctx.fillStyle = ink;
       ctx.font = '400 58px Georgia, "Times New Roman", serif';
@@ -1491,15 +1524,15 @@ function drawCadastroCanvases(p, photoImg, baptismImgs) {
       ctx.beginPath(); ctx.moveTo(M, y); ctx.lineTo(W - M, y); ctx.stroke();
       y += 48;
     } else {
-      drawFlame(ctx, M, 56, 56);
+      drawAppMark(ctx, W - M - 56, 52, 56);
       ctx.fillStyle = goldDark;
-      fitFont(ctx, churchName(), "400", 34, 'Georgia, "Times New Roman", serif', CW - 72);
-      ctx.fillText(churchName(), M + 72, 96);
+      fitFont(ctx, churchName(), "400", 34, 'Georgia, "Times New Roman", serif', CW - 80);
+      ctx.fillText(churchName(), M, 96);
       ctx.fillStyle = dim;
       ctx.font = "28px system-ui, sans-serif";
       var cont = "Ficha de " + p.fullName;
       fitFont(ctx, cont, "400", 28, "system-ui, sans-serif", CW - 72);
-      ctx.fillText(cont, M + 72, 136);
+      ctx.fillText(cont, M, 136);
       ctx.strokeStyle = gold; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.moveTo(M, 164); ctx.lineTo(W - M, 164); ctx.stroke();
       y = 222;
@@ -1513,7 +1546,7 @@ function drawCadastroCanvases(p, photoImg, baptismImgs) {
     ctx.font = '400 40px Georgia, "Times New Roman", serif';
     ctx.fillText(title, M, y);
     y += 18;
-    ctx.strokeStyle = "#e3d5ae"; ctx.lineWidth = 2;
+    ctx.strokeStyle = "#d9c98f"; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(M, y); ctx.lineTo(W - M, y); ctx.stroke();
     y += 42;
   }
@@ -1539,9 +1572,9 @@ function drawCadastroCanvases(p, photoImg, baptismImgs) {
   if (photoImg) {
     drawCoverImage(ctx, photoImg, M, y, photoSize, photoSize);
   } else {
-    ctx.fillStyle = "#171310";
+    ctx.fillStyle = "#f3e7c3";
     ctx.fillRect(M, y, photoSize, photoSize);
-    ctx.fillStyle = "#e8c65a";
+    ctx.fillStyle = "#7d5a10";
     ctx.font = "96px Georgia, serif";
     ctx.textAlign = "center";
     ctx.fillText(initials(p.fullName), M + photoSize / 2, y + photoSize / 2 + 36);
@@ -1566,9 +1599,13 @@ function drawCadastroCanvases(p, photoImg, baptismImgs) {
   var statusLine = p.status + (p.ministry ? " · " + p.ministry : "");
   ctx.font = "600 32px system-ui, sans-serif";
   var pillW = Math.min(tw, ctx.measureText(statusLine).width + 48);
-  ctx.fillStyle = gold;
+  var pillGrad = ctx.createLinearGradient(tx, ty - 6, tx + pillW, ty + 50);
+  pillGrad.addColorStop(0, "#f3df9f");
+  pillGrad.addColorStop(0.45, "#dcb95c");
+  pillGrad.addColorStop(1, "#bf9435");
+  ctx.fillStyle = pillGrad;
   roundRectPath(ctx, tx, ty - 6, pillW, 56, 28); ctx.fill();
-  ctx.fillStyle = "#1a1405";
+  ctx.fillStyle = "#2a1f05";
   ctx.fillText(statusLine, tx + 24, ty + 32);
   ty += 92;
   ctx.fillStyle = dim;
@@ -1649,7 +1686,7 @@ function drawCadastroCanvases(p, photoImg, baptismImgs) {
       if (img) {
         drawCoverImage(ctx, img, x, y, thumbW, thumbH);
       } else {
-        ctx.fillStyle = "#efe7d2";
+        ctx.fillStyle = "#e8eaed";
         ctx.fillRect(x, y, thumbW, thumbH);
         ctx.fillStyle = dim;
         ctx.font = "400 28px system-ui, sans-serif";
@@ -1658,7 +1695,7 @@ function drawCadastroCanvases(p, photoImg, baptismImgs) {
         ctx.textAlign = "left";
       }
       ctx.restore();
-      ctx.strokeStyle = "#e3d5ae"; ctx.lineWidth = 2;
+      ctx.strokeStyle = "#d9c98f"; ctx.lineWidth = 2;
       roundRectPath(ctx, x, y, thumbW, thumbH, 18); ctx.stroke();
       if (col === 2 || i === baptismImgs.length - 1) y += thumbH + 24;
     });
@@ -1668,7 +1705,7 @@ function drawCadastroCanvases(p, photoImg, baptismImgs) {
   var issued = fmtDateObj(new Date());
   pages.forEach(function (page, idx) {
     var c = page.getContext("2d");
-    c.strokeStyle = "#e3d5ae"; c.lineWidth = 2;
+    c.strokeStyle = "#d9c98f"; c.lineWidth = 2;
     c.beginPath(); c.moveTo(M, H - 92); c.lineTo(W - M, H - 92); c.stroke();
     c.fillStyle = dim;
     c.font = "400 25px system-ui, sans-serif";
@@ -1808,9 +1845,9 @@ function downloadCadastroPdf(p) {
 /* ===== telas de conta ===== */
 var ROLE_LABEL = { admin: "Administrador", editor: "Editor", leitor: "Leitor", pendente: "Aguardando aprovação", bloqueado: "Bloqueado" };
 function authHeaderHtml() {
-  return '<div class="head-row"><span class="flame">' + I.flame + "</span><div>" +
-    '<h1 class="font-display gold">' + esc(churchName()) + "</h1>" +
-    '<p class="dim" style="margin-top:4px;font-size:19px">Cadastro de pessoas</p>' +
+  return '<div class="head-row"><span class="app-mark">' + I.appMark + "</span><div>" +
+    '<h1 class="font-display gold">Cadastro da Igreja</h1>' +
+    '<p class="church-sub font-display">' + esc(churchName()) + "</p>" +
     "</div></div>" + '<div class="rule"></div>';
 }
 function loginHtml() {
