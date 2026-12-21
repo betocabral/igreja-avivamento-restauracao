@@ -261,6 +261,12 @@
   .role-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
   .role-btns button{flex:1;min-width:104px;min-height:52px;border-radius:12px;border:1px solid var(--border);background:var(--surface-2);color:var(--dim);font-size:17px;font-weight:700;padding:8px}
   .role-btns button.active{border-color:var(--accent);background:var(--accent);color:var(--on-accent)}
+  /* nome da igreja: primeiro cartao da aba Conta, bem visivel para o adm */
+  .church-name-card{margin-top:20px;border:2px solid var(--accent);background:var(--surface);border-radius:24px;padding:24px 20px}
+  .church-name-card h2{font-size:31px}
+  .church-name-card .flabel{font-size:19px;color:var(--text)}
+  .church-name-card .input{min-height:64px;font-size:21px}
+  .church-name-save{width:100%;min-height:64px;font-size:21px;margin-top:16px}
   @media(max-width:480px){nav.tabs button{font-size:13px;padding:6px 1px}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -360,11 +366,18 @@ function friendlyError(err) {
   if (/app_settings/i.test(m)) return "Não consegui salvar o nome da igreja agora. Tente de novo daqui a pouco.";
   return "Algo não deu certo: " + (m || "erro desconhecido") + ". Tente de novo.";
 }
-function canEdit() { return state.profile && (state.profile.papel === "admin" || state.profile.papel === "editor"); }
-function isAdmin() { return state.profile && state.profile.papel === "admin"; }
+/* papel vindo do banco pode variar em maiusculas/espacos/sinonimo:
+   normaliza antes de comparar, para o admin nunca ficar sem as opcoes dele */
+function normalizedRole(v) {
+  var r = String(v || "").trim().toLowerCase();
+  if (r === "administrador" || r === "administrator") return "admin";
+  return r;
+}
+function myRole() { return normalizedRole(state.profile && state.profile.papel); }
+function canEdit() { return myRole() === "admin" || myRole() === "editor"; }
+function isAdmin() { return myRole() === "admin"; }
 function isApproved() {
-  return !!(state.profile &&
-    ["admin", "editor", "leitor"].indexOf(state.profile.papel) !== -1);
+  return ["admin", "editor", "leitor"].indexOf(myRole()) !== -1;
 }
 /* nome da igreja: vem da tabela app_settings (chave nome_igreja), editavel
    pelo administrador na aba Conta e igual para todos. Se a tabela/linha nao
@@ -664,7 +677,7 @@ function renderTabs() {
   if (!state.user || !isApproved()) { nav.innerHTML = ""; return; }
   var pending = visitorsList().filter(function (p) { return !p.visitorContactedAt; }).length;
   var pendingUsers = isAdmin()
-    ? state.profiles.filter(function (u) { return u.papel === "pendente"; }).length : 0;
+    ? state.profiles.filter(function (u) { return normalizedRole(u.papel) === "pendente"; }).length : 0;
   var tabs = [
     { key: "inicio", label: "Início", icon: I.home },
     { key: "pessoas", label: "Pessoas", icon: I.users },
@@ -1844,14 +1857,37 @@ function waitingHtml() {
 }
 function accountHtml() {
   var me = state.profile || {};
-  var html = '<main class="page narrow"><h1 class="font-display">Minha conta</h1>' +
+  var role = myRole();
+  var html = '<main class="page narrow"><h1 class="font-display">Minha conta</h1>';
+  /* primeiro cartao da aba, so para o administrador: impossivel nao ver */
+  if (isAdmin()) {
+    var draft = state.churchNameDraft !== null ? state.churchNameDraft : churchName();
+    html += '<section class="church-name-card" aria-label="Nome da igreja">' +
+      '<h2 class="font-display gold">Nome da igreja</h2>' +
+      '<p class="dim" style="margin-top:8px;font-size:18px">Toque no campo abaixo, escreva o novo nome ' +
+        "e toque em Salvar. Muda para todos os usuários.</p>" +
+      '<form id="church-name-form" novalidate style="margin-top:16px">' +
+        '<label class="flabel" for="church-name-input">Nome atual da igreja</label>' +
+        '<input class="input" id="church-name-input" name="churchName" type="text" maxlength="120" ' +
+          'autocomplete="off" placeholder="Ex.: Igreja Avivamento e Restauração" value="' + esc(draft) + '">' +
+        '<p class="dim" style="margin-top:10px;font-size:16px">Esse nome aparece no cabeçalho, na tela de entrada, ' +
+          "na carteirinha, nos PDFs e nas mensagens de WhatsApp.</p>" +
+        (state.churchNameError
+          ? '<p class="form-error" role="alert" style="margin-top:12px">' + esc(state.churchNameError) + "</p>"
+          : "") +
+        '<button type="submit" class="btn btn-gold church-name-save"' +
+          (state.churchNameBusy ? " disabled" : "") + ">" +
+          (state.churchNameBusy ? "Salvando…" : "Salvar nome da igreja") + "</button>" +
+      "</form></section>";
+  }
+  html +=
     '<div class="user-card" style="margin-top:20px">' +
       '<p class="who-name">' + esc(me.nome || me.email || "") + "</p>" +
       '<p class="who-mail">' + esc(me.email || "") + "</p>" +
-      '<p style="margin-top:8px"><span class="role-badge">' + esc(ROLE_LABEL[me.papel] || me.papel || "") + "</span></p>" +
+      '<p style="margin-top:8px"><span class="role-badge">' + esc(ROLE_LABEL[role] || me.papel || "") + "</span></p>" +
       '<p class="dim" style="margin-top:10px">' +
-        (me.papel === "admin" ? "Você pode ver, cadastrar, editar, excluir e aprovar usuários."
-          : me.papel === "editor" ? "Você pode ver, cadastrar e editar pessoas."
+        (role === "admin" ? "Você pode ver, cadastrar, editar, excluir e aprovar usuários."
+          : role === "editor" ? "Você pode ver, cadastrar e editar pessoas."
           : "Você pode ver os cadastros, sem alterar.") + "</p>" +
     "</div>" +
     '<div class="sync-line"><span style="display:inline-flex;align-items:center;gap:6px">' + I.cloud +
@@ -1859,37 +1895,22 @@ function accountHtml() {
         "Sincronizado na nuvem" + (state.lastSync ? " · atualizado às " + state.lastSync : "")) +
       '</span><button type="button" class="link-btn" data-action="refresh">' + I.refresh + " Atualizar</button></div>";
   if (isAdmin()) {
-    var draft = state.churchNameDraft !== null ? state.churchNameDraft : churchName();
-    html += '<section class="block"><h2 class="font-display gold">Nome da igreja</h2>' +
-      '<form id="church-name-form" novalidate style="margin-top:12px">' +
-        '<label class="flabel" for="church-name-input">Nome da igreja</label>' +
-        '<input class="input" id="church-name-input" name="churchName" type="text" maxlength="120" ' +
-          'placeholder="Ex.: Igreja Avivamento e Restauração" value="' + esc(draft) + '">' +
-        '<p class="dim" style="margin-top:8px;font-size:16px">Esse nome aparece no cabeçalho, na tela de entrada, ' +
-          "na carteirinha, nos PDFs e nas mensagens de WhatsApp, para todos os usuários.</p>" +
-        (state.churchNameError
-          ? '<p class="form-error" role="alert" style="margin-top:12px">' + esc(state.churchNameError) + "</p>"
-          : "") +
-        '<button type="submit" class="btn btn-gold" style="width:100%;min-height:60px;font-size:20px;margin-top:16px"' +
-          (state.churchNameBusy ? " disabled" : "") + ">" +
-          (state.churchNameBusy ? "Salvando…" : "Salvar") + "</button>" +
-      "</form></section>";
-    var pend = state.profiles.filter(function (u) { return u.papel === "pendente"; });
-    var others = state.profiles.filter(function (u) { return u.papel !== "pendente"; });
+    var pend = state.profiles.filter(function (u) { return normalizedRole(u.papel) === "pendente"; });
+    var others = state.profiles.filter(function (u) { return normalizedRole(u.papel) !== "pendente"; });
     function userCard(u) {
       var self = state.user && u.id === state.user.id;
       var btns = ["editor", "leitor", "admin", "pendente"].map(function (r) {
         var label = r === "pendente" ? "Bloquear" : ROLE_LABEL[r];
         return '<button type="button" data-action="set-role" data-id="' + u.id + '" data-role="' + r + '"' +
-          (u.papel === r ? ' class="active" aria-pressed="true"' : ' aria-pressed="false"') +
+          (normalizedRole(u.papel) === r ? ' class="active" aria-pressed="true"' : ' aria-pressed="false"') +
           (self ? " disabled" : "") + ">" + label + "</button>";
       }).join("");
       return '<div class="user-card"><p class="who-name">' + esc(u.nome || u.email || "Sem nome") +
         (self ? ' <span class="dim">(você)</span>' : "") + "</p>" +
         '<p class="who-mail">' + esc(u.email || "") + "</p>" +
         '<p style="margin-top:8px"><span class="role-badge' +
-          (u.papel === "pendente" ? " role-pendente" : "") + '">' +
-          esc(ROLE_LABEL[u.papel] || u.papel) + "</span></p>" +
+          (normalizedRole(u.papel) === "pendente" ? " role-pendente" : "") + '">' +
+          esc(ROLE_LABEL[normalizedRole(u.papel)] || u.papel) + "</span></p>" +
         '<div class="role-btns" role="group" aria-label="Permissão de ' + esc(u.nome || u.email || "") + '">' +
           btns + "</div></div>";
     }
@@ -2687,7 +2708,7 @@ function checkApproval() {
   if (!state.user) return;
   state.authError = "";
   fetchProfile(state.user).then(function (profile) {
-    if (["admin", "editor", "leitor"].indexOf(profile.papel) === -1) {
+    if (["admin", "editor", "leitor"].indexOf(normalizedRole(profile.papel)) === -1) {
       state.profile = profile;
       state.authError = "Ainda aguardando a aprovação do administrador.";
       render();
