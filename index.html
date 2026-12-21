@@ -217,6 +217,10 @@
   .address-row{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(92px,1fr);gap:12px}
   .address-row>div{min-width:0}
   @media(min-width:640px){.address-row{grid-template-columns:minmax(0,2.6fr) minmax(120px,1fr);gap:20px}}
+  /* aviso da busca automatica pelo CEP, logo abaixo do campo CEP */
+  .cep-status{margin:-12px 0 -8px;font-size:17px;font-weight:600;color:var(--accent-bright)}
+  .cep-status:empty{display:none}
+  .cep-status.cep-status-error{color:var(--danger)}
   label.flabel{display:block;margin-bottom:6px;font-size:17px;font-weight:600;color:var(--dim)}
   .input{
     width:100%;min-height:56px;border-radius:12px;border:1px solid var(--border);
@@ -484,7 +488,7 @@ var sb = (window.supabase && window.supabase.createClient)
 /* versao do app: comecou em 1.0.1 em 21/12/2026; subir o numero a cada
    atualizacao futura (1.0.2, 1.0.3, ...). A data de criacao e fixa e
    NUNCA muda. */
-var APP_VERSION = "1.3.8"; /* endereco com campo Numero ao lado direito e campo CEP: embaixo (mascara 00000-000), salvos em people.numero/people.cep, na ficha, no PDF e no CSV */
+var APP_VERSION = "1.3.9"; /* CEP completo (8 digitos) busca no ViaCEP e preenche Endereco, Bairro e Cidade automaticamente, sem apagar o Numero; erro amigavel mantem a digitacao manual */
 var APP_CREATION_DATE = "21 de dezembro de 2026";
 var STATUSES = ["Membro", "Congregado", "Visitante", "Novo convertido", "Criança"];
 var MINISTRIES = ["Louvor", "Mídia", "Intercessão", "Infantil", "Diaconato", "Pastoral", "Líder de Célula", "Supervisor", "Teatro", "Voluntário", "Outro"];
@@ -690,6 +694,7 @@ function clearChurchData() {
   state.search = ""; state.statusFilter = "";
   state.ministryFilter = ""; state.familyFilter = "";
   state.form = null; state.formError = "";
+  state.cepStatus = ""; state.cepStatusError = false;
   state.tab = "inicio"; state.screen = { kind: "tabs" };
   state.confirmDelete = false; state.deleteBusy = false;
   state.showCard = false; state.showAppInfo = false;
@@ -874,7 +879,9 @@ var state = {
   baptismConfirmDelete: null,
   baptismLightbox: null,
   form: null,      /* estado do formulário em edição */
-  formError: ""
+  formError: "",
+  cepStatus: "",       /* aviso da busca automatica pelo CEP, abaixo do campo */
+  cepStatusError: false
 };
 /* controle do aviso de pessoa nova: ids ja vistos nesta sessao de administrador.
    Na primeira leitura ao abrir o app nao ha toast (o banner mostra os pendentes);
@@ -1777,6 +1784,8 @@ function formHtml() {
       textField("Número", "houseNumber", f.houseNumber, { placeholder: "Ex.: 111" }) +
     "</div>" +
     textField("CEP:", "cep", formatCep(f.cep), { inputMode: "numeric", placeholder: "00000-000", maxlength: 9, autoComplete: "postal-code" }) +
+    '<p class="cep-status' + (state.cepStatusError ? " cep-status-error" : "") +
+      '" id="cep-status" role="status" aria-live="polite">' + esc(state.cepStatus) + "</p>" +
     '<div class="form-grid">' +
       textField("Bairro", "neighborhood", f.neighborhood) +
       textField("Cidade", "city", f.city) +
@@ -3468,6 +3477,8 @@ function openPerson(id) {
 function openForm(person) {
   state.form = person ? formFromPerson(person) : emptyForm();
   state.formError = "";
+  state.cepStatus = ""; state.cepStatusError = false;
+  cepLookupFor = ""; cepLookupSeq += 1; /* nao busca sozinho o CEP ja salvo */
   state.screen = { kind: "form" };
   render();
   window.scrollTo(0, 0);
@@ -3674,6 +3685,69 @@ function bindBaptismInput() {
     });
   }
 }
+/* ===== busca automatica pelo CEP (ViaCEP) =====
+   Ao completar os 8 digitos, busca a rua e o bairro e preenche
+   Endereco (logradouro), Bairro e Cidade (localidade) sozinho, sem
+   apagar o Numero da casa. Se o CEP nao existir ou estiver sem
+   internet, mostra um aviso amigavel e a digitacao manual continua
+   valendo. Resposta atrasada de um CEP ja trocado e ignorada. */
+var cepLookupFor = ""; /* ultimo CEP buscado, para nao buscar duas vezes */
+var cepLookupSeq = 0;  /* invalida resposta de busca antiga */
+function setCepStatus(msg, isError) {
+  state.cepStatus = msg;
+  state.cepStatusError = !!isError;
+  var el = document.getElementById("cep-status");
+  if (el) {
+    el.textContent = msg;
+    el.className = "cep-status" + (isError ? " cep-status-error" : "");
+  }
+}
+function cepStillCurrent(seq, digits) {
+  if (seq !== cepLookupSeq || !state.form) return false;
+  var cepInput = document.getElementById("f-cep");
+  return !!cepInput && cepInput.value.replace(/\D/g, "") === digits;
+}
+function lookupCep(digits) {
+  if (digits === cepLookupFor) return;
+  cepLookupFor = digits;
+  var seq = ++cepLookupSeq;
+  setCepStatus("Buscando endereço...", false);
+  fetch("https://viacep.com.br/ws/" + digits + "/json/")
+    .then(function (res) {
+      if (!res.ok) throw new Error("viacep " + res.status);
+      return res.json();
+    })
+    .then(function (data) {
+      if (!cepStillCurrent(seq, digits)) return;
+      if (!data || data.erro) {
+        setCepStatus("CEP não encontrado. Confira os números ou preencha o endereço manualmente.", true);
+        return;
+      }
+      syncFormFromDom(); /* nao perde o que ja foi digitado, inclusive o Numero */
+      var filled = 0;
+      function fill(field, inputId, value) {
+        var clean = String(value || "").trim();
+        if (!clean) return; /* CEP geral sem rua/bairro nao apaga o digitado */
+        state.form[field] = clean;
+        var el = document.getElementById(inputId);
+        if (el) el.value = clean;
+        filled += 1;
+      }
+      fill("address", "f-address", data.logradouro);
+      fill("neighborhood", "f-neighborhood", data.bairro);
+      fill("city", "f-city", data.localidade);
+      if (filled) {
+        setCepStatus("Endereço preenchido pelo CEP. Confira e coloque o número da casa.", false);
+      } else {
+        setCepStatus("CEP encontrado, mas sem rua e bairro. Preencha o endereço manualmente.", true);
+      }
+    })
+    .catch(function () {
+      if (!cepStillCurrent(seq, digits)) return;
+      cepLookupFor = ""; /* sair e voltar ao campo tenta de novo */
+      setCepStatus("Não consegui buscar o CEP agora. Verifique a internet ou preencha o endereço manualmente.", true);
+    });
+}
 function bindForm() {
   bindBaptismInput();
   var form = document.getElementById("person-form");
@@ -3687,9 +3761,19 @@ function bindForm() {
   }
   var cepInput = document.getElementById("f-cep");
   if (cepInput) {
-    cepInput.addEventListener("input", function () {
+    var onCepInput = function () {
       cepInput.value = formatCep(cepInput.value); /* mascara 00000-000 */
-    });
+      var digits = cepInput.value.replace(/\D/g, "");
+      if (digits.length === 8) {
+        lookupCep(digits); /* completou o CEP: busca e preenche sozinho */
+      } else {
+        cepLookupFor = "";
+        cepLookupSeq += 1; /* ignora resposta de um CEP ja apagado/trocado */
+        if (state.cepStatus) setCepStatus("", false);
+      }
+    };
+    cepInput.addEventListener("input", onCepInput);
+    cepInput.addEventListener("change", onCepInput); /* colar/preenchimento automatico */
   }
   var photoInput = document.getElementById("photo-input");
   if (photoInput) {
@@ -4151,6 +4235,8 @@ document.addEventListener("click", function (e) {
       URL.revokeObjectURL(item.url);
     });
     state.form = null; state.formError = "";
+    state.cepStatus = ""; state.cepStatusError = false;
+    cepLookupFor = ""; cepLookupSeq += 1;
     state.baptismLightbox = null; state.baptismConfirmDelete = null; state.baptismError = "";
     if (editingId !== null && editingId !== undefined && findPerson(editingId)) openPerson(editingId);
     else { state.screen = { kind: "tabs" }; render(); window.scrollTo(0, 0); }
