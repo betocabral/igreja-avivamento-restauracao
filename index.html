@@ -265,7 +265,7 @@
   .id-card .who{margin-top:18px;padding-top:18px;border-top:1px solid var(--border-gold);display:flex;align-items:center;gap:16px}
   .id-card .card-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;margin-top:18px}
   .id-card .card-grid .fl{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--dim)}
-  .id-card .card-grid .fv{margin-top:2px;font-size:18px;overflow-wrap:anywhere}
+  .id-card .card-grid .fv{margin-top:2px;font-size:18px;overflow-wrap:anywhere;white-space:pre-wrap}
   .id-card .sign{margin-top:22px;text-align:center}
   .id-card .sign .line{border-top:1px solid #a8aeb8;width:min(280px,80%);margin:0 auto}
   .id-card .sign p{margin-top:6px;font-size:15px;color:var(--dim)}
@@ -488,7 +488,7 @@ var sb = (window.supabase && window.supabase.createClient)
 /* versao do app: comecou em 1.0.1 em 21/12/2026; subir o numero a cada
    atualizacao futura (1.0.2, 1.0.3, ...). A data de criacao e fixa e
    NUNCA muda. */
-var APP_VERSION = "1.3.9"; /* CEP completo (8 digitos) busca no ViaCEP e preenche Endereco, Bairro e Cidade automaticamente, sem apagar o Numero; erro amigavel mantem a digitacao manual */
+var APP_VERSION = "1.4.0"; /* carteirinha de crianca: no lugar de Familia aparece Filiacao com os nomes dos pais (previa e PDF); campo Filiacao ja abre com "Pai: " numa linha e "Mae: " na outra */
 var APP_CREATION_DATE = "21 de dezembro de 2026";
 var STATUSES = ["Membro", "Congregado", "Visitante", "Novo convertido", "Criança"];
 var MINISTRIES = ["Louvor", "Mídia", "Intercessão", "Infantil", "Diaconato", "Pastoral", "Líder de Célula", "Supervisor", "Teatro", "Voluntário", "Outro"];
@@ -514,6 +514,19 @@ function normalizeBaptismPhotos(v) {
 function formatCep(v) {
   var d = String(v || "").replace(/\D/g, "").slice(0, 8);
   return d.length > 5 ? d.slice(0, 5) + "-" + d.slice(5) : d;
+}
+/* Filiacao da crianca: a caixa ja abre com "Pai: " numa linha e
+   "Mae: " na outra, pra so completar os nomes. Valor ja salvo aparece
+   como esta, sem duplicar. Ao salvar, linha so com o rotulo (sem nome)
+   nao vai pro banco: modelo vazio vira null e nao aparece na carteirinha. */
+var FILIACAO_TEMPLATE = "Pai: \nMãe: ";
+function filiacaoFieldValue(v) {
+  return String(v || "").trim() ? v : FILIACAO_TEMPLATE;
+}
+function cleanFiliacao(v) {
+  var lines = String(v || "").split(/\r?\n/).map(function (l) { return l.trim(); })
+    .filter(function (l) { return l && !/^(pai|mãe|mae)\s*:?$/i.test(l); });
+  return lines.length ? lines.join("\n") : null;
 }
 /* endereco completo da ficha/PDF: rua, numero, bairro, cidade e CEP */
 function fullAddress(p) {
@@ -554,7 +567,7 @@ function personToRow(f) {
     telefone: orNull(f.phone), email: orNull(f.email),
     endereco: orNull(f.address), numero: orNull(f.houseNumber),
     cep: orNull(formatCep(f.cep)), bairro: orNull(f.neighborhood), cidade: orNull(f.city),
-    familia: orNull(f.familyName), filiacao: orNull(f.filiacao), status: statusToDb(f.status),
+    familia: orNull(f.familyName), filiacao: cleanFiliacao(f.filiacao), status: statusToDb(f.status),
     data_entrada: orNull(f.entryDate),
     batismo_aguas: !!f.baptizedWater,
     batismo_aguas_data: f.baptizedWater ? orNull(f.baptismDate) : null,
@@ -1801,8 +1814,8 @@ function formHtml() {
     (f.status === "Criança"
       ? '<div><label class="flabel" for="f-filiacao">Filiação:</label>' +
         '<textarea class="input" id="f-filiacao" name="filiacao" rows="3" ' +
-        'placeholder="Nome dos pais da criança. Ex.: Pai: João da Silva · Mãe: Maria da Silva">' +
-        esc(f.filiacao) + "</textarea></div>"
+        'placeholder="Pai: nome do pai&#10;Mãe: nome da mãe">' +
+        esc(filiacaoFieldValue(f.filiacao)) + "</textarea></div>"
       : "") +
     '<div class="form-grid">' +
       textField("Data de entrada na igreja", "entryDate", f.entryDate, { type: "date" }) +
@@ -1868,7 +1881,11 @@ function cardPageHtml(p) {
     ["Batismo nas águas", baptismLabel(p)]
   ];
   if (p.entryDate) cells.push(["Na igreja desde", formatDate(p.entryDate)]);
-  if (p.familyName) cells.push(["Família", p.familyName]);
+  /* crianca: no lugar de Familia, a Filiacao com os nomes dos pais,
+     ocupando a largura toda pra caber Pai numa linha e Mae na outra */
+  if (p.status === "Criança") {
+    if (p.filiacao) cells.push(["Filiação:", p.filiacao, true]);
+  } else if (p.familyName) cells.push(["Família", p.familyName]);
   cells.push(["Validade", dates.valid]);
   cells.push(["Emitida em", dates.issued]);
   var back = '<button type="button" class="btn btn-gold card-back" ' +
@@ -1885,7 +1902,8 @@ function cardPageHtml(p) {
           (p.ministry ? " · " + esc(p.ministry) : "") + "</p>" +
       "</div></div>" +
       '<div class="card-grid">' + cells.map(function (c) {
-        return '<div><p class="fl">' + esc(c[0]) + '</p><p class="fv">' + esc(c[1]) + "</p></div>";
+        return '<div' + (c[2] ? ' style="grid-column:1/-1"' : "") +
+          '><p class="fl">' + esc(c[0]) + '</p><p class="fv">' + esc(c[1]) + "</p></div>";
       }).join("") + "</div>" +
       '<div class="sign"><div class="line"></div><p>Assinatura do pastor</p></div>' +
     "</div>" +
@@ -2058,35 +2076,78 @@ function drawCardCanvas(p, photoImg, logoImg) {
     nameLines = wrapCanvasText(ctx, p.fullName, iw);
   });
   ctx.font = "bold " + nameSize + "px system-ui, sans-serif";
-  var y = 322;
-  nameLines.slice(0, 3).forEach(function (line) { ctx.fillText(line, ix, y); y += nameSize + 10; });
+  var y = 316;
+  nameLines.slice(0, 3).forEach(function (line) { ctx.fillText(line, ix, y); y += nameSize + 6; });
   ctx.fillStyle = "#7d5a10";
   ctx.font = "600 44px system-ui, sans-serif";
   var statusLine = p.status + (p.ministry ? " · " + p.ministry : "");
   fitFont(ctx, statusLine, "600", 44, "system-ui, sans-serif", iw);
-  ctx.fillText(statusLine, ix, y + 8);
-  y += 66;
+  ctx.fillText(statusLine, ix, y + 4);
+  y += 58;
 
   var cells = [
     ["Nascimento", p.birthDate ? formatDate(p.birthDate) : "—"],
     ["Batismo nas águas", baptismLabel(p)]
   ];
   if (p.entryDate) cells.push(["Na igreja desde", formatDate(p.entryDate)]);
-  if (p.familyName) cells.push(["Família", p.familyName]);
+  /* crianca: no lugar de Familia, a Filiacao com os nomes dos pais,
+     na largura toda (Pai numa linha, Mae na outra) */
+  if (p.status === "Criança") {
+    if (p.filiacao) cells.push(["Filiação:", p.filiacao, true]);
+  } else if (p.familyName) cells.push(["Família", p.familyName]);
   cells.push(["Validade", dates.valid]);
   cells.push(["Emitida em", dates.issued]);
   var colW = (iw - 40) / 2;
-  cells.forEach(function (cell, i) {
-    var cellX = ix + (i % 2) * (colW + 40);
-    var cellY = y + Math.floor(i / 2) * 98;
-    ctx.fillStyle = "#565b64";
-    ctx.font = "600 26px system-ui, sans-serif";
-    ctx.fillText(cell[0].toUpperCase(), cellX, cellY);
-    ctx.fillStyle = "#22252a";
-    fitFont(ctx, cell[1], "400", 38, "system-ui, sans-serif", colW);
-    ctx.fillText(cell[1], cellX, cellY + 46);
+  /* monta as linhas da grade: celula larga (Filiacao) ocupa a linha
+     inteira e pode ter varias linhas de texto; se nao couber no
+     cartao, a fonte dos dados diminui um pouco ate caber */
+  function layoutCells(valueSize) {
+    var rows = [], current = [];
+    cells.forEach(function (cell) {
+      var lines;
+      if (cell[2]) {
+        ctx.font = "400 " + valueSize + "px system-ui, sans-serif";
+        lines = [];
+        String(cell[1]).split(/\r?\n/).forEach(function (part) {
+          wrapCanvasText(ctx, part, iw).forEach(function (l) { lines.push(l); });
+        });
+        if (current.length) { rows.push(current); current = []; }
+        rows.push([{ label: cell[0], lines: lines, wide: true }]);
+      } else {
+        current.push({ label: cell[0], lines: [cell[1]], wide: false });
+        if (current.length === 2) { rows.push(current); current = []; }
+      }
+    });
+    if (current.length) rows.push(current);
+    var baseH = valueSize + 49, lineH = valueSize + 3, total = 0;
+    rows.forEach(function (row) {
+      var maxLines = Math.max.apply(null, row.map(function (c) { return c.lines.length; }));
+      row.height = baseH + (maxLines - 1) * lineH;
+      total += row.height;
+    });
+    return { rows: rows, total: total, baseH: baseH, lineH: lineH, valueSize: valueSize };
+  }
+  var layout = layoutCells(37);
+  [33, 29].forEach(function (size) {
+    if (y + layout.total > H - 70) layout = layoutCells(size);
   });
-  var gridBottom = y + Math.ceil(cells.length / 2) * 98;
+  var rowY = y;
+  layout.rows.forEach(function (row) {
+    row.forEach(function (cell, i) {
+      var cellX = cell.wide ? ix : ix + i * (colW + 40);
+      ctx.fillStyle = "#565b64";
+      ctx.font = "600 25px system-ui, sans-serif";
+      ctx.fillText(cell.label.toUpperCase(), cellX, rowY);
+      ctx.fillStyle = "#22252a";
+      cell.lines.forEach(function (line, li) {
+        if (cell.wide) ctx.font = "400 " + layout.valueSize + "px system-ui, sans-serif";
+        else fitFont(ctx, line, "400", layout.valueSize, "system-ui, sans-serif", colW);
+        ctx.fillText(line, cellX, rowY + 44 + li * layout.lineH);
+      });
+    });
+    rowY += row.height;
+  });
+  var gridBottom = y + layout.total;
 
   /* assinatura do pastor */
   var signY = Math.max(gridBottom + 26, H - 118);
