@@ -411,7 +411,7 @@ var sb = (window.supabase && window.supabase.createClient)
 /* versao do app: comecou em 1.0.1 em 21/12/2026; subir o numero a cada
    atualizacao futura (1.0.2, 1.0.3, ...). A data de criacao e fixa e
    NUNCA muda. */
-var APP_VERSION = "1.2.2"; /* "Mensagem enviada?" com interrogacao no aniversario */
+var APP_VERSION = "1.2.3"; /* auditoria completa + recuperacao de senha */
 var APP_CREATION_DATE = "21 de dezembro de 2026";
 var STATUSES = ["Membro", "Congregado", "Visitante", "Novo convertido", "Criança"];
 var MINISTRIES = ["Louvor", "Mídia", "Intercessão", "Infantil", "Diaconato", "Pastoral", "Líder de Célula", "Supervisor", "Teatro", "Voluntário", "Outro"];
@@ -595,6 +595,11 @@ function saveChurchName(name) {
     render();
     return;
   }
+  if (clean.length > 120) {
+    state.churchNameError = "Confira o nome da igreja: use até 120 caracteres.";
+    render();
+    return;
+  }
   if (!isAdmin() || !myChurchId() || state.churchNameBusy) return;
   state.churchNameBusy = true;
   state.churchNameError = "";
@@ -633,6 +638,7 @@ var state = {
   people: [],
   authReady: false, user: null, profile: null, profiles: [], refusedIds: [],
   authMode: "entrar", authError: "", authMsg: "", authBusy: false, authEmail: "", authNome: "",
+  recovery: false, recoveryError: "", recoveryBusy: false, /* link "esqueci minha senha" */
   syncing: false, saving: false, lastSync: null,
   tab: "inicio",
   screen: { kind: "tabs" }, /* tabs | detail | form */
@@ -901,7 +907,7 @@ function toggleBirthdaySent(id) {
   var novoContato = sent ? null : todayISO();
   state.birthdaySentBusyId = p.id;
   render();
-  sb.from("people").update({ ultimo_contato: novoContato }).eq("id", p.id)
+  sb.from("people").update({ ultimo_contato: novoContato }).eq("id", p.id).eq("church_id", myChurchId())
     .then(function (res) {
       state.birthdaySentBusyId = null;
       if (res.error) { showNotice(friendlyError(res.error)); render(); return; }
@@ -1013,7 +1019,7 @@ function findPerson(id) {
 /* ===== telas ===== */
 function renderTabs() {
   var nav = document.getElementById("tabs");
-  if (!state.user || !isApproved()) { nav.innerHTML = ""; return; }
+  if (state.recovery || !state.user || !isApproved()) { nav.innerHTML = ""; return; }
   var pending = visitorsList().filter(function (p) { return !p.visitorContactedAt; }).length;
   var pendingUsers = isAdmin() ? pendingProfiles().length : 0;
   /* aniversariantes do dia: so o numero pequeno (selo) junto ao nome da
@@ -1441,6 +1447,7 @@ function textField(label, name, value, opts) {
     (opts.inputMode ? ' inputmode="' + opts.inputMode + '"' : "") +
     (opts.placeholder ? ' placeholder="' + esc(opts.placeholder) + '"' : "") +
     (opts.list ? ' list="' + opts.list + '"' : "") +
+    (opts.maxlength ? ' maxlength="' + opts.maxlength + '"' : "") +
     ' value="' + esc(value) + '"></div>';
 }
 function selectField(label, name, value, options, emptyLabel) {
@@ -1789,10 +1796,16 @@ function drawCardCanvas(p, photoImg, logoImg) {
   /* nome, status e dados */
   var ix = 530, iw = W - ix - 84;
   ctx.fillStyle = "#22252a";
-  ctx.font = "bold 66px system-ui, sans-serif";
-  var nameLines = wrapCanvasText(ctx, p.fullName, iw).slice(0, 2);
+  var nameSize = 66, nameLines = [];
+  [66, 56, 48, 40].forEach(function (size) {
+    if (nameLines.length && nameLines.length <= 3) return;
+    nameSize = size;
+    ctx.font = "bold " + size + "px system-ui, sans-serif";
+    nameLines = wrapCanvasText(ctx, p.fullName, iw);
+  });
+  ctx.font = "bold " + nameSize + "px system-ui, sans-serif";
   var y = 322;
-  nameLines.forEach(function (line) { ctx.fillText(line, ix, y); y += 76; });
+  nameLines.slice(0, 3).forEach(function (line) { ctx.fillText(line, ix, y); y += nameSize + 10; });
   ctx.fillStyle = "#7d5a10";
   ctx.font = "600 44px system-ui, sans-serif";
   var statusLine = p.status + (p.ministry ? " · " + p.ministry : "");
@@ -1976,7 +1989,7 @@ function drawCadastroCanvases(p, photoImg, baptismImgs, logoImg) {
   });
   if (p.nickname) {
     ctx.fillStyle = dim;
-    ctx.font = "italic 34px system-ui, sans-serif";
+    fitFont(ctx, "“" + p.nickname + "”", "italic", 34, "system-ui, sans-serif", tw);
     ctx.fillText("“" + p.nickname + "”", tx, ty + 2);
     ty += 52;
   }
@@ -2051,8 +2064,11 @@ function drawCadastroCanvases(p, photoImg, baptismImgs, logoImg) {
     ctx.font = "400 32px system-ui, sans-serif";
     family.forEach(function (m) {
       ensure(46);
-      ctx.fillText("•  " + m.fullName + "  (" + m.status + ")", M, y);
+      var memberLine = "•  " + m.fullName + "  (" + m.status + ")";
+      fitFont(ctx, memberLine, "400", 32, "system-ui, sans-serif", CW);
+      ctx.fillText(memberLine, M, y);
       y += 46;
+      ctx.font = "400 32px system-ui, sans-serif";
     });
     y += 8;
   }
@@ -2258,7 +2274,87 @@ function loginHtml() {
           (state.authBusy ? " disabled" : "") + ">" +
           (state.authBusy ? "Aguarde…" : (cadastrar ? "Criar conta" : "Entrar")) + "</button>" +
       "</form>" +
+      (cadastrar ? "" :
+        '<button type="button" class="link-btn" data-action="forgot-password" ' +
+          'style="width:100%;margin-top:10px;font-size:19px">Esqueci minha senha</button>') +
     "</div>" + "</main>";
+}
+/* link de recuperacao do e-mail: a pessoa define a nova senha aqui
+   antes de entrar (evento PASSWORD_RECOVERY do Supabase) */
+function recoveryHtml() {
+  return '<main class="auth-wrap">' + authHeaderHtml() +
+    '<div class="auth-card">' +
+      '<h2 class="font-display gold">Nova senha</h2>' +
+      '<p class="dim" style="margin-top:6px;font-size:18px">Digite a nova senha da sua conta ' +
+        "duas vezes e toque em Salvar nova senha.</p>" +
+      '<form id="recovery-form" novalidate>' +
+        textField("Nova senha", "novaSenha", "", { type: "password", placeholder: "Pelo menos 6 caracteres" }) +
+        textField("Repita a nova senha", "novaSenha2", "", { type: "password", placeholder: "A mesma senha de novo" }) +
+        (state.recoveryError ? '<p class="form-error" role="alert">' + esc(state.recoveryError) + "</p>" : "") +
+        '<button type="submit" class="btn btn-gold" style="min-height:60px;font-size:20px"' +
+          (state.recoveryBusy ? " disabled" : "") + ">" +
+          (state.recoveryBusy ? "Salvando…" : "Salvar nova senha") + "</button>" +
+      "</form>" +
+    "</div>" + "</main>";
+}
+function bindRecovery() {
+  var form = document.getElementById("recovery-form");
+  if (!form) return;
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    if (state.recoveryBusy) return;
+    var data = new FormData(form);
+    var senha = String(data.get("novaSenha") || "");
+    var senha2 = String(data.get("novaSenha2") || "");
+    if (senha.length < 6) {
+      state.recoveryError = "A nova senha precisa ter pelo menos 6 caracteres.";
+      render(); return;
+    }
+    if (senha !== senha2) {
+      state.recoveryError = "As senhas não são iguais. Digite a mesma senha nos dois campos.";
+      render(); return;
+    }
+    state.recoveryBusy = true; state.recoveryError = "";
+    render();
+    sb.auth.updateUser({ password: senha }).then(function (res) {
+      state.recoveryBusy = false;
+      if (res.error) { state.recoveryError = friendlyError(res.error); render(); return; }
+      state.recovery = false;
+      showNotice("Senha trocada! Você já está dentro do app.");
+      if (state.user) enterApp(state.user);
+      else { state.authReady = true; render(); }
+    }).catch(function (err) {
+      state.recoveryBusy = false;
+      state.recoveryError = friendlyError(err);
+      render();
+    });
+  });
+}
+function forgotPassword() {
+  var input = document.getElementById("f-authEmail");
+  var email = String((input && input.value) || state.authEmail || "").trim();
+  state.authEmail = email;
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    state.authError = "Digite o seu e-mail no campo acima e toque em Esqueci minha senha.";
+    state.authMsg = "";
+    render(); return;
+  }
+  state.authBusy = true; state.authError = ""; state.authMsg = "";
+  render();
+  /* o link do e-mail volta para o endereco oficial do app publicado */
+  sb.auth.resetPasswordForEmail(email, {
+    redirectTo: "https://betocabral.github.io/igreja-avivamento-restauracao/"
+  }).then(function (res) {
+    state.authBusy = false;
+    if (res.error) { state.authError = friendlyError(res.error); render(); return; }
+    state.authMsg = "Enviamos um link de recuperação de senha para " + email +
+      ". Abra o seu e-mail, toque no link e defina a nova senha.";
+    render();
+  }).catch(function (err) {
+    state.authBusy = false;
+    state.authError = friendlyError(err);
+    render();
+  });
 }
 function waitingHtml() {
   var cn = state.church && state.church.nome ? state.church.nome : null;
@@ -2298,7 +2394,7 @@ function churchChoiceHtml() {
         "para convidar a sua equipe.</p>" +
       '<form id="create-church-form" novalidate>' +
         textField("Nome da igreja", "newChurchName", state.newChurchName,
-          { placeholder: "Ex.: Igreja Batista Central" }) +
+          { placeholder: "Ex.: Igreja Batista Central", maxlength: 120 }) +
         '<button type="submit" class="btn btn-gold"' + (busy ? " disabled" : "") + ">" +
           (busy === "criar" ? "Criando sua igreja…" : "Criar minha igreja") + "</button>" +
       "</form></section>" +
@@ -2309,7 +2405,7 @@ function churchChoiceHtml() {
         "Depois é só aguardar ele aprovar o seu acesso.</p>" +
       '<form id="join-church-form" novalidate>' +
         textField("Código da igreja", "joinCode", state.joinCode,
-          { placeholder: "Ex.: ABC123" }) +
+          { placeholder: "Ex.: ABC123", maxlength: 20 }) +
         '<button type="submit" class="btn btn-outline"' + (busy ? " disabled" : "") + ">" +
           (busy === "entrar" ? "Enviando pedido…" : "Entrar numa igreja") + "</button>" +
       "</form></section>" +
@@ -2350,6 +2446,35 @@ function afterChurchChoice(kind) {
     }
   });
 }
+/* erro ao criar/entrar: confere o perfil antes de mostrar erro, porque
+   a igreja pode ter sido criada e so a leitura seguinte ter falhado */
+function recoverChurchChoice(kind, err) {
+  if (!state.user) {
+    state.churchChoiceBusy = null;
+    state.churchChoiceError = friendlyError(err);
+    render();
+    return;
+  }
+  fetchProfile(state.user).then(function (profile) {
+    if (profile && profile.church_id) {
+      state.churchChoiceBusy = null;
+      state.churchChoiceError = "";
+      applyProfile(profile, { notifyApproved: kind === "criar" });
+      if (kind === "criar") {
+        showNotice("Igreja criada! Você é o administrador principal. " +
+          "O código para convidar a equipe está na aba Conta.");
+      }
+      return;
+    }
+    state.churchChoiceBusy = null;
+    state.churchChoiceError = friendlyError(err);
+    render();
+  }).catch(function () {
+    state.churchChoiceBusy = null;
+    state.churchChoiceError = friendlyError(err);
+    render();
+  });
+}
 function createChurch(name) {
   var clean = String(name || "").trim();
   state.newChurchName = clean;
@@ -2359,17 +2484,18 @@ function createChurch(name) {
     render();
     return;
   }
+  if (clean.length > 120) {
+    state.churchChoiceError = "Confira o nome da igreja: use até 120 caracteres.";
+    render();
+    return;
+  }
   state.churchChoiceBusy = "criar";
   state.churchChoiceError = "";
   render();
   sb.rpc("criar_igreja", { nome_igreja: clean }).then(function (res) {
     if (res.error) throw res.error;
     return afterChurchChoice("criar");
-  }).catch(function (err) {
-    state.churchChoiceBusy = null;
-    state.churchChoiceError = friendlyError(err);
-    render();
-  });
+  }).catch(function (err) { recoverChurchChoice("criar", err); });
 }
 function joinChurch(code) {
   var clean = String(code || "").trim().toUpperCase().replace(/\s+/g, "");
@@ -2386,11 +2512,7 @@ function joinChurch(code) {
   sb.rpc("entrar_igreja", { codigo_igreja: clean }).then(function (res) {
     if (res.error) throw res.error;
     return afterChurchChoice("entrar");
-  }).catch(function (err) {
-    state.churchChoiceBusy = null;
-    state.churchChoiceError = friendlyError(err);
-    render();
-  });
+  }).catch(function (err) { recoverChurchChoice("entrar", err); });
 }
 function copyChurchCode() {
   var code = state.church && state.church.codigo;
@@ -2409,8 +2531,9 @@ function copyChurchCode() {
     ta.style.position = "fixed"; ta.style.opacity = "0";
     document.body.appendChild(ta);
     ta.select();
-    try { document.execCommand("copy"); done(); }
-    catch (e) { showNotice("Código da igreja: " + code); }
+    var copied = false;
+    try { copied = document.execCommand("copy"); } catch (e) { copied = false; }
+    if (copied) done(); else showNotice("Código da igreja: " + code);
     ta.remove();
   }
 }
@@ -2476,7 +2599,9 @@ function accountHtml() {
   if (isAdmin()) {
     var pend = pendingProfiles();
     var admins = adminProfiles();
-    var others = state.profiles.filter(function (u) { return normalizedRole(u.papel) !== "pendente"; });
+    var others = state.profiles.filter(function (u) {
+      return sameChurchProfile(u) && normalizedRole(u.papel) !== "pendente";
+    });
     function userCard(u) {
       var self = state.user && u.id === state.user.id;
       var papel = normalizedRole(u.papel);
@@ -2684,7 +2809,7 @@ function showPendingNotice(list) {
 function renderPendingBanner() {
   var wrap = document.getElementById("pending-banner");
   if (!wrap) return;
-  var pend = (state.user && isAdmin() && state.screen.kind !== "form")
+  var pend = (state.user && !state.recovery && isAdmin() && state.screen.kind !== "form")
     ? pendingProfiles() : [];
   if (!pend.length) {
     wrap.innerHTML = "";
@@ -2736,6 +2861,7 @@ function render() {
       "Verifique a internet e recarregue a página.</p>" + "</main>";
     return;
   }
+  if (state.recovery) { app.innerHTML = recoveryHtml(); bindRecovery(); return; }
   if (!state.authReady) {
     app.innerHTML = '<main class="auth-wrap">' + authHeaderHtml() +
       '<p class="loading">Carregando…</p>' + "</main>";
@@ -2947,7 +3073,7 @@ function uploadBaptismPhotos(person, fileList) {
     }
     var fresh = findPerson(person.id) || person;
     var newPhotos = (fresh.baptismPhotos || []).concat(sentPaths).slice(0, 5);
-    return sb.from("people").update({ fotos_batismo: newPhotos }).eq("id", person.id)
+    return sb.from("people").update({ fotos_batismo: newPhotos }).eq("id", person.id).eq("church_id", myChurchId())
       .then(function (res) {
         if (res.error) {
           sb.storage.from("fotos").remove(sentPaths);
@@ -2986,7 +3112,7 @@ function deleteBaptismPhoto(person, path) {
   state.baptismBusy = true;
   state.baptismError = "";
   render();
-  sb.from("people").update({ fotos_batismo: newPhotos }).eq("id", person.id)
+  sb.from("people").update({ fotos_batismo: newPhotos }).eq("id", person.id).eq("church_id", myChurchId())
     .then(function (res) {
       if (res.error) throw res.error;
       var target = findPerson(person.id) || person;
@@ -3099,6 +3225,10 @@ function bindForm() {
     var invalid = null;
     if (f.birthDate && f.birthDate > todayISO()) {
       invalid = ["birthDate", "A data de nascimento está no futuro. Confira a data."];
+    } else if (f.birthDate && f.birthDate < "1900-01-01") {
+      invalid = ["birthDate", "Confira a data de nascimento: o ano parece errado."];
+    } else if (f.entryDate && f.entryDate > todayISO()) {
+      invalid = ["entryDate", "A data de entrada na igreja está no futuro. Confira a data."];
     } else if (f.baptizedWater && f.baptismDate && f.baptismDate > todayISO()) {
       invalid = ["baptismDate", "A data do batismo está no futuro. Confira a data."];
     } else if (f.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())) {
@@ -3123,11 +3253,10 @@ function bindForm() {
     state.saving = true;
     state.formError = "";
     render();
-    var pendingFiles = (f.pendingBaptism || []).map(function (item) {
-      URL.revokeObjectURL(item.url);
-      return item.file;
-    });
+    var pendingItems = (f.pendingBaptism || []).slice();
+    var pendingFiles = pendingItems.map(function (item) { return item.file; });
     savePerson(f).then(function (saved) {
+      pendingItems.forEach(function (item) { URL.revokeObjectURL(item.url); });
       state.saving = false;
       state.form = null;
       showNotice(f.id
@@ -3207,7 +3336,7 @@ document.addEventListener("click", function (e) {
     var person = findPerson(target.getAttribute("data-id"));
     if (person && canEdit()) {
       var novoContato = person.visitorContactedAt ? null : todayISO();
-      sb.from("people").update({ ultimo_contato: novoContato }).eq("id", person.id)
+      sb.from("people").update({ ultimo_contato: novoContato }).eq("id", person.id).eq("church_id", myChurchId())
         .then(function (res) {
           if (res.error) { showNotice(friendlyError(res.error)); return; }
           person.visitorContactedAt = novoContato;
@@ -3236,6 +3365,7 @@ document.addEventListener("click", function (e) {
   else if (action === "logout") { doLogout(); }
   else if (action === "refresh") { refreshAll(true); }
   else if (action === "check-approval") { checkApproval(); }
+  else if (action === "forgot-password") { forgotPassword(); }
   else if (action === "copy-church-code") { copyChurchCode(); }
   else if (action === "set-role") {
     setRole(target.getAttribute("data-id"), target.getAttribute("data-role"));
@@ -3264,7 +3394,7 @@ document.addEventListener("click", function (e) {
     }
     state.deleteBusy = true;
     render();
-    sb.from("people").delete().eq("id", victim.id).then(function (res) {
+    sb.from("people").delete().eq("id", victim.id).eq("church_id", myChurchId()).then(function (res) {
       state.deleteBusy = false;
       if (res.error) { showNotice(friendlyError(res.error)); render(); return; }
       var victimPhotos = (victim.baptismPhotos || []).slice();
@@ -3371,14 +3501,22 @@ function signPaths(allPaths) {
     }
   });
   if (!paths.length) return Promise.resolve();
-  return sb.storage.from("fotos").createSignedUrls(paths, 3600).then(function (res) {
-    (res.data || []).forEach(function (item) {
-      if (item.signedUrl) {
-        signedPhotoCache[item.path] = item.signedUrl;
-        signedPhotoExpiry[item.path] = Date.now() + 3600 * 1000;
-      }
-    });
-  }).catch(function () {});
+  var chain = Promise.resolve();
+  for (var i = 0; i < paths.length; i += 200) {
+    (function (chunk) {
+      chain = chain.then(function () {
+        return sb.storage.from("fotos").createSignedUrls(chunk, 3600).then(function (res) {
+          (res.data || []).forEach(function (item) {
+            if (item.signedUrl) {
+              signedPhotoCache[item.path] = item.signedUrl;
+              signedPhotoExpiry[item.path] = Date.now() + 3600 * 1000;
+            }
+          });
+        }).catch(function () {});
+      });
+    })(paths.slice(i, i + 200));
+  }
+  return chain;
 }
 function signPhotos(rows) {
   var paths = [];
@@ -3394,12 +3532,25 @@ function loadPeople() {
     return Promise.resolve();
   }
   var cid = myChurchId();
-  return sb.from("people").select("*").eq("church_id", cid).order("nome").then(function (res) {
-    if (res.error) throw res.error;
-    var rows = (res.data || []).filter(function (r) {
+  /* paginado de 1000 em 1000: sem isso o banco corta a lista em 1000
+     cadastros e o restante some da tela sem aviso */
+  var allRows = [];
+  function page(from) {
+    return sb.from("people").select("*").eq("church_id", cid).order("nome")
+      .range(from, from + 999).then(function (res) {
+        if (res.error) throw res.error;
+        var rows = res.data || [];
+        allRows = allRows.concat(rows);
+        if (rows.length === 1000) return page(from + 1000);
+        return allRows;
+      });
+  }
+  return page(0).then(function (rows) {
+    rows = rows.filter(function (r) {
       return String(r.church_id || "") === String(cid); /* isolamento tambem no app */
     });
     return signPhotos(rows).then(function () {
+      if (String(myChurchId() || "") !== String(cid)) return; /* trocou de igreja no meio */
       /* ordem alfabetica pelo nome aqui no app (pt-BR, com acentos),
          sem depender da ordenacao do banco de dados */
       state.people = rows.map(rowToPerson).sort(byName);
@@ -3468,7 +3619,7 @@ function refuseUser(id) {
   if (!isAdmin()) return;
   var u = null;
   state.profiles.forEach(function (x) { if (x.id === id) u = x; });
-  if (!u || normalizedRole(u.papel) !== "pendente") return;
+  if (!u || !sameChurchProfile(u) || normalizedRole(u.papel) !== "pendente") return;
   updateRefusedIds(id, null).then(function () {
     showNotice((u.nome || u.email || "Pessoa") +
       " recusado(a): continua sem acesso e o aviso some. Dá para aprovar depois em Recusados.");
@@ -3487,10 +3638,24 @@ function loadProfiles() {
     resetProfilesNoticeState();
     return Promise.resolve(false);
   }
+  var cid = myChurchId();
+  var allProfiles = [];
+  function profilesPage(from) {
+    return sb.from("profiles").select("*").eq("church_id", cid).order("created_at")
+      .range(from, from + 999).then(function (res) {
+        if (res.error) throw res.error;
+        var rows = res.data || [];
+        allProfiles = allProfiles.concat(rows);
+        if (rows.length === 1000) return profilesPage(from + 1000);
+        return allProfiles;
+      });
+  }
   return Promise.all([
-    sb.from("profiles").select("*").eq("church_id", myChurchId()).order("created_at"),
+    profilesPage(0).then(function (rows) { return { data: rows, error: null }; },
+      function (err) { return { data: null, error: err }; }),
     fetchRefusedIds()
   ]).then(function (results) {
+    if (String(myChurchId() || "") !== String(cid)) return false; /* trocou de igreja */
     var res = results[0];
     if (res.error) return false;
     var list = (res.data || []).filter(sameChurchProfile);
@@ -3509,6 +3674,7 @@ function loadProfiles() {
     return changed;
   }).catch(function () { return false; });
 }
+var lastLoadErrorAt = 0;
 function refreshAll(notify) {
   if (!state.user || !isApproved()) return Promise.resolve();
   state.syncing = true;
@@ -3520,7 +3686,10 @@ function refreshAll(notify) {
   }).catch(function (err) {
     state.syncing = false;
     if (state.screen.kind !== "form") render();
-    if (notify) showNotice(friendlyError(err));
+    if (notify || Date.now() - lastLoadErrorAt > 60000) {
+      lastLoadErrorAt = Date.now();
+      showNotice(friendlyError(err));
+    }
   });
 }
 function savePerson(f) {
@@ -3545,7 +3714,7 @@ function savePerson(f) {
   return upload.then(function (photoPath) {
     row.foto_url = photoPath;
     var query = f.id
-      ? sb.from("people").update(row).eq("id", f.id)
+      ? sb.from("people").update(row).eq("id", f.id).eq("church_id", myChurchId())
       : sb.from("people").insert(Object.assign({ created_by: state.user.id }, row));
     return query.select().single().then(function (res) {
       if (res.error) throw res.error;
@@ -3802,7 +3971,8 @@ function setRole(id, papel) {
   if (!isAdmin()) return;
   var target = null;
   state.profiles.forEach(function (x) { if (x.id === id) target = x; });
-  if (target && normalizedRole(target.papel) === papel) return;
+  if (!target || !sameChurchProfile(target)) return; /* so usuarios da minha igreja */
+  if (normalizedRole(target.papel) === papel) return;
   if (state.user && id === state.user.id) {
     showNotice("Você não pode mudar a própria permissão. Peça a outro administrador.");
     return;
@@ -3810,7 +3980,7 @@ function setRole(id, papel) {
   var wasAdmin = target && normalizedRole(target.papel) === "admin";
   var wasPending = target && normalizedRole(target.papel) === "pendente";
   function doUpdate() {
-    sb.from("profiles").update({ papel: papel }).eq("id", id).then(function (res) {
+    sb.from("profiles").update({ papel: papel }).eq("id", id).eq("church_id", myChurchId()).then(function (res) {
       if (res.error) { showNotice(friendlyError(res.error)); return; }
       state.removeAccessId = null;
       var u = null;
@@ -3869,7 +4039,7 @@ function removeAccess(id) {
   var target = null;
   state.profiles.forEach(function (x) { if (x.id === id) target = x; });
   var papel = target ? normalizedRole(target.papel) : "";
-  if (!target || ["admin", "editor", "leitor"].indexOf(papel) === -1) {
+  if (!target || !sameChurchProfile(target) || ["admin", "editor", "leitor"].indexOf(papel) === -1) {
     state.removeAccessId = null;
     render();
     return;
@@ -3878,7 +4048,7 @@ function removeAccess(id) {
   function doRemove() {
     state.removeAccessBusy = true;
     render();
-    sb.from("profiles").update({ papel: "pendente" }).eq("id", id).then(function (res) {
+    sb.from("profiles").update({ papel: "pendente" }).eq("id", id).eq("church_id", myChurchId()).then(function (res) {
       if (res.error) throw res.error;
       return updateRefusedIds(id, null).then(
         function () { return true; },
@@ -3954,6 +4124,7 @@ function resetSessionState() {
   state.baptismLightbox = null; state.baptismConfirmDelete = null; state.baptismError = "";
   signedPhotoCache = {}; signedPhotoExpiry = {};
   state.authMode = "entrar"; state.authError = ""; state.authMsg = "";
+  state.recovery = false; state.recoveryError = ""; state.recoveryBusy = false;
 }
 function doLogout() {
   manualLogout = true;
@@ -4020,9 +4191,22 @@ document.addEventListener("visibilitychange", function () {
 window.addEventListener("focus", onReturnToApp);
 /* conferencia periodica do papel: aprovacao entra sozinha e bloqueio
    do adm tira o acesso mesmo com o app aberto (realtime acelera quando ativo) */
+var lastPhotoRenewAt = 0;
 setInterval(function () {
-  if (!state.user || document.hidden) return;
+  if (!state.user || document.hidden || state.recovery) return;
   checkOwnRole({ notifyApproved: true }).then(function () {
+    if (!isApproved()) return;
+    if (!state.church) loadChurch(); /* nome/codigo nao carregaram: tenta de novo */
+    /* links assinados das fotos vencem em 1h: renova antes de vencer,
+       mesmo com o app aberto parado na mesma tela */
+    var renewBefore = Date.now() + 5 * 60 * 1000;
+    var expiring = Object.keys(signedPhotoExpiry).some(function (path) {
+      return signedPhotoCache[path] && signedPhotoExpiry[path] < renewBefore;
+    });
+    if (expiring && Date.now() - lastPhotoRenewAt > 60000) {
+      lastPhotoRenewAt = Date.now();
+      refreshAll(false);
+    }
     /* administrador: confere pessoas novas mesmo se o realtime falhar;
        so re-renderiza se a lista de perfis tiver mudado */
     if (!isAdmin()) return;
@@ -4040,6 +4224,14 @@ if (sb) {
      O evento tambem cobre o retorno pelo link de confirmacao de e-mail. */
   sb.auth.onAuthStateChange(function (event, session) {
     setTimeout(function () {
+      if (event === "PASSWORD_RECOVERY" && session && session.user) {
+        state.recovery = true;
+        state.recoveryError = "";
+        state.user = session.user;
+        state.authReady = true;
+        render();
+        return;
+      }
       if (session && session.user) {
         if (event === "SIGNED_IN" || event === "INITIAL_SESSION" || !state.user) {
           enterApp(session.user);
@@ -4057,7 +4249,13 @@ if (sb) {
   });
   sb.auth.getSession().then(function (res) {
     var session = res.data && res.data.session;
-    if (session && session.user) enterApp(session.user);
+    if (session && session.user && window.location.hash.indexOf("type=recovery") !== -1) {
+      state.recovery = true;
+      state.user = session.user;
+      state.authReady = true;
+      render();
+    }
+    else if (session && session.user) enterApp(session.user);
     else if (!state.user && window.location.hash.indexOf("access_token") !== -1) {
       setTimeout(function () {
         if (!state.user) { state.authReady = true; render(); }
