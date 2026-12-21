@@ -299,6 +299,24 @@
     background:var(--gold-grad);border:1px solid #96701f;color:var(--on-accent);
     font-size:19px;font-weight:800;display:flex;align-items:center;justify-content:center;
   }
+  /* alerta de aniversario do dia: banner dourado bem visivel ao abrir o app,
+     para todos os aprovados; tocar no nome abre a ficha */
+  .birthday-banner{
+    margin-top:12px;border:2px solid #96701f;border-radius:20px;padding:16px;
+    background:linear-gradient(135deg,#fdf6dd 0%,#f3e7c3 55%,#ecd9a0 100%);
+    box-shadow:0 10px 26px rgba(150,112,31,.30);color:var(--on-accent);
+  }
+  .birthday-head{display:flex;align-items:center;gap:14px}
+  .birthday-head strong{flex:1;min-width:0;font-size:22px;line-height:1.3;overflow-wrap:anywhere}
+  .birthday-list{margin-top:10px;display:flex;flex-direction:column;gap:8px;max-height:38dvh;overflow-y:auto}
+  .birthday-row{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.65);border:1px solid #d9c98f;border-radius:16px;padding:8px 10px}
+  .birthday-person{flex:1;min-width:0;display:flex;align-items:center;gap:12px;text-align:left;min-height:56px;border-radius:12px}
+  .birthday-person:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .birthday-person .p-name{font-size:20px}
+  .birthday-person .p-sub{color:#5f4b14}
+  /* aniversariante de hoje destacado na lista de aniversarios e no inicio */
+  .person.today{border:2px solid #b3872c;background:linear-gradient(135deg,#fdf6dd 0%,#f7ecc9 100%);box-shadow:0 6px 18px rgba(150,112,31,.25)}
+  .st-hoje{background:var(--gold-grad);color:var(--on-accent);font-weight:700;margin-right:6px}
   #toast button{width:100%;min-height:44px;font:inherit;font-weight:700;color:inherit;overflow-wrap:anywhere}
   /* nome da igreja: primeiro cartao da aba Conta, bem visivel para o adm */
   .church-name-card{margin-top:20px;border:2px solid #b3872c;background:var(--surface);box-shadow:0 6px 20px rgba(150,112,31,.18);border-radius:24px;padding:24px 20px}
@@ -624,7 +642,12 @@ function exportCsv(people) {
   downloadBlob(new Blob([csv], { type: "text/csv;charset=utf-8" }), "pessoas-da-igreja.csv");
 }
 function firstName(p) { return p.nickname || String(p.fullName).split(" ")[0]; }
-function byName(a, b) { return a.fullName.localeCompare(b.fullName, "pt-BR"); }
+/* ordem alfabetica pelo nome cadastrado, respeitando acentos (pt-BR):
+   Alvaro, Ana, Angelo... sem jogar nome com acento para o fim da lista */
+function byName(a, b) {
+  return String(a.fullName || "").trim()
+    .localeCompare(String(b.fullName || "").trim(), "pt-BR", { sensitivity: "base" });
+}
 
 /* ===== ícones ===== */
 function icon(paths, size) {
@@ -672,10 +695,10 @@ function whatsBtn(p, message, label) {
     esc(label || ("Abrir WhatsApp de " + p.fullName)) + '">' + I.whatsapp +
     (label ? "<span>" + esc(label) + "</span>" : "") + "</a>";
 }
-function personRow(p, subtitle, rightHtml) {
+function personRow(p, subtitle, rightHtml, extraClass, extraBadge) {
   var sub = subtitle != null ? subtitle :
     [p.ministry, p.familyName ? "Família " + p.familyName : null, p.phone].filter(Boolean).join(" · ");
-  return '<div class="person">' +
+  return '<div class="person' + (extraClass ? " " + extraClass : "") + '">' +
     '<button type="button" class="person-main" data-action="open" data-id="' + p.id +
       '" aria-label="Abrir ficha de ' + esc(p.fullName) + '">' +
       avatarHtml(p) +
@@ -683,7 +706,7 @@ function personRow(p, subtitle, rightHtml) {
         '<span class="p-name">' + esc(p.fullName) +
           (p.nickname ? ' <span class="nick">(' + esc(p.nickname) + ")</span>" : "") + "</span>" +
         (sub ? '<span class="p-sub">' + esc(sub) + "</span>" : "") +
-        statusBadge(p.status) +
+        (extraBadge || "") + statusBadge(p.status) +
       "</span>" +
     "</button>" +
     (rightHtml != null ? rightHtml : whatsBtn(p)) +
@@ -693,30 +716,52 @@ function birthdaySubtitle(next) {
   return next.date.getDate() + "/" + String(next.date.getMonth() + 1).padStart(2, "0") +
     " · faz " + next.turning + " anos · " + daysLabel(next.days);
 }
+function birthdayMessage(p) {
+  return "Olá, " + firstName(p) + "! " + churchName() + " deseja um feliz " +
+    "aniversário! Que Deus abençoe muito a sua vida.";
+}
+/* linha da lista de aniversarios: quem faz hoje vem em primeiro (ordenacao)
+   e destacado em dourado, com selo "Aniversário hoje" */
+function birthdayRow(b) {
+  var today = b.next.days === 0;
+  return personRow(b.person, birthdaySubtitle(b.next),
+    whatsBtn(b.person, birthdayMessage(b.person)),
+    today ? "today" : "",
+    today ? '<span class="badge-status st-hoje">Aniversário hoje</span>' : "");
+}
 
-/* ===== listas derivadas ===== */
+/* ===== listas derivadas =====
+   todos os cadastros em ordem alfabetica pelo nome cadastrado:
+   pessoas, busca e filtros (filteredPeople parte de sortedPeople),
+   visitantes e familias; aniversarios com quem faz hoje em primeiro */
 function sortedPeople() { return state.people.slice().sort(byName); }
 function familiesList() {
   var map = {};
   state.people.forEach(function (p) {
     if (p.familyName) map[p.familyName] = (map[p.familyName] || 0) + 1;
   });
-  return Object.keys(map).sort(function (a, b) { return a.localeCompare(b, "pt-BR"); })
+  return Object.keys(map).sort(function (a, b) {
+      return a.localeCompare(b, "pt-BR", { sensitivity: "base" });
+    })
     .map(function (name) { return { name: name, count: map[name] }; });
 }
 function birthdaysList() {
   return state.people.filter(function (p) { return p.birthDate; })
     .map(function (p) { return { person: p, next: nextBirthday(p.birthDate) }; })
-    .sort(function (a, b) { return a.next.days - b.next.days; });
+    /* quem faz aniversario hoje (0 dias) fica em primeiro; depois os
+       proximos por data, desempatando em ordem alfabetica pelo nome */
+    .sort(function (a, b) {
+      if (a.next.days !== b.next.days) return a.next.days - b.next.days;
+      return byName(a.person, b.person);
+    });
+}
+function todaysBirthdays() {
+  return birthdaysList().filter(function (b) { return b.next.days === 0; });
 }
 function visitorsList() {
   return state.people
     .filter(function (p) { return p.status === "Visitante" || p.status === "Novo convertido"; })
-    .sort(function (a, b) {
-      var ac = a.visitorContactedAt ? 1 : 0, bc = b.visitorContactedAt ? 1 : 0;
-      if (ac !== bc) return ac - bc;
-      return String(b.createdAt || "").localeCompare(String(a.createdAt || ""));
-    });
+    .sort(byName);
 }
 function filteredPeople() {
   var q = fold(state.search.trim());
@@ -744,10 +789,11 @@ function renderTabs() {
   if (!state.user || !isApproved()) { nav.innerHTML = ""; return; }
   var pending = visitorsList().filter(function (p) { return !p.visitorContactedAt; }).length;
   var pendingUsers = isAdmin() ? pendingProfiles().length : 0;
+  var birthdaysToday = todaysBirthdays().length;
   var tabs = [
     { key: "inicio", label: "Início", icon: I.home },
     { key: "pessoas", label: "Pessoas", icon: I.users },
-    { key: "aniversarios", label: "Aniversários", icon: I.cake },
+    { key: "aniversarios", label: "Aniversários", icon: I.cake, badge: birthdaysToday || 0 },
     { key: "visitantes", label: "Visitantes", icon: I.heart, badge: pending || 0 },
     { key: "conta", label: "Conta", icon: I.user, badge: pendingUsers || 0 }
   ];
@@ -757,7 +803,10 @@ function renderTabs() {
       (t.key === "conta" && t.badge
         ? ' aria-label="Conta, ' + t.badge + (t.badge === 1
             ? " pessoa aguardando aprovação" : " pessoas aguardando aprovação") + '"'
-        : "") +
+        : t.key === "aniversarios" && t.badge
+          ? ' aria-label="Aniversários, ' + t.badge + (t.badge === 1
+              ? " pessoa fazendo aniversário hoje" : " pessoas fazendo aniversário hoje") + '"'
+          : "") +
       (active ? ' class="active" aria-current="page"' : "") + ">" +
       t.icon + "<span>" + t.label + "</span>" +
       (t.badge ? '<span class="badge">' + t.badge + "</span>" : "") +
@@ -831,9 +880,7 @@ function homeHtml() {
       html += '<section class="block"><div class="section-head">' +
         '<h2 class="font-display gold">Próximos aniversários</h2>' +
         '<button type="button" class="link-btn" data-action="tab" data-tab="aniversarios">Ver todos</button></div>' +
-        '<div class="stack">' + bdays.map(function (b) {
-          return personRow(b.person, birthdaySubtitle(b.next));
-        }).join("") + "</div></section>";
+        '<div class="stack">' + bdays.map(birthdayRow).join("") + "</div></section>";
     }
     if (fams.length) {
       html += '<section class="block"><h2 class="font-display gold">Famílias</h2><div class="chips">' +
@@ -905,11 +952,7 @@ function birthdaysHtml() {
     html += '<p class="empty dim">Nenhuma data de nascimento cadastrada ainda. Ao cadastrar uma pessoa, ' +
       "informe o nascimento para ela aparecer aqui.</p>";
   } else {
-    html += '<div class="stack" style="margin-top:20px">' + list.map(function (b) {
-      var msg = "Olá, " + firstName(b.person) + "! " + churchName() + " deseja um feliz " +
-        "aniversário! Que Deus abençoe muito a sua vida.";
-      return personRow(b.person, birthdaySubtitle(b.next), whatsBtn(b.person, msg));
-    }).join("") + "</div>";
+    html += '<div class="stack" style="margin-top:20px">' + list.map(birthdayRow).join("") + "</div>";
   }
   return html + "</main>";
 }
@@ -1031,7 +1074,10 @@ function detailHtml(p) {
     '<div class="detail-head">' + avatarHtml(p, 128) +
       '<h1 class="font-display" style="margin-top:16px">' + esc(p.fullName) + "</h1>" +
       (p.nickname ? '<p class="dim" style="margin-top:4px;font-size:19px">“' + esc(p.nickname) + "”</p>" : "") +
-      '<div style="margin-top:12px">' + statusBadge(p.status) + "</div>" +
+      '<div style="margin-top:12px">' +
+        (p.birthDate && nextBirthday(p.birthDate).days === 0
+          ? '<span class="badge-status st-hoje">Aniversário hoje</span>' : "") +
+        statusBadge(p.status) + "</div>" +
       (age !== null
         ? '<p class="dim" style="margin-top:8px">' + age + (age === 1 ? " ano" : " anos") +
           (p.birthDate ? " · nasceu em " + formatDate(p.birthDate) : "") + "</p>"
@@ -2119,24 +2165,62 @@ function pendingNoticeText(list) {
 function showPendingNotice(list) {
   showNotice(pendingNoticeText(list) + ". Toque para aprovar na aba Conta.", true);
 }
-/* banner permanente (so administradores) enquanto houver pendentes:
-   aparece ao abrir o app e some quando todos forem aprovados */
+/* alerta de aniversario do dia: banner dourado bem visivel ao abrir o app,
+   para todos os aprovados (nao so administradores). Tocar no nome abre a
+   ficha; quem tem telefone ganha o botao de WhatsApp com parabens pronto.
+   Fica nas telas de abas e some ao abrir a ficha ou o formulario. */
+function birthdayBannerHtml() {
+  if (!state.user || !isApproved() || state.screen.kind !== "tabs") return "";
+  var today = todaysBirthdays();
+  if (!today.length) return "";
+  var heading = today.length === 1
+    ? "Aniversário hoje: " + today[0].person.fullName
+    : today.length + " aniversários hoje";
+  return '<section class="birthday-banner" aria-label="' + esc(heading) + '">' +
+    '<div class="birthday-head">' +
+      '<span class="pending-bell" aria-hidden="true">' + I.cake + "</span>" +
+      "<strong>" + esc(heading) + "</strong>" +
+      (today.length > 1
+        ? '<span class="pending-count" aria-hidden="true">' + today.length + "</span>" : "") +
+    "</div>" +
+    '<div class="birthday-list">' + today.map(function (b) {
+      var p = b.person;
+      return '<div class="birthday-row">' +
+        '<button type="button" class="birthday-person" data-action="open" data-id="' + p.id +
+          '" aria-label="Abrir ficha de ' + esc(p.fullName) + ', aniversariante de hoje">' +
+          avatarHtml(p, 52) +
+          '<span style="min-width:0">' +
+            '<span class="p-name">' + esc(p.fullName) +
+              (p.nickname ? ' <span class="nick">(' + esc(p.nickname) + ")</span>" : "") + "</span>" +
+            '<span class="p-sub">Faz ' + b.next.turning + " anos hoje · toque para abrir a ficha</span>" +
+          "</span>" +
+        "</button>" +
+        whatsBtn(p, birthdayMessage(p), "WhatsApp") +
+      "</div>";
+    }).join("") + "</div></section>";
+}
+/* banners de aviso abaixo das abas: pessoa nova aguardando aprovacao
+   (so administradores, ate aprovar) e aniversario do dia (todos aprovados) */
 function renderPendingBanner() {
   var wrap = document.getElementById("pending-banner");
   if (!wrap) return;
   var pend = (state.user && isAdmin() && state.screen.kind !== "form")
     ? pendingProfiles() : [];
-  if (!pend.length) {
+  var birthdayHtml = birthdayBannerHtml();
+  if (!pend.length && !birthdayHtml) {
     wrap.innerHTML = "";
     if (toastIsPendingNotice && (!isAdmin() || !pendingProfiles().length)) hideToast();
     return;
   }
-  wrap.innerHTML = '<button type="button" class="pending-banner" data-action="open-pending" ' +
-    'aria-label="' + esc(pendingNoticeText(pend)) + '. Abrir a lista de pendentes na aba Conta.">' +
-    '<span class="pending-bell" aria-hidden="true">' + I.bell + "</span>" +
-    '<span class="pending-text"><strong>' + esc(pendingNoticeText(pend)) + "</strong>" +
-    "<span>Toque para abrir a aba Conta e aprovar. Este aviso fica até um administrador aprovar.</span></span>" +
-    '<span class="pending-count" aria-hidden="true">' + pend.length + "</span></button>";
+  if (!pend.length && toastIsPendingNotice) hideToast();
+  wrap.innerHTML = (pend.length
+    ? '<button type="button" class="pending-banner" data-action="open-pending" ' +
+      'aria-label="' + esc(pendingNoticeText(pend)) + '. Abrir a lista de pendentes na aba Conta.">' +
+      '<span class="pending-bell" aria-hidden="true">' + I.bell + "</span>" +
+      '<span class="pending-text"><strong>' + esc(pendingNoticeText(pend)) + "</strong>" +
+      "<span>Toque para abrir a aba Conta e aprovar. Este aviso fica até um administrador aprovar.</span></span>" +
+      '<span class="pending-count" aria-hidden="true">' + pend.length + "</span></button>"
+    : "") + birthdayHtml;
 }
 function openPendingApprovals() {
   hideToast();
@@ -2719,7 +2803,9 @@ function loadPeople() {
   return sb.from("people").select("*").order("nome").then(function (res) {
     if (res.error) throw res.error;
     return signPhotos(res.data || []).then(function () {
-      state.people = (res.data || []).map(rowToPerson);
+      /* ordem alfabetica pelo nome aqui no app (pt-BR, com acentos),
+         sem depender da ordenacao do banco de dados */
+      state.people = (res.data || []).map(rowToPerson).sort(byName);
       state.lastSync = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
     });
   });
@@ -2851,6 +2937,7 @@ function savePerson(f) {
           return x;
         });
         if (!found) state.people.push(saved);
+        state.people.sort(byName); /* cadastro novo ja entra no lugar alfabetico */
         return saved;
       });
     });
