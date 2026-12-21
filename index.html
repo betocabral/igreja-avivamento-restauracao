@@ -488,7 +488,7 @@ var sb = (window.supabase && window.supabase.createClient)
 /* versao do app: comecou em 1.0.1 em 21/12/2026; subir o numero a cada
    atualizacao futura (1.0.2, 1.0.3, ...). A data de criacao e fixa e
    NUNCA muda. */
-var APP_VERSION = "1.4.1"; /* inicio: quarto cartao Criancas com a contagem de status Crianca da igreja atual, igual aos outros cartoes */
+var APP_VERSION = "1.4.2"; /* vida na igreja: Encontro com Deus? e Reencontro com Deus? Sim/Nao + data quando Sim, igual ao batismo; ficha e PDF mostram */
 var APP_CREATION_DATE = "21 de dezembro de 2026";
 var STATUSES = ["Membro", "Congregado", "Visitante", "Novo convertido", "Criança"];
 var MINISTRIES = ["Louvor", "Mídia", "Intercessão", "Infantil", "Diaconato", "Pastoral", "Líder de Célula", "Supervisor", "Teatro", "Voluntário", "Outro"];
@@ -547,7 +547,10 @@ function rowToPerson(r) {
     familyName: r.familia || null, filiacao: r.filiacao || null, status: statusFromDb(r.status),
     entryDate: r.data_entrada || null,
     baptizedWater: !!r.batismo_aguas, baptismDate: r.batismo_aguas_data || null,
-    baptizedSpirit: !!r.batismo_espirito, ministry: r.ministerio || null,
+    baptizedSpirit: !!r.batismo_espirito,
+    encontroDeus: !!r.encontro_deus, encontroDeusDate: r.encontro_deus_data || null,
+    reencontroDeus: !!r.reencontro_deus, reencontroDeusDate: r.reencontro_deus_data || null,
+    ministry: r.ministerio || null,
     cellGroup: r.celula || null, notes: r.observacoes || null,
     photoPath: r.foto_url || null,
     photoUrl: r.foto_url ? (signedPhotoCache[r.foto_url] || null) : null,
@@ -571,7 +574,12 @@ function personToRow(f) {
     data_entrada: orNull(f.entryDate),
     batismo_aguas: !!f.baptizedWater,
     batismo_aguas_data: f.baptizedWater ? orNull(f.baptismDate) : null,
-    batismo_espirito: !!f.baptizedSpirit, ministerio: orNull(f.ministry),
+    batismo_espirito: !!f.baptizedSpirit,
+    encontro_deus: !!f.encontroDeus,
+    encontro_deus_data: f.encontroDeus ? orNull(f.encontroDeusDate) : null,
+    reencontro_deus: !!f.reencontroDeus,
+    reencontro_deus_data: f.reencontroDeus ? orNull(f.reencontroDeusDate) : null,
+    ministerio: orNull(f.ministry),
     celula: orNull(f.cellGroup), observacoes: orNull(f.notes)
   };
 }
@@ -610,6 +618,7 @@ function friendlyError(err) {
   if (/Failed to fetch|NetworkError|network/i.test(m)) return "Sem conexão com a internet. Verifique o Wi-Fi ou os dados móveis e tente de novo.";
   if (/row-level security|permission|policy/i.test(m)) return "Sua conta ainda não tem permissão para isso. Peça a aprovação do administrador.";
   if (/duplicate key/i.test(m)) return "Esse cadastro já existe.";
+  if (/encontro_deus|reencontro_deus/i.test(m)) return "Os campos Encontro com Deus e Reencontro com Deus ainda estão sendo preparados no banco de dados. Tente de novo daqui a pouco.";
   if (/filiacao/i.test(m)) return "O campo Filiação ainda está sendo preparado no banco de dados. Tente de novo daqui a pouco.";
   if (/numero|cep/i.test(m)) return "Os campos Número e CEP ainda estão sendo preparados no banco de dados. Tente de novo daqui a pouco.";
   if (/fotos_batismo|schema cache/i.test(m)) return "A área de Fotos do Batismo ainda está sendo preparada no banco de dados. Tente de novo daqui a pouco.";
@@ -980,7 +989,9 @@ function exportCsv(people) {
   var headers = ["Nome completo", "Apelido", "Status", "Nascimento", "Sexo", "Estado civil", "CPF",
     "Telefone/WhatsApp", "E-mail", "Endereço", "Número", "CEP", "Bairro", "Cidade", "Família", "Filiação",
     "Data de entrada", "Batizado nas águas", "Data do batismo",
-    "Batizado no Espírito Santo", "Ministério", "Célula/Grupo", "Observações"];
+    "Batizado no Espírito Santo", "Encontro com Deus", "Data do Encontro com Deus",
+    "Reencontro com Deus", "Data do Reencontro com Deus",
+    "Ministério", "Célula/Grupo", "Observações"];
   function cell(v) {
     var s = v === true ? "Sim" : v === false ? "Não" : (v == null ? "" : String(v));
     if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; /* nao vira formula no Excel */
@@ -992,6 +1003,8 @@ function exportCsv(people) {
       p.neighborhood, p.city, p.familyName, p.filiacao,
       p.entryDate ? formatDate(p.entryDate) : "",
       p.baptizedWater, p.baptismDate ? formatDate(p.baptismDate) : "", p.baptizedSpirit,
+      p.encontroDeus, p.encontroDeusDate ? formatDate(p.encontroDeusDate) : "",
+      p.reencontroDeus, p.reencontroDeusDate ? formatDate(p.reencontroDeusDate) : "",
       p.ministry, p.cellGroup, p.notes].map(cell).join(";");
   });
   var csv = "\uFEFF" + [headers.map(cell).join(";")].concat(lines).join("\r\n");
@@ -1634,6 +1647,10 @@ function detailHtml(p) {
     fieldHtml("Batismo nas águas", p.baptizedWater
       ? "Sim" + (p.baptismDate ? " · " + formatDate(p.baptismDate) : "") : "Não") +
     fieldHtml("Batismo no Espírito Santo", p.baptizedSpirit ? "Sim" : "Não") +
+    fieldHtml("Encontro com Deus?", p.encontroDeus
+      ? "Sim" + (p.encontroDeusDate ? " · " + formatDate(p.encontroDeusDate) : "") : "Não") +
+    fieldHtml("Reencontro com Deus?", p.reencontroDeus
+      ? "Sim" + (p.reencontroDeusDate ? " · " + formatDate(p.reencontroDeusDate) : "") : "Não") +
     fieldHtml("Ministério", p.ministry) +
     fieldHtml("Célula / Grupo", p.cellGroup) +
     "</div>";
@@ -1676,6 +1693,8 @@ function emptyForm() {
     familyName: "", filiacao: "",
     status: "Visitante", entryDate: todayISO(),
     baptizedWater: false, baptismDate: "", baptizedSpirit: false,
+    encontroDeus: false, encontroDeusDate: "",
+    reencontroDeus: false, reencontroDeusDate: "",
     ministry: "", cellGroup: "", notes: "", photoUrl: null, photoPath: null,
     photoChanged: false, photoRemoved: false,
     pendingBaptism: [] /* fotos do batismo escolhidas antes de salvar (pessoa nova) */
@@ -1687,9 +1706,12 @@ function formFromPerson(p) {
   f.id = p.id;
   ["nickname", "birthDate", "sex", "maritalStatus", "cpf", "phone", "email", "address",
    "houseNumber", "cep", "neighborhood", "city", "familyName", "filiacao", "entryDate", "baptismDate",
+   "encontroDeusDate", "reencontroDeusDate",
    "ministry", "cellGroup", "notes"].forEach(function (k) { if (!f[k]) f[k] = ""; });
   f.baptizedWater = !!p.baptizedWater;
   f.baptizedSpirit = !!p.baptizedSpirit;
+  f.encontroDeus = !!p.encontroDeus;
+  f.reencontroDeus = !!p.reencontroDeus;
   f.photoUrl = p.photoUrl || null;
   f.photoPath = p.photoPath || null;
   return f;
@@ -1825,6 +1847,14 @@ function formHtml() {
         ? textField("Data do batismo", "baptismDate", f.baptismDate, { type: "date" })
         : '<div aria-hidden="true"></div>') +
       yesNo("Batizado(a) no Espírito Santo?", "baptizedSpirit", f.baptizedSpirit) +
+      yesNo("Encontro com Deus?", "encontroDeus", f.encontroDeus) +
+      (f.encontroDeus
+        ? textField("Data do Encontro com Deus", "encontroDeusDate", f.encontroDeusDate, { type: "date" })
+        : '<div aria-hidden="true"></div>') +
+      yesNo("Reencontro com Deus?", "reencontroDeus", f.reencontroDeus) +
+      (f.reencontroDeus
+        ? textField("Data do Reencontro com Deus", "reencontroDeusDate", f.reencontroDeusDate, { type: "date" })
+        : '<div aria-hidden="true"></div>') +
       selectField("Ministério", "ministry", f.ministry, MINISTRIES, "Nenhum") +
       textField("Célula / Grupo", "cellGroup", f.cellGroup) +
     "</div>" +
@@ -1867,6 +1897,17 @@ function cardDates() {
 function baptismLabel(p) {
   return p.baptizedWater
     ? "Sim" + (p.baptismDate ? " · " + formatDate(p.baptismDate) : "")
+    : "Não";
+}
+/* Sim/Nao + data no mesmo formato do batismo (Encontro/Reencontro) */
+function encontroLabel(p) {
+  return p.encontroDeus
+    ? "Sim" + (p.encontroDeusDate ? " · " + formatDate(p.encontroDeusDate) : "")
+    : "Não";
+}
+function reencontroLabel(p) {
+  return p.reencontroDeus
+    ? "Sim" + (p.reencontroDeusDate ? " · " + formatDate(p.reencontroDeusDate) : "")
     : "Não";
 }
 
@@ -2191,6 +2232,8 @@ function personExportSections(p) {
       ["Data de entrada", p.entryDate ? formatDate(p.entryDate) : null],
       ["Batismo nas águas", baptismLabel(p)],
       ["Batismo no Espírito Santo", p.baptizedSpirit ? "Sim" : "Não"],
+      ["Encontro com Deus?", encontroLabel(p)],
+      ["Reencontro com Deus?", reencontroLabel(p)],
       ["Ministério", p.ministry],
       ["Célula / Grupo", p.cellGroup],
       ["Contato de boas-vindas", p.visitorContactedAt
@@ -3553,7 +3596,8 @@ function syncFormFromDom() {
   var data = new FormData(form);
   ["fullName", "nickname", "birthDate", "sex", "maritalStatus", "cpf", "phone", "email",
    "address", "houseNumber", "cep", "neighborhood", "city", "familyName", "filiacao", "entryDate",
-   "baptismDate", "ministry", "cellGroup", "notes"].forEach(function (k) {
+   "baptismDate", "encontroDeusDate", "reencontroDeusDate",
+   "ministry", "cellGroup", "notes"].forEach(function (k) {
     var v = data.get(k);
     if (v !== null) state.form[k] = String(v);
   });
@@ -3891,6 +3935,10 @@ function bindForm() {
       invalid = ["entryDate", "A data de entrada na igreja está no futuro. Confira a data."];
     } else if (f.baptizedWater && f.baptismDate && f.baptismDate > todayISO()) {
       invalid = ["baptismDate", "A data do batismo está no futuro. Confira a data."];
+    } else if (f.encontroDeus && f.encontroDeusDate && f.encontroDeusDate > todayISO()) {
+      invalid = ["encontroDeusDate", "A data do Encontro com Deus está no futuro. Confira a data."];
+    } else if (f.reencontroDeus && f.reencontroDeusDate && f.reencontroDeusDate > todayISO()) {
+      invalid = ["reencontroDeusDate", "A data do Reencontro com Deus está no futuro. Confira a data."];
     } else if (f.cep.trim() && f.cep.replace(/\D/g, "").length !== 8) {
       invalid = ["cep", "Confira o CEP: são 8 números (ex.: 12345-678) ou deixe o campo vazio."];
     } else if (f.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())) {
