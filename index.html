@@ -948,6 +948,9 @@ function detailHtml(p) {
     '<div class="detail-actions">' +
       whatsBtn(p, null, "WhatsApp") +
       '<button type="button" class="btn btn-outline" data-action="card">' + I.card + " Carteirinha</button>" +
+      '<button type="button" class="btn btn-plain" data-action="export-pdf" ' +
+        'aria-label="Exportar cadastro em PDF"' + (state.pdfBusy ? " disabled" : "") + ">" + I.download + " " +
+        (state.pdfBusy === "cadastro" ? "Gerando PDF…" : "Exportar") + "</button>" +
       (canEdit()
         ? '<button type="button" class="btn btn-gold" data-action="edit">' + I.pencil + " Editar</button>"
         : "") +
@@ -996,16 +999,6 @@ function detailHtml(p) {
     html += '<h2 class="font-display gold" style="margin-top:32px">Família ' + esc(p.familyName) + "</h2>" +
       '<div class="stack">' + family.map(function (m) { return personRow(m); }).join("") + "</div>";
   }
-
-  html += '<h2 class="font-display gold" style="margin-top:32px">Exportar</h2>' +
-    '<div class="panel" style="margin-top:12px">' +
-      '<p style="font-size:19px">Baixe o cadastro completo de ' + esc(firstName(p)) +
-      " em PDF: foto, dados pessoais, família, vida na igreja" +
-      ((p.baptismPhotos || []).length ? " e fotos do batismo" : "") + ".</p>" +
-      '<button type="button" class="btn btn-gold" style="width:100%;min-height:60px;font-size:20px;margin-top:16px" ' +
-        'data-action="export-pdf"' + (state.pdfBusy ? " disabled" : "") + ">" + I.download + " " +
-        (state.pdfBusy === "cadastro" ? "Gerando PDF…" : "Exportar cadastro em PDF") + "</button>" +
-    "</div>";
 
   if (!isAdmin()) return html + "</main>";
   html += '<div class="danger-zone">';
