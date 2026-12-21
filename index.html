@@ -73,9 +73,15 @@
   .app-brand{display:flex;align-items:center;justify-content:center;min-height:56px;margin-bottom:12px;color:var(--accent-bright);font-size:23px;font-weight:700;letter-spacing:.01em;text-align:center}
   .app-brand span{position:relative}
   .app-brand img{position:absolute;right:calc(100% + 12px);top:50%;transform:translateY(-50%);width:56px;height:56px;border-radius:50%;object-fit:cover;box-shadow:0 1px 5px rgba(35,38,43,.18)}
+  /* logo clicavel: o botao ocupa exatamente o lugar/tamanho da logo de
+     antes (fora do fluxo, a esquerda do nome), tocar abre o zoom */
+  .app-brand .logo-zoom{position:absolute;right:calc(100% + 12px);top:50%;transform:translateY(-50%);width:56px;height:56px;min-height:0;padding:0;border-radius:50%;line-height:0;cursor:zoom-in}
+  .app-brand .logo-zoom img{position:static;transform:none;width:100%;height:100%}
+  .app-brand .logo-zoom:focus-visible,.avatar-zoom:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
   @media(max-width:380px){
     .app-brand{font-size:20px;min-height:48px}
     .app-brand img{right:calc(100% + 8px);width:48px;height:48px}
+    .app-brand .logo-zoom{right:calc(100% + 8px);width:48px;height:48px}
   }
 
   .btn{
@@ -118,6 +124,21 @@
     background:#f3e7c3;color:var(--accent-bright);
     display:flex;align-items:center;justify-content:center;object-fit:cover;
   }
+  /* foto principal clicavel: botao redondo do tamanho da foto, ao lado
+     (nunca dentro) do botao que abre a ficha; sem foto, so as iniciais */
+  .avatar-zoom{flex-shrink:0;min-height:0;padding:0;border-radius:50%;line-height:0;cursor:zoom-in}
+  /* zoom em tela cheia (logo e foto principal): pinca ou rolagem amplia,
+     arrastar move, toque duplo alterna, tocar fora ou Fechar fecha */
+  .zoom-overlay{position:fixed;inset:0;height:100dvh;z-index:80;background:#0f1114;display:flex;flex-direction:column;padding:16px;padding-top:max(16px,env(safe-area-inset-top,0px));padding-bottom:max(16px,env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+  .zoom-bar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .zoom-caption{color:#fff;font-size:20px;font-weight:700;line-height:1.3;overflow-wrap:anywhere;min-width:0}
+  .zoom-close{flex-shrink:0;min-height:60px;padding:12px 30px;font-size:20px}
+  .zoom-stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none;cursor:grab;padding:12px 0}
+  .zoom-stage:active{cursor:grabbing}
+  .zoom-img{max-width:calc(100vw - 32px);max-height:calc(100dvh - 240px);object-fit:contain;border-radius:12px;user-select:none;-webkit-user-select:none;-webkit-user-drag:none;will-change:transform}
+  .zoom-controls{display:flex;gap:12px}
+  .zoom-controls .btn{flex:1;min-height:56px;font-size:19px;font-weight:700}
+  .zoom-hint{margin-top:10px;text-align:center;color:#c9ced6;font-size:16px;line-height:1.4}
   .p-name{display:block;font-size:19px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
   .p-name .nick{font-weight:400;color:var(--dim)}
   .p-sub{display:block;font-size:17px;line-height:1.35;color:var(--dim);overflow-wrap:anywhere}
@@ -213,6 +234,8 @@
   .id-card .card-top{display:flex;align-items:center;gap:12px}
   .id-card .app-brand{justify-content:flex-start;min-height:0;margin-bottom:8px;font-size:17px;text-align:left}
   .id-card .app-brand img{position:static;transform:none;vertical-align:middle;margin-right:12px;width:34px;height:34px}
+  .id-card .app-brand .logo-zoom{position:static;transform:none;display:inline-block;vertical-align:middle;margin-right:12px;width:34px;height:34px}
+  .id-card .app-brand .logo-zoom img{margin-right:0;width:100%;height:100%}
   .id-card .church{font-size:25px;line-height:1.2;background:var(--gold-text);-webkit-background-clip:text;background-clip:text;color:transparent}
   .id-card .sub{margin-top:2px;color:var(--dim)}
   .id-card .who{margin-top:18px;padding-top:18px;border-top:1px solid var(--border-gold);display:flex;align-items:center;gap:16px}
@@ -233,7 +256,7 @@
   .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
   input::placeholder,textarea::placeholder{color:#8a9099}
   @media print{
-    header.top,#toast,.no-print{display:none !important}
+    header.top,#toast,.no-print,.zoom-overlay{display:none !important}
     body{background:#fff;color:#000}
   }
   /* fotos do batismo */
@@ -441,7 +464,7 @@ var sb = (window.supabase && window.supabase.createClient)
 /* versao do app: comecou em 1.0.1 em 21/12/2026; subir o numero a cada
    atualizacao futura (1.0.2, 1.0.3, ...). A data de criacao e fixa e
    NUNCA muda. */
-var APP_VERSION = "1.3.4"; /* nome Cadastro da Igreja centralizado na pagina; logo maior acompanha a esquerda sem contar na centralizacao */
+var APP_VERSION = "1.3.5"; /* zoom em tela cheia ao tocar na logo do app e na foto principal da pessoa (pinca/rolagem, arrastar, Fechar grande) */
 var APP_CREATION_DATE = "21 de dezembro de 2026";
 var STATUSES = ["Membro", "Congregado", "Visitante", "Novo convertido", "Criança"];
 var MINISTRIES = ["Louvor", "Mídia", "Intercessão", "Infantil", "Diaconato", "Pastoral", "Líder de Célula", "Supervisor", "Teatro", "Voluntário", "Outro"];
@@ -957,8 +980,12 @@ var I = {
 function avatarHtml(p, size) {
   size = size || 56;
   if (p.photoUrl) {
-    return '<img class="avatar" src="' + esc(p.photoUrl) + '" alt="Foto de ' + esc(p.fullName) +
-      '" width="' + size + '" height="' + size + '" style="width:' + size + "px;height:" + size + 'px">';
+    /* foto principal: tocar abre o zoom em tela cheia (sem abrir a
+       ficha); quem nao tem foto fica so com as iniciais, sem zoom */
+    return '<button type="button" class="avatar-zoom" data-action="zoom-photo" data-id="' + p.id +
+      '" aria-label="Ampliar foto de ' + esc(p.fullName) + '" title="Toque para ampliar a foto">' +
+      '<img class="avatar" src="' + esc(p.photoUrl) + '" alt="" draggable="false"' +
+      ' width="' + size + '" height="' + size + '" style="width:' + size + "px;height:" + size + 'px"></button>';
   }
   return '<span class="avatar font-display" aria-hidden="true" style="width:' + size + "px;height:" + size +
     "px;font-size:" + Math.round(size * 0.36) + 'px">' + esc(initials(p.fullName)) + "</span>";
@@ -977,9 +1004,9 @@ function personRow(p, subtitle, rightHtml, extraClass, extraBadge) {
   var sub = subtitle != null ? subtitle :
     [p.ministry, p.familyName ? "Família " + p.familyName : null, p.phone].filter(Boolean).join(" · ");
   return '<div class="person' + (extraClass ? " " + extraClass : "") + '">' +
+    avatarHtml(p) +
     '<button type="button" class="person-main" data-action="open" data-id="' + p.id +
       '" aria-label="Abrir ficha de ' + esc(p.fullName) + '">' +
-      avatarHtml(p) +
       '<span style="min-width:0">' +
         '<span class="p-name">' + esc(p.fullName) +
           (p.nickname ? ' <span class="nick">(' + esc(p.nickname) + ")</span>" : "") + "</span>" +
@@ -1091,9 +1118,9 @@ function birthdayTodayCard(b) {
   var p = b.person;
   return '<div class="person birthday-alert-card birthday-today">' +
     '<div class="birthday-today-top">' +
+      avatarHtml(p) +
       '<button type="button" class="person-main" data-action="open" data-id="' + p.id +
         '" aria-label="Abrir ficha de ' + esc(p.fullName) + ', aniversariante de hoje">' +
-        avatarHtml(p) +
         '<span style="min-width:0">' +
           '<span class="p-name">' + esc(p.fullName) +
             (p.nickname ? ' <span class="nick">(' + esc(p.nickname) + ")</span>" : "") + "</span>" +
@@ -1227,7 +1254,10 @@ var APP_LOGO_SRC = "data:image/webp;base64,UklGRngmAABXRUJQVlA4IGwmAACQ4gCdASoAA
 function appBrandHtml() {
   /* logo dentro do span do nome: posicionada a esquerda dele, fora do
      fluxo, para nao contar na centralizacao do texto */
-  return '<p class="app-brand"><span><img src="' + APP_LOGO_SRC + '" alt="" width="512" height="512">' +
+  return '<p class="app-brand"><span>' +
+    '<button type="button" class="logo-zoom" data-action="zoom-logo" ' +
+      'aria-label="Ampliar a logo do Cadastro da Igreja" title="Toque para ampliar a logo">' +
+      '<img src="' + APP_LOGO_SRC + '" alt="" draggable="false" width="512" height="512"></button>' +
     "Cadastro da Igreja</span></p>";
 }
 /* cabecalho: nome do app centralizado na pagina, logo maior acompanhando
@@ -1394,9 +1424,9 @@ function visitorsHtml() {
           ? '<button type="button" class="btn btn-soft" data-action="contact" data-id="' + p.id + '">' +
             I.check + " Marcar contato feito</button>"
           : '<span class="dim">Aguardando contato de boas-vindas.</span>');
-      return '<div class="visitor"><div class="visitor-top">' +
+      return '<div class="visitor"><div class="visitor-top">' + avatarHtml(p) +
         '<button type="button" class="person-main" data-action="open" data-id="' + p.id +
-          '" aria-label="Abrir ficha de ' + esc(p.fullName) + '">' + avatarHtml(p) +
+          '" aria-label="Abrir ficha de ' + esc(p.fullName) + '">' +
           '<span style="min-width:0"><span class="p-name">' + esc(p.fullName) + "</span>" +
           '<span class="p-sub">' +
             (p.entryDate ? "Chegou em " + formatDate(p.entryDate) : "Data de entrada não informada") +
@@ -3126,7 +3156,9 @@ function appInfoHtml() {
     'data-action="app-info-close">← Voltar</button>';
   return '<main class="page app-info-page">' + back +
     '<div class="app-info-card" style="margin-top:16px">' +
-      '<img class="logo" src="' + APP_LOGO_SRC + '" alt="Logo do Cadastro da Igreja" width="512" height="512">' +
+      '<button type="button" class="avatar-zoom" data-action="zoom-logo" ' +
+        'aria-label="Ampliar a logo do Cadastro da Igreja" title="Toque para ampliar a logo">' +
+        '<img class="logo" src="' + APP_LOGO_SRC + '" alt="" draggable="false" width="512" height="512"></button>' +
       '<h2 class="font-display gold">Cadastro da Igreja</h2>' +
       '<div class="app-info-rows">' +
         '<p class="app-info-row"><span class="fl">Versão do app</span><strong>' + esc(APP_VERSION) + "</strong></p>" +
@@ -3698,13 +3730,166 @@ function bindForm() {
   });
 }
 
+
+/* ===== zoom em tela cheia: logo do app e foto principal =====
+   Tocar na logo ou na foto principal abre a imagem grande em tela
+   cheia. Pinca (dois dedos) ou rolagem do mouse amplia mais, arrastar
+   move a imagem ampliada, toque duplo alterna entre tamanho normal e
+   ampliado, e fecha no botao Fechar grande, tocando fora da imagem ou
+   com Esc. O visualizador fica fora do render(): sincronizacao de
+   fundo redesenhando a pagina nao fecha o zoom nem perde a ampliacao. */
+var zoomState = null;
+function closeZoom() {
+  if (!zoomState) return;
+  var opener = zoomState.opener;
+  zoomState.overlay.remove();
+  document.body.style.overflow = zoomState.bodyOverflow;
+  zoomState = null;
+  if (opener && opener.focus) { try { opener.focus(); } catch (e) {} }
+}
+function openZoom(src, alt, caption) {
+  if (!src) return;
+  closeZoom();
+  var overlay = document.createElement("div");
+  overlay.className = "zoom-overlay";
+  overlay.setAttribute("role", "dialog");
+  overlay.setAttribute("aria-modal", "true");
+  overlay.setAttribute("aria-label", alt || caption || "Imagem ampliada");
+  overlay.innerHTML =
+    '<div class="zoom-bar"><span class="zoom-caption">' + esc(caption || "") + "</span>" +
+      '<button type="button" class="btn btn-gold zoom-close">Fechar</button></div>' +
+    '<div class="zoom-stage"><img class="zoom-img" src="' + esc(src) + '" alt="' +
+      esc(alt || "") + '" draggable="false"></div>' +
+    '<div class="zoom-controls">' +
+      '<button type="button" class="btn btn-plain zoom-out" aria-label="Diminuir a imagem">− Diminuir</button>' +
+      '<button type="button" class="btn btn-plain zoom-in" aria-label="Ampliar a imagem">+ Ampliar</button>' +
+    "</div>" +
+    '<p class="zoom-hint">Pinça ou rolagem para ampliar · arraste para mover · toque fora da imagem para fechar</p>';
+  document.body.appendChild(overlay);
+
+  var stage = overlay.querySelector(".zoom-stage");
+  var img = overlay.querySelector(".zoom-img");
+  var z = {
+    overlay: overlay, scale: 1, x: 0, y: 0,
+    pointers: {}, pinchDist: 0, pinchScale: 1,
+    downAt: 0, downX: 0, downY: 0, moved: 0, downOnImg: false, lastTapAt: 0,
+    opener: document.activeElement,
+    bodyOverflow: document.body.style.overflow
+  };
+  zoomState = z;
+  document.body.style.overflow = "hidden";
+
+  function clampPan() {
+    var maxX = Math.max(0, (img.offsetWidth * z.scale - stage.clientWidth) / 2);
+    var maxY = Math.max(0, (img.offsetHeight * z.scale - stage.clientHeight) / 2);
+    z.x = Math.max(-maxX, Math.min(maxX, z.x));
+    z.y = Math.max(-maxY, Math.min(maxY, z.y));
+  }
+  function apply() {
+    if (zoomState !== z) { window.removeEventListener("resize", apply); return; }
+    clampPan();
+    img.style.transform = "translate(" + z.x + "px," + z.y + "px) scale(" + z.scale + ")";
+  }
+  function zoomAt(newScale, clientX, clientY) {
+    newScale = Math.max(1, Math.min(6, newScale));
+    var rect = stage.getBoundingClientRect();
+    var px = clientX - (rect.left + rect.width / 2);
+    var py = clientY - (rect.top + rect.height / 2);
+    var ix = (px - z.x) / z.scale;
+    var iy = (py - z.y) / z.scale;
+    z.scale = newScale;
+    z.x = px - ix * newScale;
+    z.y = py - iy * newScale;
+    if (z.scale === 1) { z.x = 0; z.y = 0; }
+    apply();
+  }
+  function zoomCenter(factor) {
+    var rect = stage.getBoundingClientRect();
+    zoomAt(z.scale * factor, rect.left + rect.width / 2, rect.top + rect.height / 2);
+  }
+  function pointerList() {
+    return Object.keys(z.pointers).map(function (k) { return z.pointers[k]; });
+  }
+
+  overlay.querySelector(".zoom-close").addEventListener("click", closeZoom);
+  overlay.querySelector(".zoom-in").addEventListener("click", function () { zoomCenter(1.5); });
+  overlay.querySelector(".zoom-out").addEventListener("click", function () { zoomCenter(1 / 1.5); });
+  stage.addEventListener("wheel", function (e) {
+    e.preventDefault();
+    zoomAt(z.scale * Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY);
+  }, { passive: false });
+  stage.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+  img.addEventListener("dragstart", function (e) { e.preventDefault(); });
+
+  stage.addEventListener("pointerdown", function (e) {
+    stage.setPointerCapture(e.pointerId);
+    z.pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+    var list = pointerList();
+    if (list.length === 1) {
+      z.downAt = Date.now(); z.downX = e.clientX; z.downY = e.clientY;
+      z.moved = 0; z.downOnImg = e.target === img;
+    } else if (list.length === 2) {
+      z.pinchDist = Math.hypot(list[0].x - list[1].x, list[0].y - list[1].y);
+      z.pinchScale = z.scale;
+      z.moved = 999; /* pinca nao e toque: nao fecha nem alterna */
+    }
+  });
+  stage.addEventListener("pointermove", function (e) {
+    var prev = z.pointers[e.pointerId];
+    if (!prev) return;
+    var dx = e.clientX - prev.x, dy = e.clientY - prev.y;
+    z.pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+    var list = pointerList();
+    if (list.length === 2 && z.pinchDist > 0) {
+      var dist = Math.hypot(list[0].x - list[1].x, list[0].y - list[1].y);
+      zoomAt(z.pinchScale * (dist / z.pinchDist),
+        (list[0].x + list[1].x) / 2, (list[0].y + list[1].y) / 2);
+    } else if (list.length === 1) {
+      z.moved += Math.abs(dx) + Math.abs(dy);
+      if (z.scale > 1) { z.x += dx; z.y += dy; apply(); }
+    }
+  });
+  function pointerEnd(e) {
+    var wasPinching = pointerList().length >= 2;
+    delete z.pointers[e.pointerId];
+    if (wasPinching) { z.pinchDist = 0; return; }
+    var isTap = Date.now() - z.downAt < 400 && z.moved < 12 &&
+      Math.hypot(e.clientX - z.downX, e.clientY - z.downY) < 12;
+    if (!isTap) return;
+    if (!z.downOnImg) { closeZoom(); return; } /* tocou fora da imagem */
+    var now = Date.now();
+    if (now - z.lastTapAt < 350) { /* toque duplo na imagem */
+      z.lastTapAt = 0;
+      zoomAt(z.scale > 1 ? 1 : 2.5, e.clientX, e.clientY);
+    } else {
+      z.lastTapAt = now;
+    }
+  }
+  stage.addEventListener("pointerup", pointerEnd);
+  stage.addEventListener("pointercancel", function (e) {
+    delete z.pointers[e.pointerId];
+    z.pinchDist = 0;
+  });
+  window.addEventListener("resize", apply);
+  overlay.querySelector(".zoom-close").focus();
+}
+
 /* ===== ações (delegação) ===== */
 document.addEventListener("click", function (e) {
   var target = e.target.closest ? e.target.closest("[data-action]") : null;
   if (!target) return;
   var action = target.getAttribute("data-action");
 
-  if (action === "tab") { goTab(target.getAttribute("data-tab")); }
+  if (action === "zoom-logo") {
+    e.stopPropagation();
+    openZoom(APP_LOGO_SRC, "Logo do Cadastro da Igreja", "Cadastro da Igreja");
+  }
+  else if (action === "zoom-photo") {
+    e.stopPropagation(); /* foto amplia; nao abre a ficha */
+    var zp = findPerson(target.getAttribute("data-id"));
+    if (zp && zp.photoUrl) openZoom(zp.photoUrl, "Foto de " + zp.fullName, zp.fullName);
+  }
+  else if (action === "tab") { goTab(target.getAttribute("data-tab")); }
   else if (action === "open-pending") { openPendingApprovals(); }
   else if (action === "new") { openForm(null); }
   else if (action === "open") { openPerson(target.getAttribute("data-id")); }
@@ -3903,6 +4088,7 @@ document.addEventListener("click", function (e) {
 });
 
 document.addEventListener("keydown", function (e) {
+  if (e.key === "Escape" && zoomState) { closeZoom(); return; }
   if (e.key === "Escape" && state.showChurchSwitcher &&
       (isApproved() || myRole() === "pendente")) { closeChurchSwitcher(); return; }
   if (e.key === "Escape" && state.showAppInfo) { closeAppInfo(); return; }
