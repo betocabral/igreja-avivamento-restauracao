@@ -49,7 +49,7 @@
   nav.tabs button{
     position:relative;flex:1;min-height:56px;border-radius:12px;padding:6px 4px;
     display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
-    font-size:15px;font-weight:600;color:var(--dim);
+    font-size:15px;font-weight:600;color:var(--dim);text-align:center;overflow-wrap:anywhere;
   }
   nav.tabs button.active{background:#f3e7c3;box-shadow:inset 0 0 0 1px #e0cd92;color:var(--accent-bright)}
   nav.tabs .badge{
@@ -400,7 +400,7 @@ var sb = (window.supabase && window.supabase.createClient)
 /* versao do app: comecou em 1.0.1 em 21/12/2026; subir o numero a cada
    atualizacao futura (1.0.2, 1.0.3, ...). A data de criacao e fixa e
    NUNCA muda. */
-var APP_VERSION = "1.1.4";
+var APP_VERSION = "1.1.5";
 var APP_CREATION_DATE = "21 de dezembro de 2026";
 var STATUSES = ["Membro", "Congregado", "Visitante", "Novo convertido", "Criança"];
 var MINISTRIES = ["Louvor", "Mídia", "Intercessão", "Infantil", "Diaconato", "Pastoral", "Líder de Célula", "Supervisor", "Teatro", "Voluntário", "Outro"];
@@ -964,7 +964,7 @@ function renderTabs() {
     { key: "inicio", label: "Início", icon: I.home },
     { key: "pessoas", label: "Pessoas", icon: I.users },
     { key: "aniversarios", label: "Aniversários", icon: I.cake, badge: birthdaysToday || 0 },
-    { key: "visitantes", label: "Visitantes", icon: I.heart, badge: pending || 0 }
+    { key: "visitantes", label: "Visitantes/Contato", icon: I.heart, badge: pending || 0 }
   ];
   /* aba Conta so para administradores; editor/leitor nao veem a aba e
      ganham um botao Sair discreto no cabecalho, para nao ficarem presos */
@@ -1143,7 +1143,7 @@ function birthdaysHtml() {
 
 function visitorsHtml() {
   var list = visitorsList();
-  var html = '<main class="page narrow"><h1 class="font-display">Visitantes e novos convertidos</h1>' +
+  var html = '<main class="page narrow"><h1 class="font-display">Visitantes/Contato</h1>' +
     '<p class="dim" style="margin-top:8px;font-size:19px">Quem chegou há pouco e merece um contato de boas-vindas.</p>';
   if (list.length === 0) {
     html += '<div class="empty"><p class="dim">Nenhum visitante ou novo convertido cadastrado no momento.</p>' +
