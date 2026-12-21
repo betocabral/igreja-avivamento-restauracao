@@ -379,7 +379,7 @@ var sb = (window.supabase && window.supabase.createClient)
 /* versao do app: comecou em 1.0.1 em 21/12/2026; subir o numero a cada
    atualizacao futura (1.0.2, 1.0.3, ...). A data de criacao e fixa e
    NUNCA muda. */
-var APP_VERSION = "1.0.3";
+var APP_VERSION = "1.0.4";
 var APP_CREATION_DATE = "21 de dezembro de 2026";
 var STATUSES = ["Membro", "Congregado", "Visitante", "Novo convertido", "Criança"];
 var MINISTRIES = ["Louvor", "Mídia", "Intercessão", "Infantil", "Diaconato", "Pastoral", "Líder de Célula", "Supervisor", "Teatro", "Outro"];
@@ -461,6 +461,12 @@ function normalizedRole(v) {
 }
 function myRole() { return normalizedRole(state.profile && state.profile.papel); }
 function canEdit() { return myRole() === "admin" || myRole() === "editor"; }
+/* REGRA: somente administradores gerenciam usuarios — aprovar, recusar,
+   promover, rebaixar e remover o acesso de um usuario ou de outro
+   administrador. Editor/leitor nao veem lista de usuarios nem nenhum
+   botao de gerenciar acesso (na aba Conta so tem Informacoes sobre o
+   app e Sair), e as funcoes que gravam (setRole, refuseUser,
+   removeAccess) conferem isAdmin() antes de qualquer escrita. */
 function isAdmin() { return myRole() === "admin"; }
 function isApproved() {
   return ["admin", "editor", "leitor"].indexOf(myRole()) !== -1;
@@ -2077,7 +2083,16 @@ function accountHtml() {
     '<div class="sync-line"><span style="display:inline-flex;align-items:center;gap:6px">' + I.cloud +
       (state.syncing ? "Sincronizando…" :
         "Sincronizado na nuvem" + (state.lastSync ? " · atualizado às " + state.lastSync : "")) +
-      '</span><button type="button" class="link-btn" data-action="refresh">' + I.refresh + " Atualizar</button></div>";
+      "</span>" +
+      /* editor/leitor na aba Conta: so Informacoes sobre o app e Sair */
+      (isAdmin()
+        ? '<button type="button" class="link-btn" data-action="refresh">' + I.refresh + " Atualizar</button>"
+        : "") +
+      "</div>";
+  if (!isAdmin()) {
+    html += '<p class="dim" style="margin-top:16px;font-size:18px">Somente administradores podem ' +
+      "aprovar, promover, rebaixar ou remover o acesso de usuários.</p>";
+  }
   if (isAdmin()) {
     var pend = pendingProfiles();
     var admins = adminProfiles();
@@ -2194,7 +2209,8 @@ function accountHtml() {
           '</span><span class="role-badge">Administrador</span></li>';
       }).join("") + "</ul></section>" +
       '<section class="block"><h2 class="font-display gold">Usuários aprovados</h2>' +
-      '<p class="dim" style="margin-top:10px;font-size:18px">Para tirar o acesso de alguém — ' +
+      '<p class="dim" style="margin-top:10px;font-size:18px">Somente administradores podem remover ' +
+        "o acesso de um usuário ou de outro administrador. Para tirar o acesso de alguém — " +
         "administrador, editor ou leitor — toque em <strong>Remover acesso</strong> no cartão da " +
         "pessoa e confirme. O acesso cai na hora, no aparelho dela também.</p>" +
       '<div class="stack">' + others.map(userCard).join("") + "</div></section>";
@@ -2327,6 +2343,7 @@ function renderPendingBanner() {
 }
 function openPendingApprovals() {
   hideToast();
+  if (!isAdmin()) return; /* aprovar usuarios e so para administradores */
   state.form = null;
   state.tab = "conta";
   state.screen = { kind: "tabs" };
@@ -2792,7 +2809,8 @@ document.addEventListener("click", function (e) {
     refuseUser(target.getAttribute("data-id"));
   }
   else if (action === "remove-access-ask") {
-    state.removeAccessId = target.getAttribute("data-id");
+    /* so administrador abre a confirmacao de remover acesso */
+    state.removeAccessId = isAdmin() ? target.getAttribute("data-id") : null;
     render();
   }
   else if (action === "remove-access-cancel") {
@@ -2954,7 +2972,9 @@ function fetchRefusedIds() {
     .catch(function () { return null; });
 }
 /* grava a lista de recusados relendo antes, para um administrador nao
-   apagar a recusa feita por outro ao mesmo tempo */
+   apagar a recusa feita por outro ao mesmo tempo. Ajudante interno:
+   so e chamado por refuseUser, setRole e removeAccess, que conferem
+   isAdmin() antes de gravar qualquer coisa. */
 function updateRefusedIds(addId, removeId) {
   return fetchRefusedIds().then(function (current) {
     var list = (current !== null ? current : state.refusedIds).slice();
@@ -3116,6 +3136,7 @@ function applyProfile(profile, opts) {
     state.people = [];
     state.profiles = [];
     state.refusedIds = [];
+    state.removeAccessId = null;
     resetProfilesNoticeState();
     state.form = null;
     state.showCard = false;
@@ -3138,6 +3159,14 @@ function applyProfile(profile, opts) {
   }
   if (oldPapel !== profile.papel) {
     /* papel trocou entre admin/editor/leitor com o app aberto */
+    if (!isAdmin()) {
+      /* deixou de ser administrador: a lista de usuarios e qualquer
+         confirmacao de remover acesso somem na hora deste aparelho */
+      state.profiles = [];
+      state.refusedIds = [];
+      state.removeAccessId = null;
+      resetProfilesNoticeState();
+    }
     if (!canEdit() && state.screen.kind === "form") {
       state.form = null;
       state.screen = { kind: "tabs" };
