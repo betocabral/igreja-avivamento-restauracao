@@ -281,10 +281,10 @@
   .role-note-warn{color:#8a4a12;font-weight:600}
   .admin-list{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
   .admin-list li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;border:1px solid var(--border);background:var(--surface);border-radius:12px;padding:12px 16px;font-size:18px;overflow-wrap:anywhere}
-  #pending-users{scroll-margin-top:calc(190px + env(safe-area-inset-top,0px))}
+  #pending-users{scroll-margin-top:calc(var(--tabs-h,73px) + 117px)}
   /* aviso grande de pessoa nova aguardando aprovacao: so para administradores,
      fica visivel (abaixo das abas) ate a pessoa ser aprovada */
-  #pending-banner{position:sticky;top:calc(73px + env(safe-area-inset-top,0px));z-index:29;max-width:1024px;margin:0 auto;padding:0 16px}
+  #pending-banner{position:sticky;top:var(--tabs-h,73px);z-index:29;max-width:1024px;margin:0 auto;padding:0 16px}
   #pending-banner:empty{display:none}
   .pending-banner{
     display:flex;align-items:center;gap:14px;width:100%;margin-top:12px;text-align:left;
@@ -398,7 +398,7 @@ var sb = (window.supabase && window.supabase.createClient)
 /* versao do app: comecou em 1.0.1 em 21/12/2026; subir o numero a cada
    atualizacao futura (1.0.2, 1.0.3, ...). A data de criacao e fixa e
    NUNCA muda. */
-var APP_VERSION = "1.1.6";
+var APP_VERSION = "1.1.7";
 var APP_CREATION_DATE = "21 de dezembro de 2026";
 var STATUSES = ["Membro", "Congregado", "Visitante", "Novo convertido", "Criança"];
 var MINISTRIES = ["Louvor", "Mídia", "Intercessão", "Infantil", "Diaconato", "Pastoral", "Líder de Célula", "Supervisor", "Teatro", "Voluntário", "Outro"];
@@ -409,6 +409,7 @@ var STATUS_CLASS = {
 };
 
 var signedPhotoCache = {}; /* caminho no bucket -> URL assinada */
+var signedPhotoExpiry = {}; /* caminho -> quando o link assinado vence (ms) */
 function statusToDb(v) { return v === "Criança" ? "Crianca" : v; }
 function statusFromDb(v) { return v === "Crianca" ? "Criança" : (v || "Visitante"); }
 function normalizeBaptismPhotos(v) {
@@ -592,6 +593,7 @@ var state = {
   removeAccessId: null, /* cartao com a confirmacao "Remover acesso" aberta */
   removeAccessBusy: false,
   birthdaySentBusyId: null, /* aniversariante com o OK sendo salvo na nuvem */
+  deleteBusy: false, /* exclusao de cadastro em andamento (sem toque duplo) */
   pdfBusy: null,   /* "card" | "cadastro" enquanto gera o PDF */
   baptismBusy: false,
   baptismError: "",
@@ -687,6 +689,7 @@ function exportCsv(people) {
     "Batizado no Espírito Santo", "Ministério", "Célula/Grupo", "Observações"];
   function cell(v) {
     var s = v === true ? "Sim" : v === false ? "Não" : (v == null ? "" : String(v));
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; /* nao vira formula no Excel */
     return '"' + s.replace(/"/g, '""') + '"';
   }
   var lines = people.map(function (p) {
@@ -941,6 +944,12 @@ function filteredPeople() {
     return false;
   });
 }
+function currentPerson() {
+  if (state.screen.kind === "form" && state.form && state.form.id) {
+    return findPerson(state.form.id);
+  }
+  return findPerson(state.screen.id);
+}
 function findPerson(id) {
   for (var i = 0; i < state.people.length; i++) {
     if (String(state.people[i].id) === String(id)) return state.people[i];
@@ -986,6 +995,10 @@ function renderTabs() {
   }).join("") + (isAdmin() ? "" :
     '<button type="button" data-action="logout" aria-label="Sair da conta">' +
     I.logout + "<span>Sair</span></button>");
+  var header = document.querySelector("header.top");
+  if (header && header.offsetHeight) {
+    document.documentElement.style.setProperty("--tabs-h", header.offsetHeight + "px");
+  }
 }
 
 /* logo aprovada do app (ficha, lapis e igrejinha em cinza e dourado) */
@@ -1009,7 +1022,7 @@ function homeHtml() {
   var stats = [
     { label: "Pessoas", value: people.length, tab: "pessoas" },
     { label: "Membros", value: people.filter(function (p) { return p.status === "Membro"; }).length, tab: "pessoas" },
-    { label: "Visitantes", value: people.filter(function (p) { return p.status === "Visitante"; }).length, tab: "visitantes" }
+    { label: "Visitantes", value: visitorsList().length, tab: "visitantes" }
   ];
   var pending = visitorsList().filter(function (p) { return !p.visitorContactedAt; }).slice(0, 3);
   var fams = familiesList();
@@ -1332,8 +1345,11 @@ function detailHtml(p) {
       esc(p.fullName) + "?</p>" +
       '<p class="dim" style="margin-top:4px">Essa ação não pode ser desfeita.</p>' +
       '<div class="row">' +
-        '<button type="button" class="btn btn-danger" data-action="delete-yes">Sim, excluir</button>' +
-        '<button type="button" class="btn btn-plain" data-action="delete-cancel">Cancelar</button>' +
+        '<button type="button" class="btn btn-danger" data-action="delete-yes"' +
+          (state.deleteBusy ? " disabled" : "") + ">" +
+          (state.deleteBusy ? "Excluindo…" : "Sim, excluir") + "</button>" +
+        '<button type="button" class="btn btn-plain" data-action="delete-cancel"' +
+          (state.deleteBusy ? " disabled" : "") + ">Cancelar</button>" +
       "</div></div>";
   }
   return html + "</div></main>";
@@ -2486,6 +2502,7 @@ function openPendingApprovals() {
   state.screen = { kind: "tabs" };
   state.confirmDelete = false;
   state.showCard = false;
+  state.showAppInfo = false;
   state.baptismLightbox = null;
   state.baptismConfirmDelete = null;
   state.baptismError = "";
@@ -2496,6 +2513,13 @@ function openPendingApprovals() {
 function render() {
   /* re-renderizar com o formulario aberto nunca apaga o que foi digitado */
   if (state.screen.kind === "form" && state.form) syncFormFromDom();
+  /* sincronizacao de fundo nao rouba o foco nem o cursor de quem esta
+     digitando na busca ou no nome da igreja */
+  var activeEl = document.activeElement;
+  var focusId = activeEl && (activeEl.id === "search" || activeEl.id === "church-name-input")
+    ? activeEl.id : null;
+  var focusSel = focusId && typeof activeEl.selectionStart === "number"
+    ? [activeEl.selectionStart, activeEl.selectionEnd] : null;
   renderTabs();
   renderPendingBanner();
   var app = document.getElementById("app");
@@ -2556,6 +2580,15 @@ function render() {
     bindAccount();
   } else {
     app.innerHTML = visitorsHtml();
+  }
+  if (focusId) {
+    var restored = document.getElementById(focusId);
+    if (restored) {
+      restored.focus();
+      if (focusSel && restored.setSelectionRange) {
+        try { restored.setSelectionRange(focusSel[0], focusSel[1]); } catch (e) {}
+      }
+    }
   }
 }
 function goTab(tab) {
@@ -2745,6 +2778,7 @@ function deleteBaptismPhoto(person, path) {
       target.baptismPhotos = newPhotos;
       target.baptismPhotoUrls = newPhotos.map(function (x) { return signedPhotoCache[x] || null; });
       delete signedPhotoCache[path];
+      delete signedPhotoExpiry[path];
       sb.storage.from("fotos").remove([path]);
       state.baptismBusy = false;
       state.baptismConfirmDelete = null;
@@ -2847,6 +2881,30 @@ function bindForm() {
       if (el) el.focus();
       return;
     }
+    var invalid = null;
+    if (f.birthDate && f.birthDate > todayISO()) {
+      invalid = ["birthDate", "A data de nascimento está no futuro. Confira a data."];
+    } else if (f.baptizedWater && f.baptismDate && f.baptismDate > todayISO()) {
+      invalid = ["baptismDate", "A data do batismo está no futuro. Confira a data."];
+    } else if (f.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())) {
+      invalid = ["email", "Informe um e-mail válido ou deixe o campo vazio."];
+    } else if (f.phone.trim()) {
+      var phoneDigits = f.phone.replace(/\D/g, "");
+      var phoneOk = phoneDigits.length === 10 || phoneDigits.length === 11 ||
+        ((phoneDigits.length === 12 || phoneDigits.length === 13) &&
+          phoneDigits.indexOf("55") === 0);
+      if (!phoneOk) {
+        invalid = ["phone", "Confira o telefone/WhatsApp: informe DDD + número " +
+          "(ex.: (85) 99999-9999) ou deixe o campo vazio."];
+      }
+    }
+    if (invalid) {
+      state.formError = invalid[1];
+      render();
+      var badEl = document.getElementById("f-" + invalid[0]);
+      if (badEl) badEl.focus();
+      return;
+    }
     state.saving = true;
     state.formError = "";
     render();
@@ -2939,7 +2997,8 @@ document.addEventListener("click", function (e) {
           if (res.error) { showNotice(friendlyError(res.error)); return; }
           person.visitorContactedAt = novoContato;
           render();
-        });
+        })
+        .catch(function (err) { showNotice(friendlyError(err)); });
     }
   }
   else if (action === "birthday-sent") {
@@ -2948,6 +3007,13 @@ document.addEventListener("click", function (e) {
   else if (action === "app-info") { openAppInfo(); }
   else if (action === "app-info-close") { closeAppInfo(); }
   else if (action === "auth-mode") {
+    var authForm = document.getElementById("auth-form");
+    if (authForm) {
+      var authData = new FormData(authForm);
+      state.authEmail = String(authData.get("authEmail") || "").trim();
+      var typedNome = String(authData.get("authNome") || "").trim();
+      if (typedNome) state.authNome = typedNome;
+    }
     state.authMode = target.getAttribute("data-mode");
     state.authError = ""; state.authMsg = "";
     render();
@@ -2976,9 +3042,15 @@ document.addEventListener("click", function (e) {
   else if (action === "delete-cancel") { state.confirmDelete = false; render(); }
   else if (action === "delete-yes") {
     var victim = findPerson(state.screen.id);
-    if (!victim || !isAdmin()) { state.confirmDelete = false; render(); return; }
+    if (!victim || !isAdmin() || state.deleteBusy) {
+      if (!victim || !isAdmin()) { state.confirmDelete = false; render(); }
+      return;
+    }
+    state.deleteBusy = true;
+    render();
     sb.from("people").delete().eq("id", victim.id).then(function (res) {
-      if (res.error) { showNotice(friendlyError(res.error)); return; }
+      state.deleteBusy = false;
+      if (res.error) { showNotice(friendlyError(res.error)); render(); return; }
       var victimPhotos = (victim.baptismPhotos || []).slice();
       if (victim.photoPath) victimPhotos.push(victim.photoPath);
       if (victimPhotos.length) sb.storage.from("fotos").remove(victimPhotos);
@@ -2986,6 +3058,10 @@ document.addEventListener("click", function (e) {
       state.confirmDelete = false;
       showNotice("Cadastro de " + victim.fullName + " excluído.");
       goTab("pessoas");
+    }).catch(function (err) {
+      state.deleteBusy = false;
+      showNotice(friendlyError(err));
+      render();
     });
   }
   else if (action === "baptism-add") {
@@ -3021,7 +3097,7 @@ document.addEventListener("click", function (e) {
     render();
   }
   else if (action === "baptism-lightbox-next") {
-    var lp = findPerson(state.screen.id);
+    var lp = currentPerson();
     if (lp && state.baptismLightbox < (lp.baptismPhotos || []).length - 1) state.baptismLightbox += 1;
     render();
   }
@@ -3031,7 +3107,7 @@ document.addEventListener("click", function (e) {
   }
   else if (action === "baptism-delete-cancel") { state.baptismConfirmDelete = null; render(); }
   else if (action === "baptism-delete-yes") {
-    var dp = findPerson(state.screen.id);
+    var dp = currentPerson();
     if (dp) deleteBaptismPhoto(dp, target.getAttribute("data-path"));
   }
   else if (action === "card") { openCard(); }
@@ -3053,7 +3129,7 @@ document.addEventListener("keydown", function (e) {
   if (e.key === "Escape") { state.baptismLightbox = null; render(); }
   else if (e.key === "ArrowLeft" && state.baptismLightbox > 0) { state.baptismLightbox -= 1; render(); }
   else if (e.key === "ArrowRight") {
-    var kp = findPerson(state.screen.id);
+    var kp = currentPerson();
     if (kp && state.baptismLightbox < (kp.baptismPhotos || []).length - 1) {
       state.baptismLightbox += 1; render();
     }
@@ -3071,13 +3147,20 @@ function dataUrlToBlob(dataUrl) {
 }
 function signPaths(allPaths) {
   var paths = [];
+  var renewBefore = Date.now() + 5 * 60 * 1000; /* renova 5 min antes de vencer */
   (allPaths || []).forEach(function (path) {
-    if (path && !signedPhotoCache[path] && paths.indexOf(path) === -1) paths.push(path);
+    if (path && paths.indexOf(path) === -1 &&
+        (!signedPhotoCache[path] || (signedPhotoExpiry[path] || 0) < renewBefore)) {
+      paths.push(path);
+    }
   });
   if (!paths.length) return Promise.resolve();
   return sb.storage.from("fotos").createSignedUrls(paths, 3600).then(function (res) {
     (res.data || []).forEach(function (item) {
-      if (item.signedUrl) signedPhotoCache[item.path] = item.signedUrl;
+      if (item.signedUrl) {
+        signedPhotoCache[item.path] = item.signedUrl;
+        signedPhotoExpiry[item.path] = Date.now() + 3600 * 1000;
+      }
     });
   }).catch(function () {});
 }
@@ -3453,7 +3536,7 @@ function setRole(id, papel) {
         showNotice(who + (wasPending ? " aprovado(a) como " : " agora é ") + ROLE_LABEL[papel] + ".");
       }
       render();
-    });
+    }).catch(function (err) { showNotice(friendlyError(err)); });
   }
   if (wasAdmin && papel !== "admin") {
     /* rebaixar administrador: confere no banco antes, para nunca deixar
@@ -3560,18 +3643,29 @@ function removeAccess(id) {
   doRemove();
 }
 
+function resetSessionState() {
+  enteredUserId = null;
+  enteringPromise = null;
+  state.user = null; state.profile = null; state.profiles = []; state.people = [];
+  state.refusedIds = []; resetProfilesNoticeState(); hideToast();
+  state.tab = "inicio"; state.screen = { kind: "tabs" }; state.form = null;
+  state.showAppInfo = false; state.showCard = false; state.removeAccessId = null;
+  state.confirmDelete = false; state.deleteBusy = false;
+  state.search = ""; state.statusFilter = ""; state.ministryFilter = ""; state.familyFilter = "";
+  state.churchNameDraft = null; state.churchNameError = ""; state.formError = "";
+  state.baptismLightbox = null; state.baptismConfirmDelete = null; state.baptismError = "";
+  signedPhotoCache = {}; signedPhotoExpiry = {};
+  state.authMode = "entrar"; state.authError = ""; state.authMsg = "";
+}
 function doLogout() {
   manualLogout = true;
-  sb.auth.signOut().then(function () {
-    enteredUserId = null;
-    enteringPromise = null;
+  sb.auth.signOut().catch(function () { /* sem rede: limpa a tela mesmo assim */ })
+  .then(function () {
     if (realtimeChannel) {
       try { sb.removeChannel(realtimeChannel); } catch (e) {}
       realtimeChannel = null;
     }
-    state.user = null; state.profile = null; state.profiles = []; state.people = []; resetProfilesNoticeState(); hideToast();
-    state.tab = "inicio"; state.screen = { kind: "tabs" }; state.form = null; state.showAppInfo = false; state.removeAccessId = null;
-    state.authMode = "entrar"; state.authError = ""; state.authMsg = "";
+    resetSessionState();
     render();
   });
 }
@@ -3655,9 +3749,7 @@ if (sb) {
         }
         /* TOKEN_REFRESHED/USER_UPDATED: continua logado, nada muda na tela */
       } else if (event === "SIGNED_OUT") {
-        enteredUserId = null;
-        enteringPromise = null;
-        state.user = null; state.profile = null; state.profiles = []; state.people = []; resetProfilesNoticeState(); hideToast();
+        resetSessionState();
         state.authReady = true;
         if (!manualLogout) {
           state.authError = "Sua sessão terminou. Entre de novo com seu e-mail e senha.";
