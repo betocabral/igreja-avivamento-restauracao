@@ -215,6 +215,26 @@
     header.top,#toast,.no-print{display:none !important}
     body{background:#fff;color:#000}
   }
+  /* fotos do batismo */
+  .baptism-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:12px}
+  @media(min-width:640px){.baptism-grid{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}}
+  .baptism-item{position:relative;border:1px solid var(--border);border-radius:16px;overflow:hidden;background:var(--surface-2)}
+  .baptism-thumb{display:block;width:100%;padding:0;min-height:0}
+  .baptism-thumb img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
+  .baptism-missing{aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;color:var(--dim);padding:16px;text-align:center;font-size:17px}
+  .baptism-del{position:absolute;top:8px;right:8px;width:48px;height:48px;min-height:48px;border-radius:999px;background:rgba(11,9,6,.9);border:1px solid var(--danger);color:var(--danger);display:flex;align-items:center;justify-content:center}
+  .baptism-confirm{padding:12px}
+  .baptism-confirm .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .baptism-confirm .row .btn{flex:1;min-height:52px;padding:8px 10px}
+  .baptism-empty{margin-top:12px;border:1px dashed var(--border);border-radius:16px;padding:24px;text-align:center;font-size:19px;color:var(--dim)}
+  .baptism-add{width:100%;min-height:60px;font-size:19px;margin-top:16px}
+  .lightbox{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.96);display:flex;flex-direction:column;padding:16px;padding-bottom:max(16px,env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+  .lightbox-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .lightbox-img-wrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:16px 0}
+  .lightbox-img-wrap img{max-width:100%;max-height:100%;object-fit:contain;border-radius:12px}
+  .lightbox-nav{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .lightbox-nav .btn{flex:1;min-height:56px;font-size:19px}
+  .lightbox-count{font-size:19px;font-weight:600;color:var(--dim);white-space:nowrap}
   /* conta / login / administração */
   .auth-wrap{max-width:560px;margin:0 auto;padding:32px 16px 64px}
   .auth-card{margin-top:28px;border:1px solid var(--border);background:var(--surface);border-radius:24px;padding:28px 24px}
@@ -272,7 +292,16 @@ var STATUS_CLASS = {
 var signedPhotoCache = {}; /* caminho no bucket -> URL assinada */
 function statusToDb(v) { return v === "Criança" ? "Crianca" : v; }
 function statusFromDb(v) { return v === "Crianca" ? "Criança" : (v || "Visitante"); }
+function normalizeBaptismPhotos(v) {
+  var arr = v;
+  if (typeof arr === "string") {
+    try { arr = JSON.parse(arr); } catch (e) { arr = []; }
+  }
+  if (!Array.isArray(arr)) return [];
+  return arr.filter(function (x) { return typeof x === "string" && x; }).slice(0, 5);
+}
 function rowToPerson(r) {
+  var baptismPhotos = normalizeBaptismPhotos(r.fotos_batismo);
   return {
     id: r.id, fullName: r.nome || "", nickname: r.apelido || null,
     birthDate: r.nascimento || null, sex: r.sexo || null,
@@ -286,6 +315,8 @@ function rowToPerson(r) {
     cellGroup: r.celula || null, notes: r.observacoes || null,
     photoPath: r.foto_url || null,
     photoUrl: r.foto_url ? (signedPhotoCache[r.foto_url] || null) : null,
+    baptismPhotos: baptismPhotos,
+    baptismPhotoUrls: baptismPhotos.map(function (path) { return signedPhotoCache[path] || null; }),
     visitorContactedAt: r.ultimo_contato || null,
     createdAt: r.created_at || null
   };
@@ -317,6 +348,7 @@ function friendlyError(err) {
   if (/Failed to fetch|NetworkError|network/i.test(m)) return "Sem conexão com a internet. Verifique o Wi-Fi ou os dados móveis e tente de novo.";
   if (/row-level security|permission|policy/i.test(m)) return "Sua conta ainda não tem permissão para isso. Peça a aprovação do administrador.";
   if (/duplicate key/i.test(m)) return "Esse cadastro já existe.";
+  if (/fotos_batismo|schema cache/i.test(m)) return "A área de Fotos do Batismo ainda está sendo preparada no banco de dados. Tente de novo daqui a pouco.";
   return "Algo não deu certo: " + (m || "erro desconhecido") + ". Tente de novo.";
 }
 function canEdit() { return state.profile && (state.profile.papel === "admin" || state.profile.papel === "editor"); }
@@ -339,6 +371,10 @@ var state = {
   familyFilter: "",
   confirmDelete: false,
   showCard: false,
+  baptismBusy: false,
+  baptismError: "",
+  baptismConfirmDelete: null,
+  baptismLightbox: null,
   form: null,      /* estado do formulário em edição */
   formError: ""
 };
@@ -749,6 +785,73 @@ function fieldHtml(label, value) {
   return '<div class="field"><p class="fl">' + esc(label) + '</p><p class="fv">' + esc(value) + "</p></div>";
 }
 
+function baptismSectionHtml(p) {
+  var photos = p.baptismPhotos || [];
+  var urls = p.baptismPhotoUrls || [];
+  var full = photos.length >= 5;
+  var html = '<h2 class="font-display gold" style="margin-top:32px">Fotos do Batismo</h2>' +
+    '<p class="dim" style="margin-top:4px">' + photos.length + " de 5 fotos" +
+    (photos.length ? " · toque em uma foto para ampliar" : "") + "</p>";
+  if (state.baptismError) {
+    html += '<p class="form-error" role="alert" style="margin-top:12px">' + esc(state.baptismError) + "</p>";
+  }
+  if (photos.length) {
+    html += '<div class="baptism-grid">' + photos.map(function (path, i) {
+      var confirming = state.baptismConfirmDelete === path;
+      return '<div class="baptism-item">' +
+        '<button type="button" class="baptism-thumb" data-action="baptism-open" data-index="' + i +
+          '" aria-label="Ampliar foto ' + (i + 1) + " do batismo de " + esc(p.fullName) + '">' +
+          (urls[i]
+            ? '<img src="' + esc(urls[i]) + '" alt="Foto ' + (i + 1) + " do batismo de " + esc(p.fullName) + '" loading="lazy">'
+            : '<span class="baptism-missing">Foto ' + (i + 1) + "</span>") +
+        "</button>" +
+        (canEdit() && !confirming
+          ? '<button type="button" class="baptism-del" data-action="baptism-delete-ask" data-path="' + esc(path) +
+            '" aria-label="Excluir foto ' + (i + 1) + ' do batismo"' + (state.baptismBusy ? " disabled" : "") + ">" + I.trash + "</button>"
+          : "") +
+        (confirming
+          ? '<div class="baptism-confirm"><p style="font-size:18px;font-weight:600">Excluir esta foto?</p>' +
+            '<div class="row">' +
+              '<button type="button" class="btn btn-danger" data-action="baptism-delete-yes" data-path="' + esc(path) + '"' +
+                (state.baptismBusy ? " disabled" : "") + ">" + (state.baptismBusy ? "Excluindo…" : "Sim, excluir") + "</button>" +
+              '<button type="button" class="btn btn-plain" data-action="baptism-delete-cancel">Cancelar</button>' +
+            "</div></div>"
+          : "") +
+      "</div>";
+    }).join("") + "</div>";
+  } else {
+    html += '<div class="baptism-empty">Nenhuma foto do batismo ainda.</div>';
+  }
+  if (canEdit()) {
+    html += '<button type="button" class="btn btn-gold baptism-add" data-action="baptism-add"' +
+      (full || state.baptismBusy ? " disabled" : "") + ">" + I.camera + " " +
+      (state.baptismBusy ? "Enviando fotos…" : full ? "Limite de 5 fotos atingido" : "Adicionar fotos do batismo") +
+      "</button>" +
+      '<input type="file" id="baptism-input" accept="image/*" multiple aria-label="Escolher fotos do batismo da galeria ou da câmera" class="sr-only">';
+    if (full) {
+      html += '<p class="dim" style="margin-top:10px;text-align:center">Limite de 5 fotos por pessoa. ' +
+        "Exclua uma foto para adicionar outra.</p>";
+    }
+  }
+  return html;
+}
+function baptismLightboxHtml(p) {
+  var photos = p.baptismPhotos || [];
+  var urls = p.baptismPhotoUrls || [];
+  var idx = Math.max(0, Math.min(state.baptismLightbox || 0, photos.length - 1));
+  if (!photos.length) return "";
+  return '<div class="lightbox" data-action="baptism-lightbox-bg" role="dialog" aria-label="Foto do batismo de ' + esc(p.fullName) + '">' +
+    '<div class="lightbox-bar"><span class="lightbox-count">Foto ' + (idx + 1) + " de " + photos.length + "</span>" +
+      '<button type="button" class="btn btn-plain" data-action="baptism-lightbox-close">Fechar</button></div>' +
+    '<div class="lightbox-img-wrap">' + (urls[idx]
+      ? '<img src="' + esc(urls[idx]) + '" alt="Foto ' + (idx + 1) + " do batismo de " + esc(p.fullName) + '">'
+      : '<p class="dim" style="font-size:19px;text-align:center">Não consegui carregar esta foto agora. Feche e atualize a lista.</p>') + "</div>" +
+    '<div class="lightbox-nav">' +
+      '<button type="button" class="btn btn-plain" data-action="baptism-lightbox-prev"' + (idx === 0 ? " disabled" : "") + ">Anterior</button>" +
+      '<button type="button" class="btn btn-plain" data-action="baptism-lightbox-next"' +
+        (idx >= photos.length - 1 ? " disabled" : "") + ">Próxima</button>" +
+    "</div></div>";
+}
 function detailHtml(p) {
   var age = ageOf(p.birthDate);
   var isVisitor = p.status === "Visitante" || p.status === "Novo convertido";
@@ -807,6 +910,8 @@ function detailHtml(p) {
     fieldHtml("Ministério", p.ministry) +
     fieldHtml("Célula / Grupo", p.cellGroup) +
     "</div>";
+
+  html += baptismSectionHtml(p);
 
   if (p.notes) {
     html += '<h2 class="font-display gold" style="margin-top:32px">Observações pastorais</h2>' +
@@ -1180,7 +1285,9 @@ function render() {
     var p = findPerson(state.screen.id);
     if (!p) { state.screen = { kind: "tabs" }; render(); return; }
     app.innerHTML = detailHtml(p);
-    if (state.showCard) modal.innerHTML = cardModalHtml(p);
+    bindDetail();
+    if (state.baptismLightbox !== null) modal.innerHTML = baptismLightboxHtml(p);
+    else if (state.showCard) modal.innerHTML = cardModalHtml(p);
   } else if (state.tab === "inicio") {
     app.innerHTML = homeHtml();
   } else if (state.tab === "pessoas") {
@@ -1199,6 +1306,9 @@ function goTab(tab) {
   state.screen = { kind: "tabs" };
   state.confirmDelete = false;
   state.showCard = false;
+  state.baptismLightbox = null;
+  state.baptismConfirmDelete = null;
+  state.baptismError = "";
   render();
   window.scrollTo(0, 0);
 }
@@ -1206,6 +1316,9 @@ function openPerson(id) {
   state.screen = { kind: "detail", id: id };
   state.confirmDelete = false;
   state.showCard = false;
+  state.baptismLightbox = null;
+  state.baptismConfirmDelete = null;
+  state.baptismError = "";
   render();
   window.scrollTo(0, 0);
 }
@@ -1249,6 +1362,137 @@ function bindPeople() {
   }
 }
 
+function compressImageFile(file, maxDim) {
+  return new Promise(function (resolve, reject) {
+    var url = URL.createObjectURL(file);
+    var img = new Image();
+    img.onload = function () {
+      var scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+      var canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(img.width * scale));
+      canvas.height = Math.max(1, Math.round(img.height * scale));
+      var ctx = canvas.getContext("2d");
+      URL.revokeObjectURL(url);
+      if (!ctx || !canvas.toBlob) { reject(new Error("imagem")); return; }
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      canvas.toBlob(function (blob) {
+        if (blob) resolve(blob); else reject(new Error("imagem"));
+      }, "image/jpeg", 0.85);
+    };
+    img.onerror = function () { URL.revokeObjectURL(url); reject(new Error("imagem")); };
+    img.src = url;
+  });
+}
+function uploadBaptismPhotos(person, fileList) {
+  if (!canEdit() || state.baptismBusy) return;
+  var files = Array.prototype.slice.call(fileList || []);
+  if (!files.length) return;
+  var current = (person.baptismPhotos || []).slice();
+  var remaining = 5 - current.length;
+  if (remaining <= 0) {
+    showNotice("Limite de 5 fotos por pessoa atingido. Exclua uma foto para adicionar outra.");
+    return;
+  }
+  var overflow = files.length > remaining;
+  var toSend = files.slice(0, remaining);
+  var sentPaths = [];
+  var failures = 0;
+  state.baptismBusy = true;
+  state.baptismError = "";
+  state.baptismConfirmDelete = null;
+  render();
+  var chain = Promise.resolve();
+  toSend.forEach(function (file, i) {
+    chain = chain.then(function () {
+      return compressImageFile(file, 1600).then(function (blob) {
+        var path = state.user.id + "/batismo/" + person.id + "/" +
+          Date.now() + "-" + i + "-" + Math.random().toString(36).slice(2, 8) + ".jpg";
+        return sb.storage.from("fotos").upload(path, blob, { contentType: "image/jpeg", upsert: false })
+          .then(function (res) {
+            if (res.error) throw res.error;
+            sentPaths.push(path);
+          });
+      }).catch(function () { failures += 1; });
+    });
+  });
+  chain.then(function () {
+    if (!sentPaths.length) {
+      state.baptismBusy = false;
+      state.baptismError = "Não consegui enviar essa(s) foto(s). Tente outra imagem da galeria ou da câmera.";
+      render();
+      return;
+    }
+    var fresh = findPerson(person.id) || person;
+    var newPhotos = (fresh.baptismPhotos || []).concat(sentPaths).slice(0, 5);
+    return sb.from("people").update({ fotos_batismo: newPhotos }).eq("id", person.id)
+      .then(function (res) {
+        if (res.error) {
+          sb.storage.from("fotos").remove(sentPaths);
+          throw res.error;
+        }
+        return signPaths(sentPaths).then(function () {
+          var target = findPerson(person.id) || person;
+          target.baptismPhotos = newPhotos;
+          target.baptismPhotoUrls = newPhotos.map(function (path) {
+            return signedPhotoCache[path] || null;
+          });
+          state.baptismBusy = false;
+          render();
+          var msg = sentPaths.length === 1
+            ? "Foto do batismo adicionada."
+            : sentPaths.length + " fotos do batismo adicionadas.";
+          if (overflow) {
+            msg += " Limite de 5 fotos por pessoa: o restante não foi enviado.";
+          }
+          if (failures) {
+            msg += " " + failures + (failures === 1 ? " foto não conseguiu" : " fotos não conseguiram") + " ser enviada" + (failures === 1 ? "" : "s") + ".";
+          }
+          showNotice(msg);
+        });
+      });
+  }).catch(function (err) {
+    state.baptismBusy = false;
+    state.baptismError = friendlyError(err);
+    render();
+    showNotice(state.baptismError);
+  });
+}
+function deleteBaptismPhoto(person, path) {
+  if (!canEdit() || state.baptismBusy) return;
+  var newPhotos = (person.baptismPhotos || []).filter(function (x) { return x !== path; });
+  state.baptismBusy = true;
+  state.baptismError = "";
+  render();
+  sb.from("people").update({ fotos_batismo: newPhotos }).eq("id", person.id)
+    .then(function (res) {
+      if (res.error) throw res.error;
+      var target = findPerson(person.id) || person;
+      target.baptismPhotos = newPhotos;
+      target.baptismPhotoUrls = newPhotos.map(function (x) { return signedPhotoCache[x] || null; });
+      delete signedPhotoCache[path];
+      sb.storage.from("fotos").remove([path]);
+      state.baptismBusy = false;
+      state.baptismConfirmDelete = null;
+      state.baptismLightbox = null;
+      render();
+      showNotice("Foto do batismo excluída.");
+    }).catch(function (err) {
+      state.baptismBusy = false;
+      state.baptismError = friendlyError(err);
+      render();
+      showNotice(state.baptismError);
+    });
+}
+function bindDetail() {
+  var input = document.getElementById("baptism-input");
+  if (!input) return;
+  input.addEventListener("change", function () {
+    var files = input.files;
+    var person = findPerson(state.screen.id);
+    if (person && files && files.length) uploadBaptismPhotos(person, files);
+    input.value = "";
+  });
+}
 function bindForm() {
   var form = document.getElementById("person-form");
   if (!form) return;
@@ -1332,7 +1576,7 @@ document.addEventListener("click", function (e) {
   if (action === "tab") { goTab(target.getAttribute("data-tab")); }
   else if (action === "new") { openForm(null); }
   else if (action === "open") { openPerson(target.getAttribute("data-id")); }
-  else if (action === "back") { state.screen = { kind: "tabs" }; state.showCard = false; render(); window.scrollTo(0, 0); }
+  else if (action === "back") { state.screen = { kind: "tabs" }; state.showCard = false; state.baptismLightbox = null; state.baptismConfirmDelete = null; state.baptismError = ""; render(); window.scrollTo(0, 0); }
   else if (action === "edit") {
     var p = findPerson(state.screen.id);
     if (p) openForm(p);
@@ -1408,12 +1652,46 @@ document.addEventListener("click", function (e) {
     if (!victim || !isAdmin()) { state.confirmDelete = false; render(); return; }
     sb.from("people").delete().eq("id", victim.id).then(function (res) {
       if (res.error) { showNotice(friendlyError(res.error)); return; }
-      if (victim.photoPath) sb.storage.from("fotos").remove([victim.photoPath]);
+      var victimPhotos = (victim.baptismPhotos || []).slice();
+      if (victim.photoPath) victimPhotos.push(victim.photoPath);
+      if (victimPhotos.length) sb.storage.from("fotos").remove(victimPhotos);
       state.people = state.people.filter(function (x) { return x.id !== victim.id; });
       state.confirmDelete = false;
       showNotice("Cadastro de " + victim.fullName + " excluído.");
       goTab("pessoas");
     });
+  }
+  else if (action === "baptism-add") {
+    var bInput = document.getElementById("baptism-input");
+    if (bInput) bInput.click();
+  }
+  else if (action === "baptism-open") {
+    state.baptismLightbox = Number(target.getAttribute("data-index")) || 0;
+    render();
+  }
+  else if (action === "baptism-lightbox-close") { state.baptismLightbox = null; render(); }
+  else if (action === "baptism-lightbox-bg") {
+    if (e.target === target || (e.target.classList && e.target.classList.contains("lightbox-img-wrap"))) {
+      state.baptismLightbox = null; render();
+    }
+  }
+  else if (action === "baptism-lightbox-prev") {
+    if (state.baptismLightbox > 0) state.baptismLightbox -= 1;
+    render();
+  }
+  else if (action === "baptism-lightbox-next") {
+    var lp = findPerson(state.screen.id);
+    if (lp && state.baptismLightbox < (lp.baptismPhotos || []).length - 1) state.baptismLightbox += 1;
+    render();
+  }
+  else if (action === "baptism-delete-ask") {
+    state.baptismConfirmDelete = target.getAttribute("data-path");
+    render();
+  }
+  else if (action === "baptism-delete-cancel") { state.baptismConfirmDelete = null; render(); }
+  else if (action === "baptism-delete-yes") {
+    var dp = findPerson(state.screen.id);
+    if (dp) deleteBaptismPhoto(dp, target.getAttribute("data-path"));
   }
   else if (action === "card") { state.showCard = true; render(); }
   else if (action === "card-close") { state.showCard = false; render(); }
@@ -1426,6 +1704,18 @@ document.addEventListener("click", function (e) {
   }
 });
 
+document.addEventListener("keydown", function (e) {
+  if (state.baptismLightbox === null) return;
+  if (e.key === "Escape") { state.baptismLightbox = null; render(); }
+  else if (e.key === "ArrowLeft" && state.baptismLightbox > 0) { state.baptismLightbox -= 1; render(); }
+  else if (e.key === "ArrowRight") {
+    var kp = findPerson(state.screen.id);
+    if (kp && state.baptismLightbox < (kp.baptismPhotos || []).length - 1) {
+      state.baptismLightbox += 1; render();
+    }
+  }
+});
+
 /* ===== Supabase: login, perfis, pessoas, fotos, sincronização ===== */
 function dataUrlToBlob(dataUrl) {
   var parts = dataUrl.split(",");
@@ -1435,10 +1725,10 @@ function dataUrlToBlob(dataUrl) {
   for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
   return new Blob([arr], { type: mime });
 }
-function signPhotos(rows) {
+function signPaths(allPaths) {
   var paths = [];
-  rows.forEach(function (r) {
-    if (r.foto_url && !signedPhotoCache[r.foto_url] && paths.indexOf(r.foto_url) === -1) paths.push(r.foto_url);
+  (allPaths || []).forEach(function (path) {
+    if (path && !signedPhotoCache[path] && paths.indexOf(path) === -1) paths.push(path);
   });
   if (!paths.length) return Promise.resolve();
   return sb.storage.from("fotos").createSignedUrls(paths, 3600).then(function (res) {
@@ -1446,6 +1736,14 @@ function signPhotos(rows) {
       if (item.signedUrl) signedPhotoCache[item.path] = item.signedUrl;
     });
   }).catch(function () {});
+}
+function signPhotos(rows) {
+  var paths = [];
+  rows.forEach(function (r) {
+    if (r.foto_url) paths.push(r.foto_url);
+    normalizeBaptismPhotos(r.fotos_batismo).forEach(function (path) { paths.push(path); });
+  });
+  return signPaths(paths);
 }
 function loadPeople() {
   return sb.from("people").select("*").order("nome").then(function (res) {
