@@ -490,7 +490,7 @@ var sb = (window.supabase && window.supabase.createClient)
 /* versao do app: comecou em 1.0.1 em 21/12/2026; subir o numero a cada
    atualizacao futura (1.0.2, 1.0.3, ...). A data de criacao e fixa e
    NUNCA muda. */
-var APP_VERSION = "1.4.6"; /* sem linha divisoria entre Escola do Avivamento e Escola de Ministro (as outras linhas ficam) */
+var APP_VERSION = "1.4.7"; /* filiacao da crianca com 2 linhas Contato: (celulares dos pais) apos Pai:/Mae: */
 var APP_CREATION_DATE = "21 de dezembro de 2026";
 var STATUSES = ["Membro", "Congregado", "Visitante", "Novo convertido", "Criança"];
 var MINISTRIES = ["Louvor", "Mídia", "Intercessão", "Infantil", "Diaconato", "Pastoral", "Líder de Célula", "Supervisor", "Teatro", "Voluntário", "Outro"];
@@ -518,17 +518,25 @@ function formatCep(v) {
   var d = String(v || "").replace(/\D/g, "").slice(0, 8);
   return d.length > 5 ? d.slice(0, 5) + "-" + d.slice(5) : d;
 }
-/* Filiacao da crianca: a caixa ja abre com "Pai: " numa linha e
-   "Mae: " na outra, pra so completar os nomes. Valor ja salvo aparece
-   como esta, sem duplicar. Ao salvar, linha so com o rotulo (sem nome)
-   nao vai pro banco: modelo vazio vira null e nao aparece na carteirinha. */
-var FILIACAO_TEMPLATE = "Pai: \nMãe: ";
+/* Filiacao da crianca: a caixa ja abre com "Pai: ", "Mae: " e duas
+   linhas "Contato: " (os 2 celulares dos pais), pra so completar.
+   Valor ja salvo nao duplica: mantem o que tem e so ganha as linhas
+   Contato: que ainda faltarem (ate 2). Ao salvar, linha so com o
+   rotulo (sem nome/numero) nao vai pro banco: modelo vazio vira null
+   e nao aparece na ficha, no PDF nem na carteirinha. */
+var FILIACAO_TEMPLATE = "Pai: \nMãe: \nContato: \nContato: ";
 function filiacaoFieldValue(v) {
-  return String(v || "").trim() ? v : FILIACAO_TEMPLATE;
+  var value = String(v || "").trim() ? String(v).replace(/\s+$/, "") : "";
+  if (!value) return FILIACAO_TEMPLATE;
+  var contatos = value.split(/\r?\n/).filter(function (l) {
+    return /^\s*contato\s*:/i.test(l);
+  }).length;
+  while (contatos < 2) { value += "\nContato: "; contatos += 1; }
+  return value;
 }
 function cleanFiliacao(v) {
   var lines = String(v || "").split(/\r?\n/).map(function (l) { return l.trim(); })
-    .filter(function (l) { return l && !/^(pai|mãe|mae)\s*:?$/i.test(l); });
+    .filter(function (l) { return l && !/^(pai|mãe|mae|contato)\s*:?$/i.test(l); });
   return lines.length ? lines.join("\n") : null;
 }
 /* endereco completo da ficha/PDF: rua, numero, bairro, cidade e CEP */
@@ -1875,8 +1883,8 @@ function formHtml() {
       }).join("") + "</div></div>" +
     (f.status === "Criança"
       ? '<div><label class="flabel" for="f-filiacao">Filiação:</label>' +
-        '<textarea class="input" id="f-filiacao" name="filiacao" rows="3" ' +
-        'placeholder="Pai: nome do pai&#10;Mãe: nome da mãe">' +
+        '<textarea class="input" id="f-filiacao" name="filiacao" rows="5" ' +
+        'placeholder="Pai: nome do pai&#10;Mãe: nome da mãe&#10;Contato: celular&#10;Contato: celular">' +
         esc(filiacaoFieldValue(f.filiacao)) + "</textarea></div>"
       : "") +
     '<div class="form-grid">' +
@@ -2012,8 +2020,8 @@ function cardPageHtml(p) {
     ["Batismo nas águas", baptismLabel(p)]
   ];
   if (p.entryDate) cells.push(["Na igreja desde", formatDate(p.entryDate)]);
-  /* crianca: no lugar de Familia, a Filiacao com os nomes dos pais,
-     ocupando a largura toda pra caber Pai numa linha e Mae na outra */
+  /* crianca: no lugar de Familia, a Filiacao com os nomes dos pais e
+     os Contatos, ocupando a largura toda (cada um na sua linha) */
   if (p.status === "Criança") {
     if (p.filiacao) cells.push(["Filiação:", p.filiacao, true]);
   } else if (p.familyName) cells.push(["Família", p.familyName]);
@@ -2109,22 +2117,27 @@ function drawAppMark(ctx, x, y, size, logoImg) {
   ctx.drawImage(logoImg, x, y, size, size);
   ctx.restore();
 }
+/* quebra respeitando as linhas ja escritas (ex.: Filiacao com Pai:,
+   Mae: e Contato: cada um na sua linha na ficha em PDF) */
 function wrapCanvasText(ctx, text, maxWidth) {
-  var words = String(text || "").split(/\s+/).filter(Boolean);
-  var lines = [], line = "";
-  words.forEach(function (word) {
-    while (ctx.measureText(word).width > maxWidth && word.length > 1) {
-      var cut = word.length - 1;
-      while (cut > 1 && ctx.measureText(word.slice(0, cut)).width > maxWidth) cut -= 1;
-      if (line) { lines.push(line); line = ""; }
-      lines.push(word.slice(0, cut));
-      word = word.slice(cut);
-    }
-    var test = line ? line + " " + word : word;
-    if (ctx.measureText(test).width <= maxWidth || !line) line = test;
-    else { lines.push(line); line = word; }
+  var lines = [];
+  String(text || "").split(/\r?\n/).forEach(function (part) {
+    var words = part.split(/\s+/).filter(Boolean);
+    var line = "";
+    words.forEach(function (word) {
+      while (ctx.measureText(word).width > maxWidth && word.length > 1) {
+        var cut = word.length - 1;
+        while (cut > 1 && ctx.measureText(word.slice(0, cut)).width > maxWidth) cut -= 1;
+        if (line) { lines.push(line); line = ""; }
+        lines.push(word.slice(0, cut));
+        word = word.slice(cut);
+      }
+      var test = line ? line + " " + word : word;
+      if (ctx.measureText(test).width <= maxWidth || !line) line = test;
+      else { lines.push(line); line = word; }
+    });
+    if (line) lines.push(line);
   });
-  if (line) lines.push(line);
   return lines.length ? lines : [""];
 }
 function drawCoverImage(ctx, img, x, y, w, h) {
@@ -2221,8 +2234,8 @@ function drawCardCanvas(p, photoImg, logoImg) {
     ["Batismo nas águas", baptismLabel(p)]
   ];
   if (p.entryDate) cells.push(["Na igreja desde", formatDate(p.entryDate)]);
-  /* crianca: no lugar de Familia, a Filiacao com os nomes dos pais,
-     na largura toda (Pai numa linha, Mae na outra) */
+  /* crianca: no lugar de Familia, a Filiacao com os nomes dos pais e
+     os Contatos, na largura toda (cada um na sua linha) */
   if (p.status === "Criança") {
     if (p.filiacao) cells.push(["Filiação:", p.filiacao, true]);
   } else if (p.familyName) cells.push(["Família", p.familyName]);
@@ -2259,7 +2272,7 @@ function drawCardCanvas(p, photoImg, logoImg) {
     return { rows: rows, total: total, baseH: baseH, lineH: lineH, valueSize: valueSize };
   }
   var layout = layoutCells(37);
-  [33, 29].forEach(function (size) {
+  [33, 29, 25].forEach(function (size) {
     if (y + layout.total > H - 70) layout = layoutCells(size);
   });
   var rowY = y;
