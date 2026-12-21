@@ -103,7 +103,7 @@
   .welcome .btn{margin-top:24px;min-height:56px;padding:12px 32px;font-size:19px}
 
   .stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:24px}
-  @media(min-width:1024px){.stats{grid-template-columns:repeat(3,1fr)}}
+  @media(min-width:1024px){.stats{grid-template-columns:repeat(4,1fr)}}
   .stat{border:1px solid var(--border);background:var(--surface);box-shadow:var(--shadow);border-radius:24px;padding:20px;text-align:left;min-height:110px}
   .stat .num{display:block;font-size:52px;line-height:1.1;background:var(--gold-text);-webkit-background-clip:text;background-clip:text;color:transparent}
   .stat .lbl{display:block;margin-top:4px;font-size:17px;font-weight:600;color:var(--dim)}
@@ -488,7 +488,7 @@ var sb = (window.supabase && window.supabase.createClient)
 /* versao do app: comecou em 1.0.1 em 21/12/2026; subir o numero a cada
    atualizacao futura (1.0.2, 1.0.3, ...). A data de criacao e fixa e
    NUNCA muda. */
-var APP_VERSION = "1.4.0"; /* carteirinha de crianca: no lugar de Familia aparece Filiacao com os nomes dos pais (previa e PDF); campo Filiacao ja abre com "Pai: " numa linha e "Mae: " na outra */
+var APP_VERSION = "1.4.1"; /* inicio: quarto cartao Criancas com a contagem de status Crianca da igreja atual, igual aos outros cartoes */
 var APP_CREATION_DATE = "21 de dezembro de 2026";
 var STATUSES = ["Membro", "Congregado", "Visitante", "Novo convertido", "Criança"];
 var MINISTRIES = ["Louvor", "Mídia", "Intercessão", "Infantil", "Diaconato", "Pastoral", "Líder de Célula", "Supervisor", "Teatro", "Voluntário", "Outro"];
@@ -1333,7 +1333,8 @@ function homeHtml() {
   var stats = [
     { label: "Pessoas", value: people.length, tab: "pessoas" },
     { label: "Membros", value: people.filter(function (p) { return p.status === "Membro"; }).length, tab: "pessoas" },
-    { label: "Visitantes", value: visitorsList().length, tab: "visitantes" }
+    { label: "Visitantes", value: visitorsList().length, tab: "visitantes" },
+    { label: "Crianças", value: people.filter(function (p) { return p.status === "Criança"; }).length, tab: "pessoas" }
   ];
   var pending = visitorsList().filter(function (p) { return !p.visitorContactedAt; }).slice(0, 3);
   var fams = familiesList();
