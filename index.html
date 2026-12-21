@@ -347,23 +347,37 @@
   .church-name-save{width:100%;min-height:64px;font-size:21px;margin-top:16px}
   /* informacoes sobre o app (aba Conta): botao grande + painel, letras grandes */
   .app-info-btn{width:100%;min-height:64px;font-size:21px;font-weight:700;margin-top:28px}
-  /* painel de informacoes: acima de tudo (abas, aviso de pendente e toast),
-     comeca pelo topo e rola no proprio fundo, para aparecer inteiro no
-     celular; o Fechar fica grudado embaixo, sempre alcancavel */
-  .modal-bg.app-info-bg{z-index:90;align-items:flex-start;overflow-y:auto;-webkit-overflow-scrolling:touch}
-  .app-info-bg .modal{max-height:none;overflow:visible;margin:auto 0}
-  .app-info-bg .modal-actions{position:sticky;bottom:0;padding:12px 0 4px;background:linear-gradient(180deg,rgba(35,38,43,0),rgba(35,38,43,.55) 45%)}
-  .app-info-card{border:2px solid #b3872c;background:linear-gradient(150deg,#ffffff 0%,#eef0f2 55%,#e2e6eb 100%);border-radius:24px;padding:28px 24px;box-shadow:0 24px 60px rgba(35,38,43,.35);text-align:center}
-  .app-info-card .logo{width:132px;height:132px;border-radius:50%;object-fit:cover;box-shadow:0 4px 16px rgba(35,38,43,.20)}
-  .app-info-card h2{font-size:34px;margin-top:16px}
-  .app-info-rows{margin-top:22px;text-align:left;display:flex;flex-direction:column;gap:10px}
-  .app-info-row{background:rgba(255,255,255,.72);border:1px solid var(--border-gold);border-radius:16px;padding:14px 16px;font-size:20px;line-height:1.4;overflow-wrap:anywhere}
-  .app-info-row .fl{display:block;font-size:15px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--dim)}
+  /* painel de informacoes: no MEIO da tela, centralizado na vertical e
+     na horizontal, acima de tudo (abas, aviso de pendente e toast).
+     O cartao rola por dentro se a tela for baixa, e o Fechar fica
+     sempre visivel embaixo do cartao, fora da area que rola. */
+  .modal-bg.app-info-bg{
+    z-index:90;align-items:center;justify-content:center;
+    padding:16px;overscroll-behavior:contain;
+    padding-bottom:max(16px,env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  .app-info-bg .modal{
+    width:100%;max-width:560px;margin:auto;
+    max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);
+    display:flex;flex-direction:column;overflow:visible;
+  }
+  .app-info-bg .modal-actions{flex:0 0 auto;margin-top:12px}
+  .app-info-card{
+    flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
+    overscroll-behavior:contain;
+    border:2px solid #b3872c;background:linear-gradient(150deg,#ffffff 0%,#eef0f2 55%,#e2e6eb 100%);
+    border-radius:24px;padding:22px 20px;box-shadow:0 24px 60px rgba(35,38,43,.35);text-align:center;
+  }
+  .app-info-card .logo{width:96px;height:96px;border-radius:50%;object-fit:cover;box-shadow:0 4px 16px rgba(35,38,43,.20)}
+  .app-info-card h2{font-size:33px;margin-top:10px}
+  .app-info-rows{margin-top:16px;text-align:left;display:flex;flex-direction:column;gap:8px}
+  .app-info-row{background:rgba(255,255,255,.72);border:1px solid var(--border-gold);border-radius:16px;padding:10px 14px;font-size:20px;line-height:1.35;overflow-wrap:anywhere}
+  .app-info-row .fl{display:block;font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--dim)}
   .app-info-row strong{font-size:21px}
-  .app-info-cap{margin-top:22px;text-align:left}
+  .app-info-cap{margin-top:16px;text-align:left}
   .app-info-cap h3{font-size:24px;margin:0}
-  .app-info-cap ul{margin:12px 0 0;padding-left:26px;font-size:20px;line-height:1.5;display:flex;flex-direction:column;gap:10px}
-  .app-info-note{margin-top:16px;text-align:left;font-size:19px;line-height:1.5;color:var(--dim)}
+  .app-info-cap ul{margin:8px 0 0;padding-left:26px;font-size:19px;line-height:1.4;display:flex;flex-direction:column;gap:6px}
+  .app-info-note{margin-top:12px;text-align:left;font-size:18px;line-height:1.45;color:var(--dim)}
   @media(max-width:480px){nav.tabs button{font-size:13px;padding:6px 1px}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -396,7 +410,7 @@ var sb = (window.supabase && window.supabase.createClient)
 /* versao do app: comecou em 1.0.1 em 21/12/2026; subir o numero a cada
    atualizacao futura (1.0.2, 1.0.3, ...). A data de criacao e fixa e
    NUNCA muda. */
-var APP_VERSION = "1.0.8";
+var APP_VERSION = "1.0.9";
 var APP_CREATION_DATE = "21 de dezembro de 2026";
 var STATUSES = ["Membro", "Congregado", "Visitante", "Novo convertido", "Criança"];
 var MINISTRIES = ["Louvor", "Mídia", "Intercessão", "Infantil", "Diaconato", "Pastoral", "Líder de Célula", "Supervisor", "Teatro", "Outro"];
@@ -2350,14 +2364,13 @@ function appInfoModalHtml() {
       '<div class="app-info-cap">' +
         '<h3 class="font-display gold">Quantos cadastros cabem?</h3>' +
         "<ul>" +
-          "<li><strong>Sem fotos:</strong> centenas de milhares de pessoas. Os dados ocupam quase nada.</li>" +
+          "<li><strong>Sem fotos:</strong> centenas de milhares de pessoas.</li>" +
           "<li><strong>Com foto principal:</strong> cerca de <strong>3 mil pessoas</strong>.</li>" +
           "<li><strong>Com foto principal + 5 fotos do batismo em todo mundo:</strong> cerca de " +
             "<strong>600 a 800 pessoas</strong>.</li>" +
         "</ul>" +
         '<p class="app-info-note">O limite do plano grátis são as fotos, não os cadastros. ' +
-          "Para uma igreja, isso aguenta por muito tempo. Se um dia encher, dá para aumentar o " +
-          "espaço sem perder nenhum cadastro.</p>" +
+          "Se um dia encher, dá para aumentar o espaço sem perder nenhum cadastro.</p>" +
       "</div>" +
     "</div>" +
     '<div class="modal-actions">' +
