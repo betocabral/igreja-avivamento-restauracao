@@ -195,11 +195,19 @@
     display:flex;align-items:center;justify-content:center;padding:16px;
     padding-bottom:max(16px,env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
   }
-  .modal{width:100%;max-width:512px}
+  .modal{width:100%;max-width:560px;max-height:calc(100dvh - 32px);overflow-y:auto}
   .id-card{border:2px solid var(--accent);background:#0b0906;border-radius:24px;padding:20px;box-shadow:0 24px 60px rgba(0,0,0,.6)}
-  .id-card .church{text-align:center;font-size:27px;color:var(--accent-bright)}
-  .id-card .sub{text-align:center;margin-top:4px;color:var(--dim)}
-  .id-card .who{margin-top:20px;display:flex;align-items:center;gap:16px}
+  .id-card .card-top{display:flex;align-items:center;gap:12px}
+  .id-card .card-top .flame{color:var(--accent);flex-shrink:0;display:flex}
+  .id-card .church{font-size:25px;line-height:1.2;color:var(--accent-bright)}
+  .id-card .sub{margin-top:2px;color:var(--dim)}
+  .id-card .who{margin-top:18px;padding-top:18px;border-top:1px solid var(--accent);display:flex;align-items:center;gap:16px}
+  .id-card .card-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;margin-top:18px}
+  .id-card .card-grid .fl{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--dim)}
+  .id-card .card-grid .fv{margin-top:2px;font-size:18px;overflow-wrap:anywhere}
+  .id-card .sign{margin-top:22px;text-align:center}
+  .id-card .sign .line{border-top:1px solid var(--dim);width:min(280px,80%);margin:0 auto}
+  .id-card .sign p{margin-top:6px;font-size:15px;color:var(--dim)}
   .modal-actions{margin-top:16px;display:flex;gap:12px;flex-wrap:wrap}
   .modal-actions .btn{flex:1;min-height:56px;font-size:19px}
 
@@ -371,6 +379,7 @@ var state = {
   familyFilter: "",
   confirmDelete: false,
   showCard: false,
+  pdfBusy: null,   /* "card" | "cadastro" enquanto gera o PDF */
   baptismBusy: false,
   baptismError: "",
   baptismConfirmDelete: null,
@@ -922,6 +931,16 @@ function detailHtml(p) {
       '<div class="stack">' + family.map(function (m) { return personRow(m); }).join("") + "</div>";
   }
 
+  html += '<h2 class="font-display gold" style="margin-top:32px">Exportar</h2>' +
+    '<div class="panel" style="margin-top:12px">' +
+      '<p style="font-size:19px">Baixe o cadastro completo de ' + esc(firstName(p)) +
+      " em PDF: foto, dados pessoais, família, vida na igreja" +
+      ((p.baptismPhotos || []).length ? " e fotos do batismo" : "") + ".</p>" +
+      '<button type="button" class="btn btn-gold" style="width:100%;min-height:60px;font-size:20px;margin-top:16px" ' +
+        'data-action="export-pdf"' + (state.pdfBusy ? " disabled" : "") + ">" + I.download + " " +
+        (state.pdfBusy === "cadastro" ? "Gerando PDF…" : "Exportar cadastro em PDF") + "</button>" +
+    "</div>";
+
   if (!isAdmin()) return html + "</main>";
   html += '<div class="danger-zone">';
   if (!state.confirmDelete) {
@@ -946,7 +965,8 @@ function emptyForm() {
     status: "Visitante", entryDate: todayISO(),
     baptizedWater: false, baptismDate: "", baptizedSpirit: false,
     ministry: "", cellGroup: "", notes: "", photoUrl: null, photoPath: null,
-    photoChanged: false, photoRemoved: false
+    photoChanged: false, photoRemoved: false,
+    pendingBaptism: [] /* fotos do batismo escolhidas antes de salvar (pessoa nova) */
   };
 }
 function formFromPerson(p) {
@@ -988,6 +1008,34 @@ function yesNo(label, name, value) {
     '<button type="button" data-action="yesno" data-name="' + name + '" data-value="0" aria-pressed="' + !value +
       '" class="' + (!value ? "active" : "") + '">Não</button>' +
     "</div></div>";
+}
+
+/* Fotos do Batismo dentro do formulario: editando, sobe na hora (sem salvar
+   antes); cadastrando pessoa nova, escolhe agora e sobe junto ao salvar. */
+function baptismQueueHtml(f) {
+  var pending = f.pendingBaptism || [];
+  var full = pending.length >= 5;
+  var html = '<div><h2 class="font-display gold">Fotos do Batismo</h2>' +
+    '<p class="dim" style="margin-top:4px">' + pending.length + " de 5 fotos" +
+    (pending.length ? "" : " · você pode escolher agora, elas sobem junto quando cadastrar") + "</p>";
+  if (pending.length) {
+    html += '<div class="baptism-grid">' + pending.map(function (item, i) {
+      return '<div class="baptism-item">' +
+        '<img src="' + esc(item.url) + '" alt="Foto ' + (i + 1) + ' do batismo escolhida" ' +
+          'style="display:block;width:100%;aspect-ratio:4/3;object-fit:cover">' +
+        '<button type="button" class="baptism-del" data-action="baptism-queue-remove" data-index="' + i +
+          '" aria-label="Remover foto ' + (i + 1) + ' do batismo escolhida">' + I.trash + "</button>" +
+      "</div>";
+    }).join("") + "</div>";
+  } else {
+    html += '<div class="baptism-empty">Nenhuma foto do batismo ainda.</div>';
+  }
+  html += '<button type="button" class="btn btn-gold baptism-add" data-action="baptism-queue-add"' +
+    (full ? " disabled" : "") + ">" + I.camera + " " +
+    (full ? "Limite de 5 fotos atingido" : "Adicionar fotos") + "</button>" +
+    '<input type="file" id="baptism-queue-input" accept="image/*" multiple ' +
+      'aria-label="Escolher fotos do batismo da galeria ou da câmera" class="sr-only"></div>';
+  return html;
 }
 
 function formHtml() {
@@ -1055,6 +1103,10 @@ function formHtml() {
       '<textarea class="input" id="f-notes" name="notes" rows="4" ' +
       'placeholder="Pedidos de oração, acompanhamento, visitas…">' + esc(f.notes) + "</textarea></div>" +
 
+    (isEdit && findPerson(f.id)
+      ? "<div>" + baptismSectionHtml(findPerson(f.id)) + "</div>"
+      : baptismQueueHtml(f)) +
+
     (state.formError ? '<p class="form-error" role="alert">' + esc(state.formError) + "</p>" : "") +
 
     '<div class="form-actions">' +
@@ -1065,91 +1117,618 @@ function formHtml() {
     "</form></main>";
 }
 
-/* ===== carteirinha ===== */
+/* ===== carteirinha e PDF (gerado no navegador, baixa .pdf de verdade) =====
+   A foto vem do Supabase (outro dominio): desenhar a URL assinada direto no
+   canvas contamina o canvas e o download falha em silencio. Por isso a foto
+   e baixada pelo proprio Supabase (blob, mesma origem) antes de desenhar;
+   se nao der, a carteirinha sai com as iniciais, mas o PDF sempre baixa. */
+function pdfFileSlug(name) {
+  var s = fold(name).replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  return s || "pessoa";
+}
+function fmtDateObj(d) {
+  return String(d.getDate()).padStart(2, "0") + "/" +
+    String(d.getMonth() + 1).padStart(2, "0") + "/" + d.getFullYear();
+}
+function cardDates() {
+  var issued = new Date();
+  var valid = new Date(issued.getFullYear() + 1, issued.getMonth(), issued.getDate());
+  return { issued: fmtDateObj(issued), valid: fmtDateObj(valid) };
+}
+function baptismLabel(p) {
+  return p.baptizedWater
+    ? "Sim" + (p.baptismDate ? " · " + formatDate(p.baptismDate) : "")
+    : "Não";
+}
+
 function cardModalHtml(p) {
-  var line2 = p.ministry || "";
+  var dates = cardDates();
+  var cells = [
+    ["Nascimento", p.birthDate ? formatDate(p.birthDate) : "—"],
+    ["Batismo nas águas", baptismLabel(p)]
+  ];
+  if (p.entryDate) cells.push(["Na igreja desde", formatDate(p.entryDate)]);
+  if (p.familyName) cells.push(["Família", p.familyName]);
+  cells.push(["Validade", dates.valid]);
+  cells.push(["Emitida em", dates.issued]);
   return '<div class="modal-bg" data-action="card-close-bg" role="dialog" aria-label="Carteirinha de ' + esc(p.fullName) + '">' +
     '<div class="modal"><div class="id-card">' +
-      '<p class="church font-display">Igreja Avivamento e Restauração</p>' +
-      '<p class="sub">Carteirinha de membro</p>' +
-      '<div class="who">' + avatarHtml(p, 104) + '<div style="min-width:0">' +
-        '<p style="font-size:22px;font-weight:700;line-height:1.25;overflow-wrap:anywhere">' + esc(p.fullName) + "</p>" +
-        '<p class="gold" style="margin-top:4px;font-size:19px">' + esc(p.status) + "</p>" +
-        (line2 ? '<p class="dim">' + esc(line2) + "</p>" : "") +
-        (p.entryDate ? '<p class="dim">Na igreja desde ' + formatDate(p.entryDate) + "</p>" : "") +
-        (p.familyName ? '<p class="dim">Família ' + esc(p.familyName) + "</p>" : "") +
+      '<div class="card-top"><span class="flame">' + I.flame + "</span><div>" +
+        '<p class="church font-display">Igreja Avivamento e Restauração</p>' +
+        '<p class="sub">Carteirinha de membro</p>' +
       "</div></div>" +
+      '<div class="who">' + avatarHtml(p, 104) + '<div style="min-width:0">' +
+        '<p style="font-size:23px;font-weight:700;line-height:1.25;overflow-wrap:anywhere">' + esc(p.fullName) + "</p>" +
+        '<p class="gold" style="margin-top:4px;font-size:19px">' + esc(p.status) +
+          (p.ministry ? " · " + esc(p.ministry) : "") + "</p>" +
+      "</div></div>" +
+      '<div class="card-grid">' + cells.map(function (c) {
+        return '<div><p class="fl">' + esc(c[0]) + '</p><p class="fv">' + esc(c[1]) + "</p></div>";
+      }).join("") + "</div>" +
+      '<div class="sign"><div class="line"></div><p>Assinatura do pastor</p></div>' +
     "</div>" +
     '<div class="modal-actions">' +
-      '<button type="button" class="btn btn-gold" data-action="card-download">' + I.download + " Baixar carteirinha</button>" +
+      '<button type="button" class="btn btn-gold" data-action="card-download"' +
+        (state.pdfBusy ? " disabled" : "") + ">" + I.download + " " +
+        (state.pdfBusy === "card" ? "Gerando PDF…" : "Baixar PDF") + "</button>" +
       '<button type="button" class="btn btn-plain" data-action="card-close">Fechar</button>' +
     "</div></div></div>";
 }
 
-function downloadCard(p) {
-  var W = 1012, H = 638;
+/* --- carregar imagem sem contaminar o canvas --- */
+function loadImageEl(src, crossOrigin) {
+  return new Promise(function (resolve) {
+    var img = new Image();
+    var done = false;
+    var timer = setTimeout(function () { if (!done) { done = true; resolve(null); } }, 10000);
+    img.onload = function () { if (!done) { done = true; clearTimeout(timer); resolve(img); } };
+    img.onerror = function () { if (!done) { done = true; clearTimeout(timer); resolve(null); } };
+    if (crossOrigin) img.crossOrigin = "anonymous";
+    img.src = src;
+  });
+}
+function loadStoredImage(path, url) {
+  function fromUrl() { return url ? loadImageEl(url, true) : Promise.resolve(null); }
+  if (path && sb && sb.storage) {
+    return sb.storage.from("fotos").download(path).then(function (res) {
+      if (res.error || !res.data) return fromUrl();
+      var objectUrl = URL.createObjectURL(res.data);
+      return loadImageEl(objectUrl, false).then(function (img) {
+        setTimeout(function () { URL.revokeObjectURL(objectUrl); }, 60000);
+        return img || fromUrl();
+      });
+    }).catch(fromUrl);
+  }
+  return fromUrl();
+}
+
+/* --- desenho em canvas --- */
+function roundRectPath(ctx, x, y, w, h, r) {
+  r = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+function drawFlame(ctx, x, y, size) {
+  var outer = "M12 3c1 3.5-3.5 5.2-3.5 9a3.5 3.5 0 0 0 7 0c0-1.2-.5-2.2-1.2-3.2 2 1.2 3.7 3.4 3.7 6A6 6 0 0 1 6 14.8C6 9.5 11 7.5 12 3Z";
+  var inner = "M12 11.5c.6 2-1.8 2.9-1.8 4.8a1.9 1.9 0 0 0 3.8 0c0-1-.5-1.7-1-2.4.2 1-.3 1.6-.8 1.9.3-1.5-.1-3.1-.2-4.3Z";
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(size / 24, size / 24);
+  try {
+    ctx.fillStyle = "#c9a227";
+    ctx.fill(new Path2D(outer));
+    ctx.fillStyle = "#e8c65a";
+    ctx.fill(new Path2D(inner));
+  } catch (e) { /* sem Path2D, a chama so nao aparece */ }
+  ctx.restore();
+}
+function wrapCanvasText(ctx, text, maxWidth) {
+  var words = String(text || "").split(/\s+/).filter(Boolean);
+  var lines = [], line = "";
+  words.forEach(function (word) {
+    while (ctx.measureText(word).width > maxWidth && word.length > 1) {
+      var cut = word.length - 1;
+      while (cut > 1 && ctx.measureText(word.slice(0, cut)).width > maxWidth) cut -= 1;
+      if (line) { lines.push(line); line = ""; }
+      lines.push(word.slice(0, cut));
+      word = word.slice(cut);
+    }
+    var test = line ? line + " " + word : word;
+    if (ctx.measureText(test).width <= maxWidth || !line) line = test;
+    else { lines.push(line); line = word; }
+  });
+  if (line) lines.push(line);
+  return lines.length ? lines : [""];
+}
+function drawCoverImage(ctx, img, x, y, w, h) {
+  var scale = Math.max(w / img.width, h / img.height);
+  var dw = img.width * scale, dh = img.height * scale;
+  ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+}
+function fitFont(ctx, text, weight, size, family, maxWidth) {
+  var s = size;
+  ctx.font = weight + " " + s + "px " + family;
+  while (s > 20 && ctx.measureText(text).width > maxWidth) {
+    s -= 2;
+    ctx.font = weight + " " + s + "px " + family;
+  }
+  return s;
+}
+
+function drawCardCanvas(p, photoImg) {
+  var W = 1518, H = 957; /* cartao 85,6 x 54 mm em alta resolucao */
   var canvas = document.createElement("canvas");
   canvas.width = W; canvas.height = H;
   var ctx = canvas.getContext("2d");
-  if (!ctx) return;
-  function roundRect(x, y, w, h, r) {
-    ctx.beginPath();
-    ctx.moveTo(x + r, y);
-    ctx.arcTo(x + w, y, x + w, y + h, r);
-    ctx.arcTo(x + w, y + h, x, y + h, r);
-    ctx.arcTo(x, y + h, x, y, r);
-    ctx.arcTo(x, y, x + w, y, r);
-    ctx.closePath();
-  }
-  ctx.fillStyle = "#0b0906"; roundRect(0, 0, W, H, 48); ctx.fill();
-  ctx.strokeStyle = "#c9a227"; ctx.lineWidth = 6; roundRect(18, 18, W - 36, H - 36, 38); ctx.stroke();
-  ctx.fillStyle = "#e8c65a"; ctx.textAlign = "center";
-  ctx.font = "54px Georgia, serif";
-  ctx.fillText("Igreja Avivamento e Restauração", W / 2, 105);
-  ctx.fillStyle = "#b8ab8e"; ctx.font = "30px system-ui, sans-serif";
-  ctx.fillText("Carteirinha de membro", W / 2, 155);
+  var dates = cardDates();
+  ctx.fillStyle = "#0b0906";
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = "#c9a227"; ctx.lineWidth = 6;
+  roundRectPath(ctx, 24, 24, W - 48, H - 48, 44); ctx.stroke();
+  ctx.strokeStyle = "rgba(201,162,39,.45)"; ctx.lineWidth = 2;
+  roundRectPath(ctx, 44, 44, W - 88, H - 88, 34); ctx.stroke();
 
-  var cx = 190, cy = 370, r = 115;
-  function finish(drewPhoto) {
-    if (!drewPhoto) {
-      ctx.fillStyle = "#201a14";
-      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#e8c65a"; ctx.font = "92px Georgia, serif"; ctx.textAlign = "center";
-      ctx.fillText(initials(p.fullName), cx, cy + 34);
-    }
-    ctx.strokeStyle = "#c9a227"; ctx.lineWidth = 5;
-    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
-    ctx.textAlign = "left";
-    ctx.fillStyle = "#f7f0dd"; ctx.font = "bold 52px system-ui, sans-serif";
-    var name = p.fullName.length > 26 ? p.fullName.slice(0, 25) + "…" : p.fullName;
-    ctx.fillText(name, 350, 320);
-    ctx.fillStyle = "#e8c65a"; ctx.font = "38px system-ui, sans-serif";
-    ctx.fillText(p.status, 350, 385);
-    ctx.fillStyle = "#b8ab8e"; ctx.font = "34px system-ui, sans-serif";
-    var line2 = p.ministry || "";
-    if (line2) ctx.fillText(line2, 350, 445);
-    if (p.entryDate) ctx.fillText("Na igreja desde " + formatDate(p.entryDate), 350, 505);
-    if (p.familyName) ctx.fillText("Família " + p.familyName, 350, 560);
-    if (canvas.toBlob) {
-      canvas.toBlob(function (blob) {
-        if (blob) downloadBlob(blob, "carteirinha-" + fold(p.fullName).replace(/\s+/g, "-") + ".png");
-      }, "image/png");
-    }
-  }
-  if (p.photoUrl) {
-    var img = new Image();
-    img.onload = function () {
-      ctx.save();
-      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.clip();
-      ctx.drawImage(img, cx - r, cy - r, r * 2, r * 2);
-      ctx.restore();
-      finish(true);
-    };
-    img.onerror = function () { finish(false); };
-    img.src = p.photoUrl;
+  drawFlame(ctx, 84, 62, 112);
+  ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+  ctx.fillStyle = "#e8c65a";
+  fitFont(ctx, "Igreja Avivamento e Restauração", "400", 64, 'Georgia, "Times New Roman", serif', W - 320);
+  ctx.fillText("Igreja Avivamento e Restauração", 228, 124);
+  ctx.fillStyle = "#b8ab8e";
+  ctx.font = "34px system-ui, sans-serif";
+  ctx.fillText("Carteirinha de membro", 232, 178);
+  ctx.strokeStyle = "#c9a227"; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(84, 222); ctx.lineTo(W - 84, 222); ctx.stroke();
+
+  /* foto (ou iniciais) */
+  var cx = 272, cy = 592, r = 182;
+  ctx.save();
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.clip();
+  if (photoImg) {
+    drawCoverImage(ctx, photoImg, cx - r, cy - r, r * 2, r * 2);
   } else {
-    finish(false);
+    ctx.fillStyle = "#201a14";
+    ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+    ctx.fillStyle = "#e8c65a";
+    ctx.font = "140px Georgia, serif";
+    ctx.textAlign = "center";
+    ctx.fillText(initials(p.fullName), cx, cy + 52);
+    ctx.textAlign = "left";
   }
+  ctx.restore();
+  ctx.strokeStyle = "#c9a227"; ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+
+  /* nome, status e dados */
+  var ix = 530, iw = W - ix - 84;
+  ctx.fillStyle = "#f7f0dd";
+  ctx.font = "bold 66px system-ui, sans-serif";
+  var nameLines = wrapCanvasText(ctx, p.fullName, iw).slice(0, 2);
+  var y = 322;
+  nameLines.forEach(function (line) { ctx.fillText(line, ix, y); y += 76; });
+  ctx.fillStyle = "#e8c65a";
+  ctx.font = "600 44px system-ui, sans-serif";
+  var statusLine = p.status + (p.ministry ? " · " + p.ministry : "");
+  fitFont(ctx, statusLine, "600", 44, "system-ui, sans-serif", iw);
+  ctx.fillText(statusLine, ix, y + 8);
+  y += 66;
+
+  var cells = [
+    ["Nascimento", p.birthDate ? formatDate(p.birthDate) : "—"],
+    ["Batismo nas águas", baptismLabel(p)]
+  ];
+  if (p.entryDate) cells.push(["Na igreja desde", formatDate(p.entryDate)]);
+  if (p.familyName) cells.push(["Família", p.familyName]);
+  cells.push(["Validade", dates.valid]);
+  cells.push(["Emitida em", dates.issued]);
+  var colW = (iw - 40) / 2;
+  cells.forEach(function (cell, i) {
+    var cellX = ix + (i % 2) * (colW + 40);
+    var cellY = y + Math.floor(i / 2) * 98;
+    ctx.fillStyle = "#b8ab8e";
+    ctx.font = "600 26px system-ui, sans-serif";
+    ctx.fillText(cell[0].toUpperCase(), cellX, cellY);
+    ctx.fillStyle = "#f7f0dd";
+    fitFont(ctx, cell[1], "400", 38, "system-ui, sans-serif", colW);
+    ctx.fillText(cell[1], cellX, cellY + 46);
+  });
+  var gridBottom = y + Math.ceil(cells.length / 2) * 98;
+
+  /* assinatura do pastor */
+  var signY = Math.max(gridBottom + 26, H - 118);
+  if (signY < H - 92) {
+    ctx.strokeStyle = "#b8ab8e"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(W - 520, signY); ctx.lineTo(W - 110, signY); ctx.stroke();
+    ctx.fillStyle = "#b8ab8e";
+    ctx.font = "26px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("Assinatura do pastor", W - 315, signY + 40);
+    ctx.textAlign = "left";
+  }
+  return canvas;
+}
+
+function personExportSections(p) {
+  var age = ageOf(p.birthDate);
+  var address = [p.address, p.neighborhood, p.city].filter(Boolean).join(" · ");
+  function keep(list) {
+    return list.filter(function (f) { return f[1] !== null && f[1] !== undefined && f[1] !== ""; });
+  }
+  return [
+    { title: "Dados pessoais", fields: keep([
+      ["Nome completo", p.fullName, true],
+      ["Apelido", p.nickname],
+      ["Nascimento", p.birthDate
+        ? formatDate(p.birthDate) + (age !== null ? " (" + age + (age === 1 ? " ano" : " anos") + ")" : "")
+        : null],
+      ["Sexo", p.sex],
+      ["Estado civil", p.maritalStatus],
+      ["CPF", p.cpf],
+      ["Telefone / WhatsApp", p.phone],
+      ["E-mail", p.email, true],
+      ["Endereço", address || null, true],
+      ["Família", p.familyName ? "Família " + p.familyName : null]
+    ]) },
+    { title: "Vida na igreja", fields: keep([
+      ["Status", p.status],
+      ["Data de entrada", p.entryDate ? formatDate(p.entryDate) : null],
+      ["Batismo nas águas", baptismLabel(p)],
+      ["Batismo no Espírito Santo", p.baptizedSpirit ? "Sim" : "Não"],
+      ["Ministério", p.ministry],
+      ["Célula / Grupo", p.cellGroup],
+      ["Contato de boas-vindas", p.visitorContactedAt
+        ? "Feito em " + formatDate(p.visitorContactedAt) : null, true]
+    ]) }
+  ];
+}
+
+function drawCadastroCanvases(p, photoImg, baptismImgs) {
+  var W = 1240, H = 1754, M = 90, CW = W - M * 2; /* A4 */
+  var pages = [], canvas = null, ctx = null, y = 0;
+  var ink = "#1d1708", dim = "#6f6350", goldDark = "#8a6d14", gold = "#c9a227";
+
+  function newPage(first) {
+    canvas = document.createElement("canvas");
+    canvas.width = W; canvas.height = H;
+    ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, W, H);
+    ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+    pages.push(canvas);
+    if (first) {
+      ctx.fillStyle = "#0b0906";
+      ctx.fillRect(0, 0, W, 196);
+      drawFlame(ctx, M, 42, 112);
+      ctx.fillStyle = "#e8c65a";
+      fitFont(ctx, "Igreja Avivamento e Restauração", "400", 56,
+        'Georgia, "Times New Roman", serif', CW - 150);
+      ctx.fillText("Igreja Avivamento e Restauração", M + 142, 104);
+      ctx.fillStyle = "#b8ab8e";
+      ctx.font = "31px system-ui, sans-serif";
+      ctx.fillText("Cadastro de pessoas", M + 146, 152);
+      y = 292;
+      ctx.fillStyle = ink;
+      ctx.font = '400 58px Georgia, "Times New Roman", serif';
+      ctx.fillText("Ficha de cadastro", M, y);
+      y += 30;
+      ctx.strokeStyle = gold; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(M, y); ctx.lineTo(W - M, y); ctx.stroke();
+      y += 48;
+    } else {
+      drawFlame(ctx, M, 56, 56);
+      ctx.fillStyle = goldDark;
+      ctx.font = '400 34px Georgia, "Times New Roman", serif';
+      ctx.fillText("Igreja Avivamento e Restauração", M + 72, 96);
+      ctx.fillStyle = dim;
+      ctx.font = "28px system-ui, sans-serif";
+      var cont = "Ficha de " + p.fullName;
+      fitFont(ctx, cont, "400", 28, "system-ui, sans-serif", CW - 72);
+      ctx.fillText(cont, M + 72, 136);
+      ctx.strokeStyle = gold; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(M, 164); ctx.lineTo(W - M, 164); ctx.stroke();
+      y = 222;
+    }
+  }
+  function ensure(h) { if (y + h > H - 120) newPage(false); }
+  function sectionTitle(title) {
+    ensure(96);
+    y += 26;
+    ctx.fillStyle = goldDark;
+    ctx.font = '400 40px Georgia, "Times New Roman", serif';
+    ctx.fillText(title, M, y);
+    y += 18;
+    ctx.strokeStyle = "#e3d5ae"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(M, y); ctx.lineTo(W - M, y); ctx.stroke();
+    y += 42;
+  }
+  function fieldCell(label, value, x, w) {
+    ctx.fillStyle = dim;
+    ctx.font = "600 23px system-ui, sans-serif";
+    ctx.fillText(label.toUpperCase(), x, y);
+    ctx.fillStyle = ink;
+    ctx.font = "400 32px system-ui, sans-serif";
+    var lines = wrapCanvasText(ctx, value, w);
+    lines.forEach(function (line, i) { ctx.fillText(line, x, y + 42 + i * 40); });
+    return 42 + lines.length * 40;
+  }
+
+  newPage(true);
+
+  /* foto + identidade */
+  var photoSize = 228;
+  ensure(photoSize + 30);
+  ctx.save();
+  roundRectPath(ctx, M, y, photoSize, photoSize, 28);
+  ctx.clip();
+  if (photoImg) {
+    drawCoverImage(ctx, photoImg, M, y, photoSize, photoSize);
+  } else {
+    ctx.fillStyle = "#171310";
+    ctx.fillRect(M, y, photoSize, photoSize);
+    ctx.fillStyle = "#e8c65a";
+    ctx.font = "96px Georgia, serif";
+    ctx.textAlign = "center";
+    ctx.fillText(initials(p.fullName), M + photoSize / 2, y + photoSize / 2 + 36);
+    ctx.textAlign = "left";
+  }
+  ctx.restore();
+  ctx.strokeStyle = gold; ctx.lineWidth = 4;
+  roundRectPath(ctx, M, y, photoSize, photoSize, 28); ctx.stroke();
+
+  var tx = M + photoSize + 44, tw = W - M - tx, ty = y + 54;
+  ctx.fillStyle = ink;
+  ctx.font = "bold 50px system-ui, sans-serif";
+  wrapCanvasText(ctx, p.fullName, tw).slice(0, 3).forEach(function (line) {
+    ctx.fillText(line, tx, ty); ty += 60;
+  });
+  if (p.nickname) {
+    ctx.fillStyle = dim;
+    ctx.font = "italic 34px system-ui, sans-serif";
+    ctx.fillText("“" + p.nickname + "”", tx, ty + 2);
+    ty += 52;
+  }
+  var statusLine = p.status + (p.ministry ? " · " + p.ministry : "");
+  ctx.font = "600 32px system-ui, sans-serif";
+  var pillW = Math.min(tw, ctx.measureText(statusLine).width + 48);
+  ctx.fillStyle = gold;
+  roundRectPath(ctx, tx, ty - 6, pillW, 56, 28); ctx.fill();
+  ctx.fillStyle = "#1a1405";
+  ctx.fillText(statusLine, tx + 24, ty + 32);
+  ty += 92;
+  ctx.fillStyle = dim;
+  ctx.font = "400 31px system-ui, sans-serif";
+  [p.familyName ? "Família " + p.familyName : null,
+   p.entryDate ? "Na igreja desde " + formatDate(p.entryDate) : null,
+   p.phone].filter(Boolean).forEach(function (line) {
+    if (ty < y + photoSize + 6) { ctx.fillText(line, tx, ty); ty += 44; }
+  });
+  y += photoSize + 36;
+
+  personExportSections(p).forEach(function (section) {
+    if (!section.fields.length) return;
+    sectionTitle(section.title);
+    var colW = (CW - 44) / 2, i = 0;
+    while (i < section.fields.length) {
+      var f = section.fields[i];
+      if (f[2]) { /* campo largo: linha inteira */
+        ctx.font = "400 32px system-ui, sans-serif";
+        var lines = wrapCanvasText(ctx, f[1], CW).length;
+        ensure(42 + lines * 40 + 26);
+        y += fieldCell(f[0], f[1], M, CW) + 26;
+        i += 1;
+      } else {
+        var g = section.fields[i + 1] && !section.fields[i + 1][2] ? section.fields[i + 1] : null;
+        ctx.font = "400 32px system-ui, sans-serif";
+        var h1 = 42 + wrapCanvasText(ctx, f[1], colW).length * 40;
+        var h2 = g ? 42 + wrapCanvasText(ctx, g[1], colW).length * 40 : 0;
+        ensure(Math.max(h1, h2) + 26);
+        fieldCell(f[0], f[1], M, colW);
+        if (g) fieldCell(g[0], g[1], M + colW + 44, colW);
+        y += Math.max(h1, h2) + 26;
+        i += g ? 2 : 1;
+      }
+    }
+  });
+
+  if (p.notes) {
+    sectionTitle("Observações pastorais");
+    ctx.fillStyle = ink;
+    ctx.font = "400 32px system-ui, sans-serif";
+    String(p.notes).split(/\n+/).forEach(function (para) {
+      wrapCanvasText(ctx, para, CW).forEach(function (line) {
+        ensure(44);
+        ctx.fillText(line, M, y);
+        y += 44;
+      });
+      y += 12;
+    });
+    y += 10;
+  }
+
+  var family = state.people.filter(function (m) {
+    return m.id !== p.id && p.familyName && m.familyName === p.familyName;
+  }).sort(byName);
+  if (family.length) {
+    sectionTitle("Família " + p.familyName);
+    ctx.fillStyle = ink;
+    ctx.font = "400 32px system-ui, sans-serif";
+    family.forEach(function (m) {
+      ensure(46);
+      ctx.fillText("•  " + m.fullName + "  (" + m.status + ")", M, y);
+      y += 46;
+    });
+    y += 8;
+  }
+
+  if (baptismImgs && baptismImgs.length) {
+    sectionTitle("Fotos do Batismo");
+    var thumbW = (CW - 32) / 3, thumbH = thumbW * 0.75;
+    baptismImgs.forEach(function (img, i) {
+      var col = i % 3;
+      if (col === 0) ensure(thumbH + 24);
+      var x = M + col * (thumbW + 16);
+      ctx.save();
+      roundRectPath(ctx, x, y, thumbW, thumbH, 18);
+      ctx.clip();
+      if (img) {
+        drawCoverImage(ctx, img, x, y, thumbW, thumbH);
+      } else {
+        ctx.fillStyle = "#efe7d2";
+        ctx.fillRect(x, y, thumbW, thumbH);
+        ctx.fillStyle = dim;
+        ctx.font = "400 28px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("Foto " + (i + 1), x + thumbW / 2, y + thumbH / 2 + 10);
+        ctx.textAlign = "left";
+      }
+      ctx.restore();
+      ctx.strokeStyle = "#e3d5ae"; ctx.lineWidth = 2;
+      roundRectPath(ctx, x, y, thumbW, thumbH, 18); ctx.stroke();
+      if (col === 2 || i === baptismImgs.length - 1) y += thumbH + 24;
+    });
+  }
+
+  /* rodape de todas as paginas */
+  var issued = fmtDateObj(new Date());
+  pages.forEach(function (page, idx) {
+    var c = page.getContext("2d");
+    c.strokeStyle = "#e3d5ae"; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(M, H - 92); c.lineTo(W - M, H - 92); c.stroke();
+    c.fillStyle = dim;
+    c.font = "400 25px system-ui, sans-serif";
+    c.textAlign = "left";
+    c.fillText("Igreja Avivamento e Restauração · Emitido em " + issued, M, H - 52);
+    c.textAlign = "right";
+    c.fillText("Página " + (idx + 1) + " de " + pages.length, W - M, H - 52);
+    c.textAlign = "left";
+  });
+  return pages;
+}
+
+/* --- montar o PDF (imagem JPEG por pagina, sem biblioteca externa) --- */
+function canvasJpegBytes(canvas) {
+  return new Promise(function (resolve, reject) {
+    function fromDataUrl() {
+      try {
+        var bin = atob(canvas.toDataURL("image/jpeg", 0.92).split(",")[1]);
+        var arr = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        resolve(arr);
+      } catch (e) { reject(e); }
+    }
+    if (!canvas.toBlob) { fromDataUrl(); return; }
+    try {
+      canvas.toBlob(function (blob) {
+        if (!blob) { fromDataUrl(); return; }
+        blob.arrayBuffer().then(function (buf) { resolve(new Uint8Array(buf)); }, reject);
+      }, "image/jpeg", 0.92);
+    } catch (e) { reject(e); }
+  });
+}
+function buildPdfBlob(pages) {
+  /* pages: [{jpeg:Uint8Array, width, height, pageWidth, pageHeight}] (pontos) */
+  var enc = new TextEncoder();
+  var chunks = [], offsets = [], length = 0;
+  function push(data) {
+    var bytes = typeof data === "string" ? enc.encode(data) : data;
+    chunks.push(bytes);
+    length += bytes.length;
+  }
+  function obj(num, body) {
+    offsets[num] = length;
+    push(num + " 0 obj\n");
+    if (typeof body === "function") body(); else push(body);
+    push("\nendobj\n");
+  }
+  var pageNums = pages.map(function (_, i) { return 3 + i * 3; });
+  push("%PDF-1.4\n%\xE2\xE3\xCF\xD3\n");
+  obj(1, "<< /Type /Catalog /Pages 2 0 R >>");
+  obj(2, "<< /Type /Pages /Kids [" +
+    pageNums.map(function (n) { return n + " 0 R"; }).join(" ") +
+    "] /Count " + pages.length + " >>");
+  pages.forEach(function (page, i) {
+    var pageNum = 3 + i * 3, contentNum = pageNum + 1, imageNum = pageNum + 2;
+    var pw = Math.round(page.pageWidth * 100) / 100;
+    var ph = Math.round(page.pageHeight * 100) / 100;
+    obj(pageNum, "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + pw + " " + ph + "] " +
+      "/Resources << /XObject << /Im0 " + imageNum + " 0 R >> >> " +
+      "/Contents " + contentNum + " 0 R >>");
+    var content = "q " + pw + " 0 0 " + ph + " 0 0 cm /Im0 Do Q";
+    obj(contentNum, "<< /Length " + content.length + " >>\nstream\n" + content + "\nendstream");
+    obj(imageNum, function () {
+      push("<< /Type /XObject /Subtype /Image /Width " + page.width +
+        " /Height " + page.height + " /ColorSpace /DeviceRGB /BitsPerComponent 8 " +
+        "/Filter /DCTDecode /Length " + page.jpeg.length + " >>\nstream\n");
+      push(page.jpeg);
+      push("\nendstream");
+    });
+  });
+  var total = 3 + pages.length * 3;
+  var xrefPos = length;
+  var xref = "xref\n0 " + total + "\n0000000000 65535 f \n";
+  for (var n = 1; n < total; n++) {
+    xref += String(offsets[n]).padStart(10, "0") + " 00000 n \n";
+  }
+  push(xref);
+  push("trailer\n<< /Size " + total + " /Root 1 0 R >>\nstartxref\n" + xrefPos + "\n%%EOF\n");
+  return new Blob(chunks, { type: "application/pdf" });
+}
+function downloadPdfCanvases(canvases, pageWidth, pageHeight, filename) {
+  return Promise.all(canvases.map(function (canvas) {
+    return canvasJpegBytes(canvas).then(function (jpeg) {
+      return { jpeg: jpeg, width: canvas.width, height: canvas.height,
+               pageWidth: pageWidth, pageHeight: pageHeight };
+    });
+  })).then(function (pages) {
+    downloadBlob(buildPdfBlob(pages), filename);
+  });
+}
+
+function runPdf(kind, build) {
+  if (state.pdfBusy) return;
+  state.pdfBusy = kind;
+  render();
+  Promise.resolve().then(build).then(function () {
+    state.pdfBusy = null;
+    render();
+  }).catch(function () {
+    state.pdfBusy = null;
+    render();
+    showNotice("Não consegui gerar o PDF agora. Tente de novo.");
+  });
+}
+function downloadCardPdf(p) {
+  runPdf("card", function () {
+    return loadStoredImage(p.photoPath, p.photoUrl).then(function (photoImg) {
+      var canvas = drawCardCanvas(p, photoImg);
+      return downloadPdfCanvases([canvas], 242.65, 153.07,
+        "carteirinha-" + pdfFileSlug(p.fullName) + ".pdf");
+    }).then(function () {
+      showNotice("Carteirinha de " + firstName(p) + " baixada em PDF.");
+    });
+  });
+}
+function downloadCadastroPdf(p) {
+  runPdf("cadastro", function () {
+    var baptismPaths = p.baptismPhotos || [];
+    var baptismUrls = p.baptismPhotoUrls || [];
+    return Promise.all([
+      loadStoredImage(p.photoPath, p.photoUrl),
+      Promise.all(baptismPaths.map(function (path, i) {
+        return loadStoredImage(path, baptismUrls[i]);
+      }))
+    ]).then(function (imgs) {
+      var canvases = drawCadastroCanvases(p, imgs[0], imgs[1]);
+      return downloadPdfCanvases(canvases, 595.28, 841.89,
+        "cadastro-" + pdfFileSlug(p.fullName) + ".pdf");
+    }).then(function () {
+      showNotice("Cadastro de " + firstName(p) + " baixado em PDF.");
+    });
+  });
 }
 
 /* ===== telas de conta ===== */
@@ -1261,6 +1840,8 @@ function showNotice(msg) {
   toastTimer = setTimeout(function () { el.style.display = "none"; }, 4500);
 }
 function render() {
+  /* re-renderizar com o formulario aberto nunca apaga o que foi digitado */
+  if (state.screen.kind === "form" && state.form) syncFormFromDom();
   renderTabs();
   var app = document.getElementById("app");
   var modal = document.getElementById("modal");
@@ -1281,6 +1862,10 @@ function render() {
   if (state.screen.kind === "form") {
     app.innerHTML = formHtml();
     bindForm();
+    if (state.baptismLightbox !== null && state.form && state.form.id) {
+      var formPerson = findPerson(state.form.id);
+      if (formPerson) modal.innerHTML = baptismLightboxHtml(formPerson);
+    }
   } else if (state.screen.kind === "detail") {
     var p = findPerson(state.screen.id);
     if (!p) { state.screen = { kind: "tabs" }; render(); return; }
@@ -1483,17 +2068,40 @@ function deleteBaptismPhoto(person, path) {
       showNotice(state.baptismError);
     });
 }
-function bindDetail() {
+function bindDetail() { bindBaptismInput(); }
+function bindBaptismInput() {
   var input = document.getElementById("baptism-input");
-  if (!input) return;
-  input.addEventListener("change", function () {
-    var files = input.files;
-    var person = findPerson(state.screen.id);
-    if (person && files && files.length) uploadBaptismPhotos(person, files);
-    input.value = "";
-  });
+  if (input) {
+    input.addEventListener("change", function () {
+      var files = input.files;
+      var person = state.screen.kind === "form" && state.form
+        ? findPerson(state.form.id) : findPerson(state.screen.id);
+      syncFormFromDom(); /* nao perde o que foi digitado na edicao */
+      if (person && files && files.length) uploadBaptismPhotos(person, files);
+      input.value = "";
+    });
+  }
+  var queueInput = document.getElementById("baptism-queue-input");
+  if (queueInput) {
+    queueInput.addEventListener("change", function () {
+      var files = Array.prototype.slice.call(queueInput.files || []);
+      queueInput.value = "";
+      if (!files.length || !state.form) return;
+      syncFormFromDom();
+      var pending = state.form.pendingBaptism || (state.form.pendingBaptism = []);
+      var room = 5 - pending.length;
+      files.slice(0, Math.max(0, room)).forEach(function (file) {
+        pending.push({ file: file, url: URL.createObjectURL(file) });
+      });
+      render();
+      if (files.length > room) {
+        showNotice("Limite de 5 fotos do batismo por pessoa.");
+      }
+    });
+  }
 }
 function bindForm() {
+  bindBaptismInput();
   var form = document.getElementById("person-form");
   if (!form) return;
   var nameInput = document.getElementById("f-fullName");
@@ -1552,6 +2160,10 @@ function bindForm() {
     state.saving = true;
     state.formError = "";
     render();
+    var pendingFiles = (f.pendingBaptism || []).map(function (item) {
+      URL.revokeObjectURL(item.url);
+      return item.file;
+    });
     savePerson(f).then(function (saved) {
       state.saving = false;
       state.form = null;
@@ -1559,6 +2171,7 @@ function bindForm() {
         ? "Ficha de " + saved.fullName + " atualizada e sincronizada."
         : saved.fullName + " cadastrado(a) e sincronizado(a).");
       openPerson(saved.id);
+      if (pendingFiles.length) uploadBaptismPhotos(saved, pendingFiles);
     }).catch(function (err) {
       state.saving = false;
       state.formError = friendlyError(err);
@@ -1583,7 +2196,11 @@ document.addEventListener("click", function (e) {
   }
   else if (action === "form-cancel") {
     var editingId = state.form && state.form.id;
+    ((state.form && state.form.pendingBaptism) || []).forEach(function (item) {
+      URL.revokeObjectURL(item.url);
+    });
     state.form = null; state.formError = "";
+    state.baptismLightbox = null; state.baptismConfirmDelete = null; state.baptismError = "";
     if (editingId !== null && editingId !== undefined && findPerson(editingId)) openPerson(editingId);
     else { state.screen = { kind: "tabs" }; render(); window.scrollTo(0, 0); }
   }
@@ -1665,7 +2282,21 @@ document.addEventListener("click", function (e) {
     var bInput = document.getElementById("baptism-input");
     if (bInput) bInput.click();
   }
+  else if (action === "baptism-queue-add") {
+    var qInput = document.getElementById("baptism-queue-input");
+    if (qInput) qInput.click();
+  }
+  else if (action === "baptism-queue-remove") {
+    if (state.form && state.form.pendingBaptism) {
+      syncFormFromDom();
+      var removed = state.form.pendingBaptism.splice(
+        Number(target.getAttribute("data-index")) || 0, 1);
+      removed.forEach(function (item) { URL.revokeObjectURL(item.url); });
+      render();
+    }
+  }
   else if (action === "baptism-open") {
+    syncFormFromDom();
     state.baptismLightbox = Number(target.getAttribute("data-index")) || 0;
     render();
   }
@@ -1700,11 +2331,16 @@ document.addEventListener("click", function (e) {
   }
   else if (action === "card-download") {
     var cp = findPerson(state.screen.id);
-    if (cp) downloadCard(cp);
+    if (cp) downloadCardPdf(cp);
+  }
+  else if (action === "export-pdf") {
+    var ep = findPerson(state.screen.id);
+    if (ep) downloadCadastroPdf(ep);
   }
 });
 
 document.addEventListener("keydown", function (e) {
+  if (e.key === "Escape" && state.showCard) { state.showCard = false; render(); return; }
   if (state.baptismLightbox === null) return;
   if (e.key === "Escape") { state.baptismLightbox = null; render(); }
   else if (e.key === "ArrowLeft" && state.baptismLightbox > 0) { state.baptismLightbox -= 1; render(); }
