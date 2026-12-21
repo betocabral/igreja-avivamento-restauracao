@@ -271,6 +271,15 @@
   .role-btns button.active{background:var(--gold-grad);border-color:#96701f;color:var(--on-accent)}
   .role-note{margin-top:10px;font-size:17px;color:var(--dim)}
   .refuse-btn{width:100%;min-height:52px;margin-top:10px;border-radius:12px;border:1px solid var(--danger);background:var(--surface);color:var(--danger);font-size:17px;font-weight:700}
+  /* remover acesso de quem ja tem acesso (adm/editor/leitor): botao grande
+     e confirmacao grande no proprio cartao, com nome e e-mail */
+  .remove-access-btn{width:100%;min-height:60px;margin-top:12px;border-radius:12px;border:2px solid var(--danger);background:#fdf0ec;color:var(--danger);font-size:19px;font-weight:800}
+  .remove-confirm{margin-top:14px;border:2px solid var(--danger);background:#fdf0ec;border-radius:16px;padding:18px}
+  .remove-confirm .remove-title{font-size:23px;font-weight:800;line-height:1.3;overflow-wrap:anywhere}
+  .remove-confirm .remove-mail{margin-top:4px;font-size:20px;font-weight:600;color:var(--dim);overflow-wrap:anywhere}
+  .remove-confirm .remove-text{margin-top:10px;font-size:19px;line-height:1.45}
+  .remove-confirm .remove-row{display:flex;gap:12px;margin-top:16px;flex-wrap:wrap}
+  .remove-confirm .remove-row .btn{flex:1;min-height:60px;font-size:19px}
   .role-note-warn{color:#8a4a12;font-weight:600}
   .admin-list{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
   .admin-list li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;border:1px solid var(--border);background:var(--surface);border-radius:12px;padding:12px 16px;font-size:18px;overflow-wrap:anywhere}
@@ -369,7 +378,7 @@ var sb = (window.supabase && window.supabase.createClient)
 /* versao do app: comecou em 1.0.1 em 21/12/2026; subir o numero a cada
    atualizacao futura (1.0.2, 1.0.3, ...). A data de criacao e fixa e
    NUNCA muda. */
-var APP_VERSION = "1.0.1";
+var APP_VERSION = "1.0.2";
 var APP_CREATION_DATE = "21 de dezembro de 2026";
 var STATUSES = ["Membro", "Congregado", "Visitante", "Novo convertido", "Criança"];
 var MINISTRIES = ["Louvor", "Mídia", "Intercessão", "Infantil", "Diaconato", "Pastoral", "Líder de Célula", "Supervisor", "Teatro", "Outro"];
@@ -553,6 +562,8 @@ var state = {
   confirmDelete: false,
   showCard: false,
   showAppInfo: false, /* painel "Informações sobre o app" (aba Conta) */
+  removeAccessId: null, /* cartao com a confirmacao "Remover acesso" aberta */
+  removeAccessBusy: false,
   pdfBusy: null,   /* "card" | "cadastro" enquanto gera o PDF */
   baptismBusy: false,
   baptismError: "",
@@ -2071,15 +2082,12 @@ function accountHtml() {
       var self = state.user && u.id === state.user.id;
       var papel = normalizedRole(u.papel);
       var soleAdmin = papel === "admin" && admins.length <= 1;
-      /* pendente: botoes aprovam (quem nao e aprovado continua sem acesso);
-         aprovado: inclui Bloquear, que volta a pessoa para aguardando */
-      var roles = papel === "pendente"
-        ? ["editor", "leitor", "admin"]
-        : ["editor", "leitor", "admin", "pendente"];
+      /* botoes de papel aprovam/trocam a permissao; tirar o acesso de quem
+         ja tem (adm, editor ou leitor) e o botao "Remover acesso" abaixo */
+      var roles = ["editor", "leitor", "admin"];
       var btns = roles.map(function (r) {
-        var label = r === "pendente" ? "Bloquear"
-          : (r === "admin" && papel !== "admin" && papel !== "pendente")
-            ? "Tornar Administrador" : ROLE_LABEL[r];
+        var label = (r === "admin" && papel !== "admin" && papel !== "pendente")
+          ? "Tornar Administrador" : ROLE_LABEL[r];
         var blocked = self || (soleAdmin && r !== "admin");
         return '<button type="button" data-action="set-role" data-id="' + u.id + '" data-role="' + r + '"' +
           ' aria-label="' + esc(label) + " — " + esc(u.nome || u.email || "") + '"' +
@@ -2093,16 +2101,53 @@ function accountHtml() {
         note = '<p class="role-note role-note-warn">Único administrador: não pode ser rebaixado. ' +
           "Promova outra pessoa aprovada a Administrador antes.</p>";
       } else if (papel === "admin" && self) {
-        note = '<p class="role-note">Você é administrador. Outro administrador pode rebaixar você.</p>';
+        note = '<p class="role-note">Você é administrador. Outro administrador pode rebaixar você' +
+          (admins.length > 1
+            ? ", ou você pode remover o seu próprio acesso no botão abaixo.</p>"
+            : ".</p>");
       } else if (papel === "admin") {
         note = '<p class="role-note">Administrador: recebe o aviso de novas pessoas e pode aprovar acessos. ' +
-          "Para rebaixar, toque em Editor, Leitor ou Bloquear.</p>";
+          "Para rebaixar, toque em Editor ou Leitor. Para tirar o acesso, toque em Remover acesso.</p>";
       } else if (papel === "pendente" && isRefused(u)) {
         note = '<p class="role-note">Recusado(a): sem acesso e sem aviso para os administradores. ' +
           "Para liberar depois, aprove tocando em Editor, Leitor ou Administrador.</p>";
       } else if (papel === "pendente") {
         note = '<p class="role-note">Para aprovar, toque em Editor, Leitor ou Administrador. ' +
           "Para recusar, toque em Recusar: a pessoa continua sem acesso e o aviso some.</p>";
+      }
+      var hasAccess = ["admin", "editor", "leitor"].indexOf(papel) !== -1;
+      var removeHtml = "";
+      if (papel === "pendente" && !isRefused(u)) {
+        removeHtml = '<button type="button" class="refuse-btn" data-action="refuse-user" data-id="' + u.id + '"' +
+          ' aria-label="Recusar — ' + esc(u.nome || u.email || "") + '">Recusar</button>';
+      } else if (hasAccess && state.removeAccessId === u.id) {
+        removeHtml = '<div class="remove-confirm" role="group" aria-label="Confirmar remoção de acesso de ' +
+            esc(u.nome || u.email || "") + '">' +
+          '<p class="remove-title">Remover o acesso de ' + esc(u.nome || u.email || "esta pessoa") + "?</p>" +
+          (u.nome && u.email ? '<p class="remove-mail">' + esc(u.email) + "</p>" : "") +
+          '<p class="remove-text">Hoje essa pessoa é <strong>' + esc(ROLE_LABEL[papel] || papel) + "</strong>. " +
+            (self
+              ? "É a sua própria conta: você perde o acesso na hora e fica aguardando outro " +
+                "administrador aprovar você de novo."
+              : "A pessoa perde o acesso aos cadastros na hora" +
+                (papel === "admin" ? " e deixa de ser administrador(a)" : "") +
+                ", e vai para a lista de Recusados. Dá para aprovar de novo depois, se quiser.") +
+            "</p>" +
+          '<div class="remove-row">' +
+            '<button type="button" class="btn btn-danger" data-action="remove-access-yes" data-id="' + u.id + '"' +
+              ' aria-label="Sim, remover o acesso de ' + esc(u.nome || u.email || "") + '"' +
+              (state.removeAccessBusy ? " disabled" : "") + ">" +
+              (state.removeAccessBusy ? "Removendo…" : "Sim, remover acesso") + "</button>" +
+            '<button type="button" class="btn btn-plain" data-action="remove-access-cancel"' +
+              (state.removeAccessBusy ? " disabled" : "") + ">Cancelar</button>" +
+          "</div></div>";
+      } else if (hasAccess) {
+        removeHtml = '<button type="button" class="remove-access-btn" data-action="remove-access-ask" data-id="' + u.id + '"' +
+          ' aria-label="Remover acesso de ' + esc(u.nome || u.email || "") + '"' +
+          (soleAdmin
+            ? ' disabled title="O último administrador não pode ter o acesso removido"'
+            : "") +
+          ">Remover acesso</button>";
       }
       return '<div class="user-card"><p class="who-name">' + esc(u.nome || u.email || "Sem nome") +
         (self ? ' <span class="dim">(você)</span>' : "") + "</p>" +
@@ -2113,10 +2158,7 @@ function accountHtml() {
           "</span></p>" + note +
         '<div class="role-btns" role="group" aria-label="Permissão de ' + esc(u.nome || u.email || "") + '">' +
           btns + "</div>" +
-        (papel === "pendente" && !isRefused(u)
-          ? '<button type="button" class="refuse-btn" data-action="refuse-user" data-id="' + u.id + '"' +
-            ' aria-label="Recusar — ' + esc(u.nome || u.email || "") + '">Recusar</button>'
-          : "") +
+        removeHtml +
         "</div>";
     }
     html += '<section class="block" id="pending-users"><h2 class="font-display gold">Aguardando aprovação (' + pend.length + ")</h2>" +
@@ -2137,9 +2179,9 @@ function accountHtml() {
       '<section class="block"><h2 class="font-display gold">Administradores (' + admins.length + ")</h2>" +
       '<p class="dim" style="margin-top:10px;font-size:18px">O app pode ter mais de um administrador, ' +
         "conforme o primeiro decidir. Todos os administradores recebem o aviso de pessoa nova e podem " +
-        "aprovar ou bloquear acessos. Para promover uma pessoa já aprovada, toque em " +
+        "aprovar acessos e remover o acesso de quem não deve mais entrar. Para promover uma pessoa já aprovada, toque em " +
         "“Tornar Administrador” no cartão dela em Usuários aprovados. O último administrador " +
-        "nunca pode ser rebaixado.</p>" +
+        "nunca pode ser rebaixado nem ter o acesso removido.</p>" +
       '<ul class="admin-list">' + admins.map(function (u) {
         var self = state.user && u.id === state.user.id;
         return "<li><span>" + esc(u.nome || u.email || "Sem nome") +
@@ -2148,6 +2190,9 @@ function accountHtml() {
           '</span><span class="role-badge">Administrador</span></li>';
       }).join("") + "</ul></section>" +
       '<section class="block"><h2 class="font-display gold">Usuários aprovados</h2>' +
+      '<p class="dim" style="margin-top:10px;font-size:18px">Para tirar o acesso de alguém — ' +
+        "administrador, editor ou leitor — toque em <strong>Remover acesso</strong> no cartão da " +
+        "pessoa e confirme. O acesso cai na hora, no aparelho dela também.</p>" +
       '<div class="stack">' + others.map(userCard).join("") + "</div></section>";
   }
   html += '<button type="button" class="btn btn-outline app-info-btn" data-action="app-info" ' +
@@ -2345,6 +2390,7 @@ function goTab(tab) {
   state.confirmDelete = false;
   state.showCard = false;
   state.showAppInfo = false;
+  state.removeAccessId = null;
   state.baptismLightbox = null;
   state.baptismConfirmDelete = null;
   state.baptismError = "";
@@ -2739,6 +2785,16 @@ document.addEventListener("click", function (e) {
   }
   else if (action === "refuse-user") {
     refuseUser(target.getAttribute("data-id"));
+  }
+  else if (action === "remove-access-ask") {
+    state.removeAccessId = target.getAttribute("data-id");
+    render();
+  }
+  else if (action === "remove-access-cancel") {
+    if (!state.removeAccessBusy) { state.removeAccessId = null; render(); }
+  }
+  else if (action === "remove-access-yes") {
+    removeAccess(target.getAttribute("data-id"));
   }
   else if (action === "delete-ask") { state.confirmDelete = true; render(); }
   else if (action === "delete-cancel") { state.confirmDelete = false; render(); }
@@ -3194,6 +3250,7 @@ function setRole(id, papel) {
   function doUpdate() {
     sb.from("profiles").update({ papel: papel }).eq("id", id).then(function (res) {
       if (res.error) { showNotice(friendlyError(res.error)); return; }
+      state.removeAccessId = null;
       var u = null;
       state.profiles.forEach(function (x) { if (x.id === id) { x.papel = papel; u = x; } });
       if (papel !== "pendente" && state.refusedIds.indexOf(id) !== -1) {
@@ -3240,6 +3297,85 @@ function setRole(id, papel) {
   doUpdate();
 }
 
+/* remover o acesso de quem ja tem (adm, editor ou leitor): volta para
+   pendente e entra na lista de recusados, sem acesso e sem disparar o
+   aviso de pessoa nova. Na tela da pessoa o acesso cai na hora
+   (realtime/conferencia de 15s). Protecoes: nunca remover o ultimo
+   administrador, nem a si mesmo sem outro administrador. */
+function removeAccess(id) {
+  if (!isAdmin() || state.removeAccessBusy) return;
+  var target = null;
+  state.profiles.forEach(function (x) { if (x.id === id) target = x; });
+  var papel = target ? normalizedRole(target.papel) : "";
+  if (!target || ["admin", "editor", "leitor"].indexOf(papel) === -1) {
+    state.removeAccessId = null;
+    render();
+    return;
+  }
+  var self = !!(state.user && id === state.user.id);
+  function doRemove() {
+    state.removeAccessBusy = true;
+    render();
+    sb.from("profiles").update({ papel: "pendente" }).eq("id", id).then(function (res) {
+      if (res.error) throw res.error;
+      return updateRefusedIds(id, null).then(
+        function () { return true; },
+        function () { return false; });
+    }).then(function (refusedOk) {
+      state.removeAccessBusy = false;
+      state.removeAccessId = null;
+      state.profiles.forEach(function (x) { if (x.id === id) x.papel = "pendente"; });
+      var who = target.nome || target.email || "Usuário";
+      if (self) {
+        var mine = {};
+        Object.keys(state.profile || {}).forEach(function (k) { mine[k] = state.profile[k]; });
+        mine.papel = "pendente";
+        applyProfile(mine);
+        showNotice("Seu acesso foi removido. Outro administrador pode aprovar você de novo.");
+        return;
+      }
+      showNotice(refusedOk
+        ? "Acesso de " + who + " removido. A pessoa está em Recusados e pode ser aprovada de novo depois."
+        : "Acesso de " + who + " removido. Ela aparece em Aguardando aprovação; toque em Recusar para o aviso sumir.");
+      render();
+    }).catch(function (err) {
+      state.removeAccessBusy = false;
+      showNotice(friendlyError(err));
+      render();
+    });
+  }
+  if (papel === "admin") {
+    /* confere no banco antes, para nunca deixar o app sem administrador
+       (mesmo com a lista desatualizada) */
+    if (adminProfiles().length <= 1) {
+      showNotice(self
+        ? "Você é o único administrador: não dá para remover o seu próprio acesso. Promova outra pessoa a Administrador antes."
+        : "Não dá para remover o acesso do último administrador. Promova outra pessoa antes.");
+      state.removeAccessId = null;
+      render();
+      return;
+    }
+    sb.from("profiles").select("id,papel").then(function (res) {
+      if (res.error) { showNotice(friendlyError(res.error)); return; }
+      var adminsNow = (res.data || []).filter(function (x) {
+        return normalizedRole(x.papel) === "admin";
+      });
+      var targetStillAdmin = adminsNow.some(function (x) { return x.id === id; });
+      if (targetStillAdmin && adminsNow.length <= 1) {
+        showNotice(self
+          ? "Você é o único administrador: não dá para remover o seu próprio acesso. Promova outra pessoa a Administrador antes."
+          : "Não dá para remover o acesso do último administrador. Promova outra pessoa antes.");
+        state.removeAccessId = null;
+        loadProfiles().then(function () { render(); });
+        return;
+      }
+      doRemove();
+    }).catch(function (err) { showNotice(friendlyError(err)); });
+    return;
+  }
+  doRemove();
+}
+
 function doLogout() {
   manualLogout = true;
   sb.auth.signOut().then(function () {
@@ -3250,7 +3386,7 @@ function doLogout() {
       realtimeChannel = null;
     }
     state.user = null; state.profile = null; state.profiles = []; state.people = []; resetProfilesNoticeState(); hideToast();
-    state.tab = "inicio"; state.screen = { kind: "tabs" }; state.form = null; state.showAppInfo = false;
+    state.tab = "inicio"; state.screen = { kind: "tabs" }; state.form = null; state.showAppInfo = false; state.removeAccessId = null;
     state.authMode = "entrar"; state.authError = ""; state.authMsg = "";
     render();
   });
