@@ -310,17 +310,19 @@
   }
   /* alerta de aniversario do dia: so dentro da aba Aniversarios, no topo da
      lista e no fluxo normal da pagina (sem sobrepor nada); tocar no nome
-     abre a ficha */
-  .birthday-banner{
-    margin-top:20px;border:2px solid #96701f;border-radius:20px;padding:16px;
+     abre a ficha. O cartao do alerta tem o MESMO tamanho padrao dos outros
+     cartoes/nomes da lista (padding, avatar e fontes iguais aos de .person);
+     o destaque e so a cor dourada diferente. */
+  .birthday-alert{margin-top:20px}
+  .birthday-alert-head{display:flex;align-items:center;gap:8px;color:var(--accent-bright)}
+  .birthday-alert-head strong{font-size:19px;line-height:1.3}
+  .birthday-alert-list{margin-top:12px;display:flex;flex-direction:column;gap:12px}
+  .person.birthday-alert-card{
+    border:1px solid #96701f;
     background:linear-gradient(135deg,#fdf6dd 0%,#f3e7c3 55%,#ecd9a0 100%);
-    box-shadow:0 10px 26px rgba(150,112,31,.30);color:var(--on-accent);
+    box-shadow:0 6px 18px rgba(150,112,31,.25);color:var(--on-accent);
   }
-  .birthday-head{display:flex;align-items:center;gap:14px}
-  .birthday-head strong{flex:1;min-width:0;font-size:22px;line-height:1.3;overflow-wrap:anywhere}
-  .birthday-list{margin-top:10px;display:flex;flex-direction:column;gap:8px}
-  .birthday-row{display:flex;flex-direction:column;align-items:stretch;background:rgba(255,255,255,.65);border:1px solid #d9c98f;border-radius:16px;padding:10px}
-  .birthday-row-top{display:flex;align-items:center;gap:10px}
+  .birthday-alert-card .p-sub{color:#5f4b14}
   /* botao "Mensagem enviada" do aniversariante do dia: grande, largura
      toda; depois de marcar vira "OK" verde; leitor so ve o estado */
   .birthday-sent-foot{margin-top:10px}
@@ -331,10 +333,6 @@
   .birthday-sent-status{display:flex;align-items:center;justify-content:center;min-height:48px;font-size:17px;font-weight:600;color:#5f4b14;text-align:center}
   .birthday-today{flex-direction:column;align-items:stretch}
   .birthday-today-top{display:flex;align-items:center;gap:12px}
-  .birthday-person{flex:1;min-width:0;display:flex;align-items:center;gap:12px;text-align:left;min-height:56px;border-radius:12px}
-  .birthday-person:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-  .birthday-person .p-name{font-size:20px}
-  .birthday-person .p-sub{color:#5f4b14}
   /* aniversariante de hoje destacado na lista de aniversarios */
   .person.today{border:2px solid #b3872c;background:linear-gradient(135deg,#fdf6dd 0%,#f7ecc9 100%);box-shadow:0 6px 18px rgba(150,112,31,.25)}
   .st-hoje{background:var(--gold-grad);color:var(--on-accent);font-weight:700;margin-right:6px}
@@ -410,7 +408,7 @@ var sb = (window.supabase && window.supabase.createClient)
 /* versao do app: comecou em 1.0.1 em 21/12/2026; subir o numero a cada
    atualizacao futura (1.0.2, 1.0.3, ...). A data de criacao e fixa e
    NUNCA muda. */
-var APP_VERSION = "1.1.0";
+var APP_VERSION = "1.1.1";
 var APP_CREATION_DATE = "21 de dezembro de 2026";
 var STATUSES = ["Membro", "Congregado", "Visitante", "Novo convertido", "Criança"];
 var MINISTRIES = ["Louvor", "Mídia", "Intercessão", "Infantil", "Diaconato", "Pastoral", "Líder de Célula", "Supervisor", "Teatro", "Voluntário", "Outro"];
@@ -2427,41 +2425,41 @@ function pendingNoticeText(list) {
 function showPendingNotice(list) {
   showNotice(pendingNoticeText(list) + ". Toque para aprovar na aba Conta.", true);
 }
-/* alerta de aniversario do dia: banner dourado so dentro da aba
+/* alerta de aniversario do dia: cartao dourado so dentro da aba
    Aniversarios, no topo da lista e no fluxo normal da pagina (sem
    sobrepor nada), para todos os aprovados (nao so administradores).
-   Tocar no nome abre a ficha; quem tem telefone ganha o botao de
-   WhatsApp com parabens pronto. Nao aparece na pagina inicial nem em
-   nenhuma outra tela. */
+   O cartao tem o mesmo tamanho padrao dos outros nomes/cartoes da
+   lista; o destaque e so a cor dourada diferente. Tocar no nome abre
+   a ficha; quem tem telefone ganha o botao de WhatsApp com parabens
+   pronto, e o botao "Mensagem enviada"/OK continua embaixo. Nao
+   aparece na pagina inicial nem em nenhuma outra tela. */
 function birthdayBannerHtml() {
   if (!state.user || !isApproved() || state.screen.kind !== "tabs" ||
       state.tab !== "aniversarios") return "";
   var today = todaysBirthdays();
   if (!today.length) return "";
   var heading = today.length === 1
-    ? "Aniversário hoje: " + today[0].person.fullName
+    ? "Aniversário hoje"
     : today.length + " aniversários hoje";
-  return '<section class="birthday-banner" aria-label="' + esc(heading) + '">' +
-    '<div class="birthday-head">' +
-      '<span class="pending-bell" aria-hidden="true">' + I.cake + "</span>" +
+  return '<section class="birthday-alert" aria-label="' + esc(heading) + '">' +
+    '<div class="birthday-alert-head">' + I.cake +
       "<strong>" + esc(heading) + "</strong>" +
-      (today.length > 1
-        ? '<span class="pending-count" aria-hidden="true">' + today.length + "</span>" : "") +
     "</div>" +
-    '<div class="birthday-list">' + today.map(function (b) {
+    '<div class="birthday-alert-list">' + today.map(function (b) {
       var p = b.person;
-      return '<div class="birthday-row">' +
-        '<div class="birthday-row-top">' +
-          '<button type="button" class="birthday-person" data-action="open" data-id="' + p.id +
+      return '<div class="person birthday-alert-card birthday-today">' +
+        '<div class="birthday-today-top">' +
+          '<button type="button" class="person-main" data-action="open" data-id="' + p.id +
             '" aria-label="Abrir ficha de ' + esc(p.fullName) + ', aniversariante de hoje">' +
-            avatarHtml(p, 52) +
+            avatarHtml(p) +
             '<span style="min-width:0">' +
               '<span class="p-name">' + esc(p.fullName) +
                 (p.nickname ? ' <span class="nick">(' + esc(p.nickname) + ")</span>" : "") + "</span>" +
-              '<span class="p-sub">Faz ' + b.next.turning + " anos hoje · toque para abrir a ficha</span>" +
+              '<span class="p-sub">Faz ' + b.next.turning + " anos hoje</span>" +
+              '<span class="badge-status st-hoje">Aniversário hoje</span>' + statusBadge(p.status) +
             "</span>" +
           "</button>" +
-          whatsBtn(p, birthdayMessage(p), "WhatsApp") +
+          whatsBtn(p, birthdayMessage(p)) +
         "</div>" +
         '<div class="birthday-sent-foot">' + birthdaySentHtml(p) + "</div>" +
       "</div>";
