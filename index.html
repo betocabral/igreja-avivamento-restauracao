@@ -323,18 +323,21 @@
     box-shadow:0 6px 18px rgba(150,112,31,.25);color:var(--on-accent);
   }
   .birthday-alert-card .p-sub{color:#5f4b14}
-  /* botao "Mensagem enviada" do aniversariante do dia: grande, largura
-     toda; depois de marcar vira "OK" verde; leitor so ve o estado */
-  .birthday-sent-foot{margin-top:10px}
-  .birthday-sent-btn{width:100%;min-height:56px;font-size:19px;font-weight:700;border:2px solid var(--accent);background:var(--surface);color:var(--accent-bright)}
+  /* aniversariante do dia (cartao unico, dourado, em primeiro): botao
+     grande "Enviar Mensagem" (largura toda, abre o WhatsApp com os
+     parabens prontos) e, embaixo, botao menor "Mensagem enviada" para
+     marcar depois de enviar; marcado vira "OK" verde, salvo na nuvem;
+     leitor so ve o estado */
+  .birthday-sent-foot{margin-top:10px;display:flex;flex-direction:column;align-items:center;gap:10px}
+  .birthday-send-btn{width:100%;min-height:56px;font-size:19px;font-weight:700;border:2px solid var(--accent);background:var(--surface);color:var(--accent-bright)}
+  .birthday-no-phone{font-size:17px;font-weight:600;color:#5f4b14;text-align:center}
+  .birthday-sent-btn{width:auto;min-width:min(260px,100%);min-height:48px;padding:8px 18px;font-size:17px;font-weight:700;border:2px solid var(--accent);background:var(--surface);color:var(--accent-bright)}
   .birthday-sent-btn.is-ok{background:#14632f;border-color:#14632f;color:#fff;cursor:default}
   button.birthday-sent-btn.is-ok{cursor:pointer}
   .birthday-sent-hint{font-size:15px;font-weight:600;opacity:.92}
   .birthday-sent-status{display:flex;align-items:center;justify-content:center;min-height:48px;font-size:17px;font-weight:600;color:#5f4b14;text-align:center}
   .birthday-today{flex-direction:column;align-items:stretch}
   .birthday-today-top{display:flex;align-items:center;gap:12px}
-  /* aniversariante de hoje destacado na lista de aniversarios */
-  .person.today{border:2px solid #b3872c;background:linear-gradient(135deg,#fdf6dd 0%,#f7ecc9 100%);box-shadow:0 6px 18px rgba(150,112,31,.25)}
   .st-hoje{background:var(--gold-grad);color:var(--on-accent);font-weight:700;margin-right:6px}
   #toast button{width:100%;min-height:44px;font:inherit;font-weight:700;color:inherit;overflow-wrap:anywhere}
   /* nome da igreja: primeiro cartao da aba Conta, bem visivel para o adm */
@@ -397,7 +400,7 @@ var sb = (window.supabase && window.supabase.createClient)
 /* versao do app: comecou em 1.0.1 em 21/12/2026; subir o numero a cada
    atualizacao futura (1.0.2, 1.0.3, ...). A data de criacao e fixa e
    NUNCA muda. */
-var APP_VERSION = "1.1.3";
+var APP_VERSION = "1.1.4";
 var APP_CREATION_DATE = "21 de dezembro de 2026";
 var STATUSES = ["Membro", "Congregado", "Visitante", "Novo convertido", "Criança"];
 var MINISTRIES = ["Louvor", "Mídia", "Intercessão", "Infantil", "Diaconato", "Pastoral", "Líder de Célula", "Supervisor", "Teatro", "Voluntário", "Outro"];
@@ -800,6 +803,21 @@ function isBirthdayMessageSent(p) {
     String(p.visitorContactedAt).slice(0, 10) === todayISO() &&
     nextBirthday(p.birthDate).days === 0);
 }
+/* botao grande "Enviar Mensagem" do aniversariante do dia: abre o
+   WhatsApp da pessoa com a mensagem de parabens aprovada ja pronta;
+   o envio e manual, ao tocar em enviar dentro do WhatsApp. Sem
+   telefone cadastrado nao ha para onde enviar: mostra o aviso no
+   lugar do botao (a marcacao "Mensagem enviada"/OK continua). */
+function birthdaySendHtml(p) {
+  var link = whatsappLink(p.phone, birthdayMessage(p));
+  if (!link) {
+    return '<span class="birthday-no-phone">Sem telefone/WhatsApp cadastrado para enviar a mensagem.</span>';
+  }
+  return '<a class="btn birthday-send-btn" href="' + esc(link) +
+    '" target="_blank" rel="noreferrer" aria-label="' +
+    esc("Enviar mensagem de aniversário para " + p.fullName + " pelo WhatsApp") + '">' +
+    I.whatsapp + "<span>Enviar Mensagem</span></a>";
+}
 function birthdaySentHtml(p) {
   var sent = isBirthdayMessageSent(p);
   if (!canEdit()) {
@@ -845,31 +863,38 @@ function toggleBirthdaySent(id) {
       render();
     });
 }
-/* linha da lista de aniversarios: quem faz hoje vem em primeiro (ordenacao)
-   e destacado em dourado, com selo "Aniversário hoje" e o botao
-   "Mensagem enviada" embaixo (vira "OK" verde depois de marcar) */
-function birthdayRow(b) {
+/* cartao UNICO de quem faz aniversario hoje: dourado, em primeiro na aba
+   Aniversarios, no mesmo tamanho padrao dos outros cartoes (o destaque e
+   so a cor), com selo "Aniversário hoje", botao grande "Enviar Mensagem"
+   (WhatsApp com parabens pronto) e, embaixo, o botao menor "Mensagem
+   enviada" para marcar depois de enviar (vira "OK" verde, salvo). Quem
+   faz hoje NAO se repete na lista de proximos abaixo. Tocar no nome
+   abre a ficha. */
+function birthdayTodayCard(b) {
   var p = b.person;
-  if (b.next.days !== 0) {
-    return personRow(p, birthdaySubtitle(b.next),
-      whatsBtn(p, birthdayMessage(p)));
-  }
-  return '<div class="person today birthday-today">' +
+  return '<div class="person birthday-alert-card birthday-today">' +
     '<div class="birthday-today-top">' +
       '<button type="button" class="person-main" data-action="open" data-id="' + p.id +
-        '" aria-label="Abrir ficha de ' + esc(p.fullName) + '">' +
+        '" aria-label="Abrir ficha de ' + esc(p.fullName) + ', aniversariante de hoje">' +
         avatarHtml(p) +
         '<span style="min-width:0">' +
           '<span class="p-name">' + esc(p.fullName) +
             (p.nickname ? ' <span class="nick">(' + esc(p.nickname) + ")</span>" : "") + "</span>" +
-          '<span class="p-sub">' + esc(birthdaySubtitle(b.next)) + "</span>" +
+          '<span class="p-sub">Faz ' + b.next.turning + " anos hoje</span>" +
           '<span class="badge-status st-hoje">Aniversário hoje</span>' + statusBadge(p.status) +
         "</span>" +
       "</button>" +
-      whatsBtn(p, birthdayMessage(p)) +
     "</div>" +
-    '<div class="birthday-sent-foot">' + birthdaySentHtml(p) + "</div>" +
+    '<div class="birthday-sent-foot">' + birthdaySendHtml(p) + birthdaySentHtml(p) + "</div>" +
   "</div>";
+}
+/* linha da lista de proximos aniversarios (quem faz hoje fica so no
+   cartao dourado em primeiro, sem repetir aqui) */
+function birthdayRow(b) {
+  var p = b.person;
+  if (b.next.days === 0) return birthdayTodayCard(b);
+  return personRow(p, birthdaySubtitle(b.next),
+    whatsBtn(p, birthdayMessage(p)));
 }
 
 /* ===== listas derivadas =====
@@ -1090,15 +1115,28 @@ function peopleHtml() {
 
 function birthdaysHtml() {
   var list = birthdaysList();
-  /* alerta de quem faz aniversario hoje: so aqui, no topo da lista e no
-     fluxo normal da pagina, sem sobrepor nada */
-  var html = '<main class="page narrow"><h1 class="font-display">Aniversariantes</h1>' +
-    birthdayBannerHtml();
+  /* quem faz aniversario hoje aparece UMA vez so: cartao dourado em
+     primeiro, no topo e no fluxo normal da pagina (sem sobrepor nada,
+     e sem aparecer na tela inicial nem em outra tela); a lista abaixo
+     traz so os proximos, sem repetir o aniversariante do dia */
+  var today = list.filter(function (b) { return b.next.days === 0; });
+  var upcoming = list.filter(function (b) { return b.next.days !== 0; });
+  var html = '<main class="page narrow"><h1 class="font-display">Aniversariantes</h1>';
+  if (today.length) {
+    var heading = today.length === 1
+      ? "Aniversário hoje"
+      : today.length + " aniversários hoje";
+    html += '<section class="birthday-alert" aria-label="' + esc(heading) + '">' +
+      '<div class="birthday-alert-head">' + I.cake +
+        "<strong>" + esc(heading) + "</strong>" +
+      "</div>" +
+      '<div class="birthday-alert-list">' + today.map(birthdayTodayCard).join("") + "</div></section>";
+  }
   if (list.length === 0) {
     html += '<p class="empty dim">Nenhuma data de nascimento cadastrada ainda. Ao cadastrar uma pessoa, ' +
       "informe o nascimento para ela aparecer aqui.</p>";
-  } else {
-    html += '<div class="stack" style="margin-top:20px">' + list.map(birthdayRow).join("") + "</div>";
+  } else if (upcoming.length) {
+    html += '<div class="stack" style="margin-top:20px">' + upcoming.map(birthdayRow).join("") + "</div>";
   }
   return html + "</main>";
 }
@@ -2403,49 +2441,10 @@ function pendingNoticeText(list) {
 function showPendingNotice(list) {
   showNotice(pendingNoticeText(list) + ". Toque para aprovar na aba Conta.", true);
 }
-/* alerta de aniversario do dia: cartao dourado so dentro da aba
-   Aniversarios, no topo da lista e no fluxo normal da pagina (sem
-   sobrepor nada), para todos os aprovados (nao so administradores).
-   O cartao tem o mesmo tamanho padrao dos outros nomes/cartoes da
-   lista; o destaque e so a cor dourada diferente. Tocar no nome abre
-   a ficha; quem tem telefone ganha o botao de WhatsApp com parabens
-   pronto, e o botao "Mensagem enviada"/OK continua embaixo. Nao
-   aparece na pagina inicial nem em nenhuma outra tela. */
-function birthdayBannerHtml() {
-  if (!state.user || !isApproved() || state.screen.kind !== "tabs" ||
-      state.tab !== "aniversarios") return "";
-  var today = todaysBirthdays();
-  if (!today.length) return "";
-  var heading = today.length === 1
-    ? "Aniversário hoje"
-    : today.length + " aniversários hoje";
-  return '<section class="birthday-alert" aria-label="' + esc(heading) + '">' +
-    '<div class="birthday-alert-head">' + I.cake +
-      "<strong>" + esc(heading) + "</strong>" +
-    "</div>" +
-    '<div class="birthday-alert-list">' + today.map(function (b) {
-      var p = b.person;
-      return '<div class="person birthday-alert-card birthday-today">' +
-        '<div class="birthday-today-top">' +
-          '<button type="button" class="person-main" data-action="open" data-id="' + p.id +
-            '" aria-label="Abrir ficha de ' + esc(p.fullName) + ', aniversariante de hoje">' +
-            avatarHtml(p) +
-            '<span style="min-width:0">' +
-              '<span class="p-name">' + esc(p.fullName) +
-                (p.nickname ? ' <span class="nick">(' + esc(p.nickname) + ")</span>" : "") + "</span>" +
-              '<span class="p-sub">Faz ' + b.next.turning + " anos hoje</span>" +
-              '<span class="badge-status st-hoje">Aniversário hoje</span>' + statusBadge(p.status) +
-            "</span>" +
-          "</button>" +
-          whatsBtn(p, birthdayMessage(p)) +
-        "</div>" +
-        '<div class="birthday-sent-foot">' + birthdaySentHtml(p) + "</div>" +
-      "</div>";
-    }).join("") + "</div></section>";
-}
 /* banner de aviso abaixo das abas: pessoa nova aguardando aprovacao
    (so administradores, ate aprovar). O alerta de aniversario nao fica
-   aqui: ele aparece so dentro da aba Aniversarios (birthdaysHtml). */
+   aqui: ele aparece uma vez so, dentro da aba Aniversarios
+   (birthdaysHtml). */
 function renderPendingBanner() {
   var wrap = document.getElementById("pending-banner");
   if (!wrap) return;
