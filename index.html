@@ -444,7 +444,7 @@ var sb = (window.supabase && window.supabase.createClient)
 /* versao do app: comecou em 1.0.1 em 21/12/2026; subir o numero a cada
    atualizacao futura (1.0.2, 1.0.3, ...). A data de criacao e fixa e
    NUNCA muda. */
-var APP_VERSION = "1.3.0"; /* trocar de igreja no mesmo login (memberships) */
+var APP_VERSION = "1.3.1"; /* sessao salva nao cai por erro de conexao/consulta */
 var APP_CREATION_DATE = "21 de dezembro de 2026";
 var STATUSES = ["Membro", "Congregado", "Visitante", "Novo convertido", "Criança"];
 var MINISTRIES = ["Louvor", "Mídia", "Intercessão", "Infantil", "Diaconato", "Pastoral", "Líder de Célula", "Supervisor", "Teatro", "Voluntário", "Outro"];
@@ -504,8 +504,32 @@ function personToRow(f) {
     celula: orNull(f.cellGroup), observacoes: orNull(f.notes)
   };
 }
+/* ===== sessao salva x erro de conexao (regra: login uma vez) =====
+   Erro de rede ou de consulta (memberships/churches/pessoas) NUNCA
+   derruba a sessao nem vira "Sua sessao terminou": a pessoa continua
+   conectada, ve uma mensagem de conexao separada e o app tenta de
+   novo sozinho. "Sessao terminou" so aparece quando o Supabase
+   confirma, depois de tentar renovar, que nao ha mais sessao. */
+function errorText(err) {
+  return String((err && (err.message || err.error_description || err.code)) || err || "");
+}
+function isConnectionError(err) {
+  var m = errorText(err);
+  var status = Number(err && (err.status || err.statusCode)) || 0;
+  if (status >= 500 || status === 429 || status === 408) return true;
+  return /Failed to fetch|NetworkError|network|fetch failed|load failed|timeout|timed out|aborted|ERR_INTERNET|ERR_NETWORK|ERR_CONNECTION|offline/i.test(m);
+}
+function isAuthExpiredError(err) {
+  var m = errorText(err);
+  return /jwt expired|invalid jwt|token (has )?expired|access token expired|PGRST301/i.test(m);
+}
+function connectionErrorMessage() {
+  return "Sem conexão agora. Você continua conectado(a) — não precisa entrar de novo. " +
+    "Vou tentar de novo automaticamente; verifique o Wi-Fi ou os dados móveis.";
+}
 function friendlyError(err) {
   var m = String((err && err.message) || err || "");
+  if (isAuthExpiredError(err)) return "A conexão com a nuvem precisa ser renovada. Toque em Tentar de novo.";
   if (/Invalid login credentials/i.test(m)) return "E-mail ou senha incorretos. Confira e tente de novo.";
   if (/Email not confirmed/i.test(m)) return "Seu e-mail ainda não foi confirmado. Abra o link que o Supabase enviou para o seu e-mail e depois entre aqui.";
   if (/already registered|already exists/i.test(m)) return "Esse e-mail já tem conta. Toque em Entrar e use sua senha.";
@@ -771,6 +795,8 @@ var state = {
   people: [],
   authReady: false, user: null, profile: null, profiles: [], refusedIds: [],
   authMode: "entrar", authError: "", authMsg: "", authBusy: false, authEmail: "", authNome: "",
+  connectionError: "", /* erro de rede/consulta com a sessao salva intacta */
+  sessionUnknown: false, /* havia sessao salva, mas a rede nao deixou confirmar */
   recovery: false, recoveryError: "", recoveryBusy: false, /* link "esqueci minha senha" */
   syncing: false, saving: false, lastSync: null,
   tab: "inicio",
@@ -2522,7 +2548,9 @@ function waitingHtml() {
         ? '<p class="dim" style="margin-top:8px;font-size:18px">Você tem outras igrejas neste mesmo login. ' +
           "Toque em <strong>Trocar de igreja</strong> para ver todas.</p>"
         : "") +
-      (state.authError ? '<p class="form-error" role="alert" style="margin-top:16px">' + esc(state.authError) + "</p>" : "") +
+      ((state.connectionError || state.authError)
+        ? '<p class="form-error" role="alert" style="margin-top:16px">' +
+          esc(state.connectionError || state.authError) + "</p>" : "") +
       '<button type="button" class="btn btn-gold" style="width:100%;min-height:60px;font-size:20px;margin-top:24px" data-action="check-approval">' +
         I.refresh + " Já fui aprovado(a)</button>" +
       '<button type="button" class="btn btn-outline switch-big-btn" data-action="switch-church-open">' +
@@ -3253,15 +3281,29 @@ function render() {
       '<p class="loading">Carregando…</p>' + "</main>";
     return;
   }
+  if (!state.user && state.sessionUnknown) {
+    /* havia uma sessao salva neste aparelho, mas a rede nao deixou
+       confirmar/renovar: nao e sessao terminada e nao pede senha */
+    app.innerHTML = '<main class="auth-wrap">' + authHeaderHtml() +
+      '<div class="auth-card" style="text-align:center">' +
+      '<p class="form-error" role="alert">' +
+        esc(state.connectionError || connectionErrorMessage()) + "</p>" +
+      '<button type="button" class="btn btn-gold" style="width:100%;min-height:60px;font-size:20px;margin-top:20px" data-action="retry-session">' +
+        I.refresh + " Tentar de novo</button>" +
+      '<button type="button" class="btn btn-plain" style="width:100%;min-height:56px;font-size:19px;margin-top:12px" data-action="login-anyway">' +
+        "Entrar com e-mail e senha</button></div></main>";
+    return;
+  }
   if (!state.user) {
     state.showAppInfo = false; state.showCard = false; state.showChurchSwitcher = false;
     app.innerHTML = loginHtml(); bindAuth(); return;
   }
   if (!state.membershipsLoaded) {
     app.innerHTML = '<main class="auth-wrap">' + authHeaderHtml() +
-      (state.authError
+      ((state.connectionError || state.authError)
         ? '<div class="auth-card" style="text-align:center">' +
-          '<p class="form-error" role="alert">' + esc(state.authError) + "</p>" +
+          '<p class="form-error" role="alert">' +
+            esc(state.connectionError || state.authError) + "</p>" +
           '<button type="button" class="btn btn-gold" style="width:100%;min-height:60px;font-size:20px;margin-top:20px" data-action="check-approval">' +
             I.refresh + " Tentar de novo</button>" +
           '<button type="button" class="btn btn-plain" style="width:100%;min-height:56px;font-size:19px;margin-top:12px" data-action="logout">' +
@@ -3762,6 +3804,11 @@ document.addEventListener("click", function (e) {
   else if (action === "logout") { doLogout(); }
   else if (action === "refresh") { refreshAll(true); }
   else if (action === "check-approval") { checkApproval(); }
+  else if (action === "retry-session") { verifySavedSession(true); }
+  else if (action === "login-anyway") {
+    state.sessionUnknown = false; state.connectionError = ""; state.authError = "";
+    render();
+  }
   else if (action === "forgot-password") { forgotPassword(); }
   else if (action === "copy-church-code") { copyChurchCode(); }
   else if (action === "switch-church-open") { openChurchSwitcher(); }
@@ -4039,20 +4086,37 @@ function loadProfiles() {
     }).catch(function () { return false; });
 }
 var lastLoadErrorAt = 0;
-function refreshAll(notify) {
+function refreshAll(notify, retriedAfterRefresh) {
   if (!state.user || !isApproved()) return Promise.resolve();
   state.syncing = true;
   if (state.screen.kind !== "form") render();
   return loadPeople().then(loadProfiles).then(function () { return loadChurch(true); }).then(function () {
     state.syncing = false;
+    state.connectionError = "";
     if (state.screen.kind !== "form") render();
     if (notify) showNotice("Lista atualizada da nuvem.");
   }).catch(function (err) {
     state.syncing = false;
+    if (isAuthExpiredError(err) && !retriedAfterRefresh && sb.auth.refreshSession) {
+      /* token vencido, renovacao salva valida: renova e repete */
+      return sb.auth.refreshSession().then(function (res) {
+        if (res && res.data && res.data.session && res.data.session.user) {
+          state.user = res.data.session.user;
+          return refreshAll(notify, true);
+        }
+        throw err;
+      }).catch(function () {
+        if (state.screen.kind !== "form") render();
+        if (notify || Date.now() - lastLoadErrorAt > 60000) {
+          lastLoadErrorAt = Date.now();
+          showNotice(connectionErrorMessage());
+        }
+      });
+    }
     if (state.screen.kind !== "form") render();
     if (notify || Date.now() - lastLoadErrorAt > 60000) {
       lastLoadErrorAt = Date.now();
-      showNotice(friendlyError(err));
+      showNotice(isConnectionError(err) ? connectionErrorMessage() : friendlyError(err));
     }
   });
 }
@@ -4149,7 +4213,21 @@ function fetchMemberships(user, isRetry) {
     })
     .catch(function (err) {
       if (isRetry) throw err;
-      /* falha passageira logo apos confirmar o e-mail: tenta de novo uma vez */
+      if (isAuthExpiredError(err) && sb.auth.refreshSession) {
+        /* token de acesso vencido (ex.: aparelho dormiu), mas o token
+           de renovacao salvo ainda vale: renova e repete a consulta,
+           sem pedir e-mail/senha e sem derrubar a sessao */
+        return sb.auth.refreshSession().then(function (res) {
+          if (res && res.data && res.data.session && res.data.session.user) {
+            return fetchMemberships(res.data.session.user, true);
+          }
+          throw err;
+        }).catch(function (refreshErr) {
+          if (isConnectionError(refreshErr)) throw refreshErr;
+          throw err;
+        });
+      }
+      /* falha passageira (rede/consulta): tenta de novo uma vez */
       return new Promise(function (resolve) { setTimeout(resolve, 1200); })
         .then(function () { return fetchMemberships(user, true); });
     });
@@ -4165,6 +4243,43 @@ var enteredUserId = null;   /* evita entrar duas vezes (getSession + evento + lo
 var enteringPromise = null;
 var manualLogout = false;
 var roleCheckBusy = false;
+/* protecao da sessao salva: geracao cancela verificacao antiga se a
+   pessoa entrar/sair no meio; tentativas automaticas com espera
+   crescente enquanto a rede/consulta nao responde */
+var authGeneration = 0;
+var sessionVerifyPromise = null;
+var sessionVerifyTimer = null;
+var sessionVerifyAttempts = 0;
+var enterRetryTimer = null;
+var enterRetryAttempts = 0;
+var lastSessionCheckAt = 0;
+var connectionNoticeAt = 0;
+function clearSessionTimers() {
+  clearTimeout(sessionVerifyTimer); sessionVerifyTimer = null;
+  clearTimeout(enterRetryTimer); enterRetryTimer = null;
+}
+function scheduleEnterRetry(user) {
+  if (!user || enterRetryTimer || enterRetryAttempts >= 6) return;
+  var delays = [3000, 6000, 12000, 20000, 30000, 45000];
+  var delay = delays[Math.min(enterRetryAttempts, delays.length - 1)];
+  enterRetryAttempts += 1;
+  enterRetryTimer = setTimeout(function () {
+    enterRetryTimer = null;
+    if (state.user && state.user.id === user.id && !state.membershipsLoaded) {
+      enterApp(state.user);
+    }
+  }, delay);
+}
+function scheduleSessionReverify() {
+  if (sessionVerifyTimer || sessionVerifyAttempts >= 8) return;
+  var delays = [4000, 8000, 15000, 30000, 45000, 60000, 60000, 60000];
+  var delay = delays[Math.min(sessionVerifyAttempts, delays.length - 1)];
+  sessionVerifyAttempts += 1;
+  sessionVerifyTimer = setTimeout(function () {
+    sessionVerifyTimer = null;
+    if (state.user || state.sessionUnknown) verifySavedSession(true);
+  }, delay);
+}
 
 /* aplica os vinculos vindos do banco e escolhe a igreja atual:
    1) a pedida explicitamente; 2) a atual, se continua aprovada;
@@ -4184,6 +4299,11 @@ function applyMemberships(data, opts) {
   state.memberships = data.memberships || [];
   state.membershipsLoaded = true;
   state.authReady = true;
+  /* consulta voltou: some o aviso de conexao, a sessao era a mesma */
+  state.connectionError = "";
+  state.sessionUnknown = false;
+  enterRetryAttempts = 0;
+  clearTimeout(enterRetryTimer); enterRetryTimer = null;
 
   function find(id) {
     if (!id) return null;
@@ -4304,9 +4424,19 @@ function checkOwnRole(opts) {
     roleCheckBusy = false;
     if (!state.user || state.user.id !== user.id) return;
     applyMemberships(data, { notifyApproved: !!(opts && opts.notifyApproved) });
-  }).catch(function () {
+  }).catch(function (err) {
     roleCheckBusy = false;
-    /* sem internet agora: mantem como esta e confere na proxima rodada */
+    /* erro de rede/consulta nao derruba a sessao: mantem usuario,
+       igreja e cadastros como estao e confere na proxima rodada;
+       so na primeira carga mostra o aviso de conexao com tentar de novo */
+    if (!state.user || state.user.id !== user.id) return;
+    if (!state.membershipsLoaded) {
+      state.authReady = true;
+      state.connectionError = isConnectionError(err) || isAuthExpiredError(err)
+        ? connectionErrorMessage() : friendlyError(err);
+      render();
+      scheduleEnterRetry(user);
+    }
   });
 }
 
@@ -4354,7 +4484,12 @@ function subscribeRealtime() {
 
 function enterApp(user) {
   if (!user) return Promise.resolve();
+  authGeneration += 1; /* sessao confirmada: cancela verificacao antiga */
+  state.sessionUnknown = false;
+  sessionVerifyAttempts = 0;
+  clearTimeout(sessionVerifyTimer); sessionVerifyTimer = null;
   if (enteredUserId === user.id && state.membershipsLoaded) {
+    state.user = user;
     return checkOwnRole({ notifyApproved: true });
   }
   if (enteringPromise && enteredUserId === user.id) return enteringPromise;
@@ -4380,16 +4515,102 @@ function enterApp(user) {
     applyMemberships(data);
   }).catch(function (err) {
     enteringPromise = null;
+    if (!state.user || state.user.id !== user.id) return;
+    /* A sessao continua valida: so a consulta das igrejas falhou.
+       Nao volta para a tela de login, nao mostra "sessao terminou";
+       mostra o aviso de conexao e tenta de novo sozinho. */
     state.authReady = true;
-    state.authError = friendlyError(err);
+    state.authError = "";
+    state.connectionError = isConnectionError(err) || isAuthExpiredError(err)
+      ? connectionErrorMessage() : friendlyError(err);
     render();
+    scheduleEnterRetry(user);
   });
   return enteringPromise;
+}
+
+/* Confirma a sessao salva antes de aceitar que ela terminou:
+   1) getSession le a sessao guardada no aparelho;
+   2) sem sessao ali, refreshSession tenta renovar com o token salvo;
+   3) erro de rede em qualquer passo mantem a pessoa conectada (ou na
+      tela de tentar de novo, sem pedir senha) e agenda nova tentativa;
+   4) so sem sessao E sem renovacao possivel e que mostra
+      "Sua sessao terminou". */
+function verifySavedSession(hadSession) {
+  if (!sb || sessionVerifyPromise) return sessionVerifyPromise || Promise.resolve();
+  var generation = authGeneration;
+  lastSessionCheckAt = Date.now();
+  sessionVerifyPromise = sb.auth.getSession().then(function (res) {
+    if (res && res.data && res.data.session && res.data.session.user) {
+      return res.data.session;
+    }
+    if (res && res.error && isConnectionError(res.error)) throw res.error;
+    if (!sb.auth.refreshSession) return null;
+    return sb.auth.refreshSession().then(function (refreshRes) {
+      if (refreshRes && refreshRes.data && refreshRes.data.session &&
+          refreshRes.data.session.user) {
+        return refreshRes.data.session;
+      }
+      if (refreshRes && refreshRes.error && isConnectionError(refreshRes.error)) {
+        throw refreshRes.error;
+      }
+      return null;
+    });
+  }).then(function (session) {
+    sessionVerifyPromise = null;
+    if (generation !== authGeneration) return; /* entrou/saiu no meio */
+    if (session && session.user) {
+      state.connectionError = "";
+      state.authError = "";
+      enterApp(session.user);
+      return;
+    }
+    if (!hadSession && !state.user && !state.sessionUnknown) {
+      state.authReady = true;
+      render();
+      return;
+    }
+    /* confirmado: nao ha sessao salva nem renovacao possivel */
+    resetSessionState();
+    state.authReady = true;
+    state.authError = "Sua sessão terminou. Entre de novo com seu e-mail e senha.";
+    render();
+  }).catch(function (err) {
+    sessionVerifyPromise = null;
+    if (generation !== authGeneration) return;
+    state.authReady = true;
+    state.connectionError = connectionErrorMessage();
+    if (state.user) {
+      /* continua dentro do app, com os dados que ja estavam na tela */
+      if (!state.membershipsLoaded) render();
+      else if (Date.now() - connectionNoticeAt > 60000) {
+        connectionNoticeAt = Date.now();
+        showNotice(state.connectionError);
+      }
+    } else {
+      state.sessionUnknown = true;
+      render();
+    }
+    scheduleSessionReverify();
+  });
+  return sessionVerifyPromise;
+}
+function handleSignedOutEvent() {
+  if (manualLogout) {
+    resetSessionState();
+    state.authReady = true;
+    render();
+    return;
+  }
+  /* SIGNED_OUT sozinho nao prova que a sessao acabou (falha de rede
+     na renovacao tambem pode disparar): confirma antes de deslogar */
+  verifySavedSession(true);
 }
 
 function checkApproval() {
   if (!state.user) return;
   state.authError = "";
+  state.connectionError = "";
   fetchMemberships(state.user).then(function (data) {
     applyMemberships(data, { notifyApproved: true, forceRender: true });
     if (!isApproved() && hasMemberships() && myRole() === "pendente") {
@@ -4397,8 +4618,11 @@ function checkApproval() {
       render();
     }
   }).catch(function (err) {
-    state.authError = friendlyError(err);
+    /* continua conectado(a): e so a consulta que nao respondeu */
+    state.connectionError = isConnectionError(err) || isAuthExpiredError(err)
+      ? connectionErrorMessage() : friendlyError(err);
     render();
+    if (!state.membershipsLoaded) scheduleEnterRetry(state.user);
   });
 }
 
@@ -4543,6 +4767,13 @@ function removeAccess(id) {
 function resetSessionState() {
   enteredUserId = null;
   enteringPromise = null;
+  authGeneration += 1;
+  sessionVerifyPromise = null;
+  sessionVerifyAttempts = 0;
+  enterRetryAttempts = 0;
+  clearSessionTimers();
+  state.connectionError = "";
+  state.sessionUnknown = false;
   state.user = null; state.profile = null; state.profiles = []; state.people = [];
   state.memberships = []; state.currentChurchId = null;
   state.membershipsLoaded = false; state.membershipSignature = "";
@@ -4618,7 +4849,27 @@ function bindAuth() {
   });
 }
 function onReturnToApp() {
+  if (state.sessionUnknown && !state.user) { verifySavedSession(true); return; }
   if (!state.user) return;
+  /* ao voltar (aparelho dormiu, trocou de aba): se faz tempo que a
+     sessao nao e conferida, confirma/renova a sessao salva primeiro;
+     falha de rede aqui mantem a pessoa dentro do app */
+  if (Date.now() - lastSessionCheckAt > 60000) {
+    lastSessionCheckAt = Date.now();
+    sb.auth.getSession().then(function (res) {
+      var session = res && res.data && res.data.session;
+      if (session && session.user && session.user.id === state.user.id) {
+        state.user = session.user; /* token renovado pelo Supabase */
+      } else if (res && res.error && isConnectionError(res.error)) {
+        if (Date.now() - connectionNoticeAt > 60000) {
+          connectionNoticeAt = Date.now();
+          showNotice(connectionErrorMessage());
+        }
+      } else if (!session) {
+        verifySavedSession(true);
+      }
+    }).catch(function () { /* rede: mantem como esta */ });
+  }
   checkOwnRole({ notifyApproved: true }).then(function () { refreshAll(false); });
 }
 document.addEventListener("visibilitychange", function () {
@@ -4629,7 +4880,11 @@ window.addEventListener("focus", onReturnToApp);
    do adm tira o acesso mesmo com o app aberto (realtime acelera quando ativo) */
 var lastPhotoRenewAt = 0;
 setInterval(function () {
-  if (!state.user || document.hidden || state.recovery) return;
+  if (document.hidden || state.recovery) return;
+  if (!state.user) {
+    if (state.sessionUnknown) verifySavedSession(true);
+    return;
+  }
   checkOwnRole({ notifyApproved: true }).then(function () {
     if (!isApproved()) return;
     if (!state.church) loadChurch(); /* nome/codigo nao carregaram: tenta de novo */
@@ -4669,20 +4924,19 @@ if (sb) {
         return;
       }
       if (session && session.user) {
-        if (event === "SIGNED_IN" || event === "INITIAL_SESSION" || !state.user) {
+        if (event === "SIGNED_IN" || event === "INITIAL_SESSION" ||
+            !state.user || !state.membershipsLoaded) {
           enterApp(session.user);
+        } else {
+          state.user = session.user;
+          /* TOKEN_REFRESHED/USER_UPDATED: continua logado, nada muda na tela */
         }
-        /* TOKEN_REFRESHED/USER_UPDATED: continua logado, nada muda na tela */
       } else if (event === "SIGNED_OUT") {
-        resetSessionState();
-        state.authReady = true;
-        if (!manualLogout) {
-          state.authError = "Sua sessão terminou. Entre de novo com seu e-mail e senha.";
-        }
-        render();
+        handleSignedOutEvent();
       }
     }, 0);
   });
+  lastSessionCheckAt = Date.now();
   sb.auth.getSession().then(function (res) {
     var session = res.data && res.data.session;
     if (session && session.user && window.location.hash.indexOf("type=recovery") !== -1) {
@@ -4692,14 +4946,29 @@ if (sb) {
       render();
     }
     else if (session && session.user) enterApp(session.user);
+    else if (res.error && isConnectionError(res.error) && !state.user) {
+      /* havia sessao salva para renovar, mas a rede falhou: nao pede
+         senha nem diz que a sessao terminou; tenta de novo sozinho */
+      state.sessionUnknown = true;
+      state.connectionError = connectionErrorMessage();
+      state.authReady = true;
+      render();
+      scheduleSessionReverify();
+    }
     else if (!state.user && window.location.hash.indexOf("access_token") !== -1) {
       setTimeout(function () {
-        if (!state.user) { state.authReady = true; render(); }
+        if (!state.user && !state.sessionUnknown) { state.authReady = true; render(); }
       }, 4000);
     }
     else if (!state.user) { state.authReady = true; render(); }
-  }).catch(function () {
-    if (!state.user) { state.authReady = true; render(); }
+  }).catch(function (err) {
+    if (!state.user && isConnectionError(err)) {
+      state.sessionUnknown = true;
+      state.connectionError = connectionErrorMessage();
+      state.authReady = true;
+      render();
+      scheduleSessionReverify();
+    } else if (!state.user) { state.authReady = true; render(); }
   });
 } else {
   state.authReady = true;
