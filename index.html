@@ -336,7 +336,7 @@ var sb = (window.supabase && window.supabase.createClient)
       }
     }) : null;
 var STATUSES = ["Membro", "Congregado", "Visitante", "Novo convertido", "Criança"];
-var MINISTRIES = ["Louvor", "Mídia", "Recepção", "Intercessão", "Infantil", "Diaconato", "Pastoral", "Outro"];
+var MINISTRIES = ["Louvor", "Mídia", "Intercessão", "Infantil", "Diaconato", "Pastoral", "Líder de Célula", "Supervisor", "Teatro", "Outro"];
 var MARITAL = ["Solteiro(a)", "Casado(a)", "Divorciado(a)", "Viúvo(a)", "União estável"];
 var STATUS_CLASS = {
   "Membro": "st-membro", "Congregado": "st-congregado", "Visitante": "st-visitante",
@@ -1144,10 +1144,13 @@ function textField(label, name, value, opts) {
 }
 function selectField(label, name, value, options, emptyLabel) {
   var id = "f-" + name;
+  /* valor antigo que saiu da lista (ex.: Recepção) continua aparecendo
+     selecionado na ficha de quem ja tinha, sem ser oferecido aos demais */
+  var opts = (value && options.indexOf(value) === -1) ? options.concat([value]) : options;
   return '<div><label class="flabel" for="' + id + '">' + esc(label) + "</label>" +
     '<select class="input" id="' + id + '" name="' + name + '">' +
     '<option value="">' + esc(emptyLabel) + "</option>" +
-    options.map(function (o) {
+    opts.map(function (o) {
       return '<option value="' + esc(o) + '"' + (value === o ? " selected" : "") + ">" + esc(o) + "</option>";
     }).join("") + "</select></div>";
 }
