@@ -65,9 +65,10 @@
   .gold{background:var(--gold-text);-webkit-background-clip:text;background-clip:text;color:transparent}
   .dim{color:var(--dim)}
   .rule{height:2px;border-radius:2px;margin-top:12px;background:linear-gradient(to right,#96701f,#dcb95c 45%,transparent)}
-  .head-row{display:flex;align-items:flex-start;gap:12px}
-  .head-row .app-mark{color:#b3872c;margin-top:4px;flex-shrink:0;display:flex}
-  .church-sub{margin-top:2px;font-size:21px;color:#3c4048}
+  .church-title{overflow-wrap:anywhere}
+  /* nome do app: bem pequeno e discreto, no canto direito inferior da pagina inicial */
+  .app-credit{display:flex;align-items:center;justify-content:flex-end;gap:6px;margin-top:48px;color:var(--dim);font-size:13px;font-weight:600;letter-spacing:.02em;text-align:right}
+  .app-credit svg{width:16px;height:16px;color:#b3872c;flex-shrink:0}
 
   .btn{
     display:inline-flex;align-items:center;justify-content:center;gap:8px;
@@ -701,6 +702,16 @@ function renderTabs() {
   }).join("");
 }
 
+/* cabecalho: so o nome da igreja, sem simbolo e sem o nome do app */
+function churchHeaderHtml() {
+  return '<h1 class="font-display gold church-title">' + esc(churchName()) + "</h1>" +
+    '<div class="rule"></div>';
+}
+/* nome do app com o simbolo, bem pequeno no canto direito da pagina inicial */
+function appCreditHtml() {
+  return '<p class="app-credit">' + I.appMarkSm + "<span>Cadastro da Igreja</span></p>";
+}
+
 function homeHtml() {
   var people = state.people;
   var thisMonth = new Date().getMonth();
@@ -717,11 +728,7 @@ function homeHtml() {
   var fams = familiesList();
 
   var html = '<main class="page">' +
-    '<div class="head-row"><span class="app-mark">' + I.appMark + "</span><div>" +
-      '<h1 class="font-display gold">Cadastro da Igreja</h1>' +
-      '<p class="church-sub font-display">' + esc(churchName()) + "</p>" +
-    "</div></div>" +
-    '<div class="rule"></div>' +
+    churchHeaderHtml() +
     '<div class="sync-line"><span style="display:inline-flex;align-items:center;gap:6px">' + I.cloud +
       (state.syncing ? "Sincronizando…" :
         "Sincronizado na nuvem" + (state.lastSync ? " · atualizado às " + state.lastSync : "")) +
@@ -771,7 +778,7 @@ function homeHtml() {
         }).join("") + "</div></section>";
     }
   }
-  return html + "</main>";
+  return html + appCreditHtml() + "</main>";
 }
 
 function peopleResultsHtml() {
@@ -1845,10 +1852,7 @@ function downloadCadastroPdf(p) {
 /* ===== telas de conta ===== */
 var ROLE_LABEL = { admin: "Administrador", editor: "Editor", leitor: "Leitor", pendente: "Aguardando aprovação", bloqueado: "Bloqueado" };
 function authHeaderHtml() {
-  return '<div class="head-row"><span class="app-mark">' + I.appMark + "</span><div>" +
-    '<h1 class="font-display gold">Cadastro da Igreja</h1>' +
-    '<p class="church-sub font-display">' + esc(churchName()) + "</p>" +
-    "</div></div>" + '<div class="rule"></div>';
+  return churchHeaderHtml();
 }
 function loginHtml() {
   var cadastrar = state.authMode === "cadastrar";
@@ -1875,7 +1879,7 @@ function loginHtml() {
           (state.authBusy ? " disabled" : "") + ">" +
           (state.authBusy ? "Aguarde…" : (cadastrar ? "Criar conta" : "Entrar")) + "</button>" +
       "</form>" +
-    "</div></main>";
+    "</div>" + appCreditHtml() + "</main>";
 }
 function waitingHtml() {
   return '<main class="auth-wrap">' + authHeaderHtml() +
@@ -1890,7 +1894,7 @@ function waitingHtml() {
         I.refresh + " Já fui aprovado(a)</button>" +
       '<button type="button" class="btn btn-plain" style="width:100%;min-height:56px;font-size:19px;margin-top:12px" data-action="logout">' +
         I.logout + " Sair da conta</button>" +
-    "</div></main>";
+    "</div>" + appCreditHtml() + "</main>";
 }
 function accountHtml() {
   var me = state.profile || {};
@@ -1983,12 +1987,12 @@ function render() {
   if (!sb) {
     app.innerHTML = '<main class="auth-wrap">' + authHeaderHtml() +
       '<p class="form-error" role="alert" style="margin-top:28px">Não consegui carregar a conexão com a nuvem. ' +
-      "Verifique a internet e recarregue a página.</p></main>";
+      "Verifique a internet e recarregue a página.</p>" + appCreditHtml() + "</main>";
     return;
   }
   if (!state.authReady) {
     app.innerHTML = '<main class="auth-wrap">' + authHeaderHtml() +
-      '<p class="loading">Carregando…</p></main>';
+      '<p class="loading">Carregando…</p>' + appCreditHtml() + "</main>";
     return;
   }
   if (!state.user) { app.innerHTML = loginHtml(); bindAuth(); return; }
