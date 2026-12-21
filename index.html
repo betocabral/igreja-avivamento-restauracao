@@ -139,6 +139,22 @@
   .zoom-controls{display:flex;gap:12px}
   .zoom-controls .btn{flex:1;min-height:56px;font-size:19px;font-weight:700}
   .zoom-hint{margin-top:10px;text-align:center;color:#c9ced6;font-size:16px;line-height:1.4}
+  /* editor de enquadramento da foto principal: previa circular grande,
+     arrastar posiciona, pinca/rolagem/barrinha amplia; ao confirmar,
+     salva a foto recortada quadrada, centrada como foi escolhido */
+  .crop-overlay{position:fixed;inset:0;height:100dvh;z-index:85;background:#0f1114;display:flex;flex-direction:column;padding:16px;padding-top:max(16px,env(safe-area-inset-top,0px));padding-bottom:max(16px,env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+  .crop-title{color:#fff;font-size:24px;font-weight:700;text-align:center;line-height:1.3}
+  .crop-stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:16px 0}
+  .crop-circle{position:relative;flex-shrink:0;border-radius:50%;overflow:hidden;border:3px solid #bf9435;background:#22252a;touch-action:none;cursor:grab}
+  .crop-circle:active{cursor:grabbing}
+  .crop-circle img{position:absolute;left:0;top:0;max-width:none;user-select:none;-webkit-user-select:none;-webkit-user-drag:none;will-change:transform}
+  .crop-zoom-row{display:flex;align-items:center;gap:14px;max-width:560px;width:100%;margin:0 auto}
+  .crop-zoom-label{color:#fff;font-size:26px;font-weight:700;line-height:1}
+  .crop-zoom-row input[type="range"]{flex:1;min-width:0;height:48px;accent-color:#dcb95c;cursor:pointer}
+  .crop-hint{margin-top:6px;text-align:center;color:#c9ced6;font-size:16px;line-height:1.4}
+  .crop-actions{display:flex;gap:12px;max-width:560px;width:100%;margin:14px auto 0}
+  .crop-actions .btn{flex:1;min-height:64px;font-size:20px;font-weight:700}
+  .crop-actions .btn-gold{flex:1.4}
   .p-name{display:block;font-size:19px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
   .p-name .nick{font-weight:400;color:var(--dim)}
   .p-sub{display:block;font-size:17px;line-height:1.35;color:var(--dim);overflow-wrap:anywhere}
@@ -256,7 +272,7 @@
   .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
   input::placeholder,textarea::placeholder{color:#8a9099}
   @media print{
-    header.top,#toast,.no-print,.zoom-overlay{display:none !important}
+    header.top,#toast,.no-print,.zoom-overlay,.crop-overlay{display:none !important}
     body{background:#fff;color:#000}
   }
   /* fotos do batismo */
@@ -464,7 +480,7 @@ var sb = (window.supabase && window.supabase.createClient)
 /* versao do app: comecou em 1.0.1 em 21/12/2026; subir o numero a cada
    atualizacao futura (1.0.2, 1.0.3, ...). A data de criacao e fixa e
    NUNCA muda. */
-var APP_VERSION = "1.3.5"; /* zoom em tela cheia ao tocar na logo do app e na foto principal da pessoa (pinca/rolagem, arrastar, Fechar grande) */
+var APP_VERSION = "1.3.6"; /* ao escolher a foto principal (pessoa nova e edicao), editor de enquadramento no circulo: arrastar posiciona, pinca/rolagem/barrinha amplia, Usar esta foto salva recortada quadrada */
 var APP_CREATION_DATE = "21 de dezembro de 2026";
 var STATUSES = ["Membro", "Congregado", "Visitante", "Novo convertido", "Criança"];
 var MINISTRIES = ["Louvor", "Mídia", "Intercessão", "Infantil", "Diaconato", "Pastoral", "Líder de Célula", "Supervisor", "Teatro", "Voluntário", "Outro"];
@@ -3643,21 +3659,20 @@ function bindForm() {
       var url = URL.createObjectURL(file);
       var img = new Image();
       img.onload = function () {
-        var max = 640;
-        var scale = Math.min(1, max / Math.max(img.width, img.height));
-        var canvas = document.createElement("canvas");
-        canvas.width = Math.max(1, Math.round(img.width * scale));
-        canvas.height = Math.max(1, Math.round(img.height * scale));
-        var ctx = canvas.getContext("2d");
-        URL.revokeObjectURL(url);
-        if (!ctx) { state.formError = "Não consegui ler essa foto. Tente outra imagem."; render(); return; }
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        syncFormFromDom();
-        state.form.photoUrl = canvas.toDataURL("image/jpeg", 0.85);
-        state.form.photoChanged = true;
-        state.form.photoRemoved = false;
-        state.formError = "";
-        render();
+        /* abre o editor de enquadramento: a foto so entra no formulario
+           ao tocar em "Usar esta foto", ja recortada quadrada do jeito
+           escolhido; Cancelar mantem a foto anterior, sem mudar nada */
+        syncFormFromDom(); /* nao perde o que foi digitado */
+        openPhotoCrop(img, function (dataUrl) {
+          URL.revokeObjectURL(url);
+          if (!dataUrl || !state.form) return;
+          syncFormFromDom();
+          state.form.photoUrl = dataUrl;
+          state.form.photoChanged = true;
+          state.form.photoRemoved = false;
+          state.formError = "";
+          render();
+        });
       };
       img.onerror = function () {
         URL.revokeObjectURL(url);
@@ -3872,6 +3887,195 @@ function openZoom(src, alt, caption) {
   });
   window.addEventListener("resize", apply);
   overlay.querySelector(".zoom-close").focus();
+}
+
+/* ===== editor de enquadramento da foto principal =====
+   Ao escolher a foto (pessoa nova ou edicao), abre a previa circular
+   grande: arrastar posiciona a foto dentro do circulo, pinca, rolagem
+   ou a barrinha aproxima/afasta. "Usar esta foto" entrega a imagem
+   recortada quadrada, centrada exatamente como foi escolhido (o circulo
+   do app mostra o meio dela); "Cancelar" nao muda nada. As Fotos do
+   Batismo nao passam por aqui. Como o zoom, fica fora do render():
+   sincronizacao de fundo nao fecha o editor nem perde o enquadramento. */
+var cropState = null;
+function closePhotoCrop() {
+  if (!cropState) return;
+  var opener = cropState.opener;
+  window.removeEventListener("resize", cropState.onResize);
+  document.removeEventListener("keydown", cropState.onKey);
+  cropState.overlay.remove();
+  document.body.style.overflow = cropState.bodyOverflow;
+  cropState = null;
+  if (opener && opener.focus) { try { opener.focus(); } catch (e) {} }
+}
+function openPhotoCrop(img, onDone) {
+  closePhotoCrop();
+  closeZoom();
+  var iw = img.naturalWidth || img.width;
+  var ih = img.naturalHeight || img.height;
+  if (!iw || !ih) { onDone(null); return; }
+  var overlay = document.createElement("div");
+  overlay.className = "crop-overlay";
+  overlay.setAttribute("role", "dialog");
+  overlay.setAttribute("aria-modal", "true");
+  overlay.setAttribute("aria-label", "Posicionar a foto no círculo");
+  overlay.innerHTML =
+    '<p class="crop-title">Posicione a foto no círculo</p>' +
+    '<div class="crop-stage"><div class="crop-circle">' +
+      '<img alt="" draggable="false"></div></div>' +
+    '<div class="crop-zoom-row"><span class="crop-zoom-label" aria-hidden="true">−</span>' +
+      '<input type="range" class="crop-zoom" min="100" max="400" step="1" value="100" ' +
+        'aria-label="Tamanho da foto">' +
+      '<span class="crop-zoom-label" aria-hidden="true">+</span></div>' +
+    '<p class="crop-hint">Arraste a foto para posicionar · pinça ou a barrinha para aproximar</p>' +
+    '<div class="crop-actions">' +
+      '<button type="button" class="btn btn-plain crop-cancel">Cancelar</button>' +
+      '<button type="button" class="btn btn-gold crop-use">Usar esta foto</button>' +
+    "</div>";
+  document.body.appendChild(overlay);
+
+  var stage = overlay.querySelector(".crop-stage");
+  var circle = overlay.querySelector(".crop-circle");
+  var view = overlay.querySelector(".crop-circle img");
+  var slider = overlay.querySelector(".crop-zoom");
+  view.src = img.src;
+  var c = {
+    overlay: overlay, size: 0, zoom: 1, x: 0, y: 0,
+    pointers: {}, pinchDist: 0, pinchZoom: 1, lastMid: null,
+    opener: document.activeElement,
+    bodyOverflow: document.body.style.overflow,
+    onResize: null, onKey: null
+  };
+  cropState = c;
+  document.body.style.overflow = "hidden";
+
+  /* escala em que a foto cobre o circulo inteiro (zoom 1 = o mais
+     afastado possivel, sem sobrar fundo dentro do circulo) */
+  function baseScale() { return c.size / Math.min(iw, ih); }
+  function dispW() { return iw * baseScale() * c.zoom; }
+  function dispH() { return ih * baseScale() * c.zoom; }
+  function clampPos() {
+    c.x = Math.max(c.size - dispW(), Math.min(0, c.x));
+    c.y = Math.max(c.size - dispH(), Math.min(0, c.y));
+  }
+  function apply() {
+    clampPos();
+    view.style.width = dispW() + "px";
+    view.style.height = dispH() + "px";
+    view.style.transform = "translate(" + c.x + "px," + c.y + "px)";
+    slider.value = String(Math.round(c.zoom * 100));
+  }
+  function layout() {
+    if (cropState !== c) return;
+    var avail = Math.min(stage.clientWidth, stage.clientHeight);
+    var newSize = Math.max(160, Math.min(avail, 520));
+    var first = c.size === 0;
+    if (!first && newSize !== c.size) {
+      /* tela mudou de tamanho: mantem o mesmo enquadramento */
+      var k = newSize / c.size;
+      c.x *= k; c.y *= k;
+    }
+    c.size = newSize;
+    circle.style.width = newSize + "px";
+    circle.style.height = newSize + "px";
+    if (first) { /* comeca centrada, como o app mostrava antes */
+      c.x = (c.size - dispW()) / 2;
+      c.y = (c.size - dispH()) / 2;
+    }
+    apply();
+  }
+  function zoomAt(newZoom, px, py) {
+    /* px,py: ponto dentro do circulo que fica parado ao ampliar */
+    newZoom = Math.max(1, Math.min(4, newZoom));
+    var k = newZoom / c.zoom;
+    c.x = px - (px - c.x) * k;
+    c.y = py - (py - c.y) * k;
+    c.zoom = newZoom;
+    apply();
+  }
+  function pointerList() {
+    return Object.keys(c.pointers).map(function (k) { return c.pointers[k]; });
+  }
+  function midpoint(list) {
+    var rect = circle.getBoundingClientRect();
+    return {
+      x: (list[0].x + list[1].x) / 2 - rect.left,
+      y: (list[0].y + list[1].y) / 2 - rect.top
+    };
+  }
+
+  slider.addEventListener("input", function () {
+    zoomAt(Number(slider.value) / 100, c.size / 2, c.size / 2);
+  });
+  circle.addEventListener("wheel", function (e) {
+    e.preventDefault();
+    var rect = circle.getBoundingClientRect();
+    zoomAt(c.zoom * Math.exp(-e.deltaY * 0.0015),
+      e.clientX - rect.left, e.clientY - rect.top);
+  }, { passive: false });
+  circle.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+  view.addEventListener("dragstart", function (e) { e.preventDefault(); });
+
+  circle.addEventListener("pointerdown", function (e) {
+    circle.setPointerCapture(e.pointerId);
+    c.pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+    var list = pointerList();
+    if (list.length === 2) {
+      c.pinchDist = Math.hypot(list[0].x - list[1].x, list[0].y - list[1].y);
+      c.pinchZoom = c.zoom;
+      c.lastMid = midpoint(list);
+    }
+  });
+  circle.addEventListener("pointermove", function (e) {
+    var prev = c.pointers[e.pointerId];
+    if (!prev) return;
+    var dx = e.clientX - prev.x, dy = e.clientY - prev.y;
+    c.pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+    var list = pointerList();
+    if (list.length === 2 && c.pinchDist > 0) {
+      var mid = midpoint(list);
+      if (c.lastMid) { c.x += mid.x - c.lastMid.x; c.y += mid.y - c.lastMid.y; }
+      c.lastMid = mid;
+      var dist = Math.hypot(list[0].x - list[1].x, list[0].y - list[1].y);
+      zoomAt(c.pinchZoom * (dist / c.pinchDist), mid.x, mid.y);
+    } else if (list.length === 1) {
+      c.x += dx; c.y += dy;
+      apply();
+    }
+  });
+  function pointerEnd(e) {
+    delete c.pointers[e.pointerId];
+    if (pointerList().length < 2) { c.pinchDist = 0; c.lastMid = null; }
+  }
+  circle.addEventListener("pointerup", pointerEnd);
+  circle.addEventListener("pointercancel", pointerEnd);
+
+  overlay.querySelector(".crop-use").addEventListener("click", function () {
+    /* recorta o quadrado que o circulo esta mostrando, no tamanho
+       real da foto (no maximo 640px, como a foto era salva antes) */
+    var out = Math.max(1, Math.min(640, Math.round(Math.min(iw, ih) / c.zoom)));
+    var canvas = document.createElement("canvas");
+    canvas.width = out; canvas.height = out;
+    var ctx = canvas.getContext("2d");
+    if (!ctx) { closePhotoCrop(); onDone(null); return; }
+    var s = baseScale() * c.zoom; /* px na tela por px da foto */
+    ctx.drawImage(img, -c.x / s, -c.y / s, c.size / s, c.size / s, 0, 0, out, out);
+    var dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+    closePhotoCrop();
+    onDone(dataUrl);
+  });
+  overlay.querySelector(".crop-cancel").addEventListener("click", function () {
+    closePhotoCrop();
+    onDone(null);
+  });
+  c.onKey = function (e) {
+    if (e.key === "Escape") { closePhotoCrop(); onDone(null); }
+  };
+  document.addEventListener("keydown", c.onKey);
+  c.onResize = layout;
+  window.addEventListener("resize", layout);
+  layout();
+  overlay.querySelector(".crop-use").focus();
 }
 
 /* ===== ações (delegação) ===== */
