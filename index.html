@@ -357,6 +357,7 @@ function friendlyError(err) {
   if (/row-level security|permission|policy/i.test(m)) return "Sua conta ainda não tem permissão para isso. Peça a aprovação do administrador.";
   if (/duplicate key/i.test(m)) return "Esse cadastro já existe.";
   if (/fotos_batismo|schema cache/i.test(m)) return "A área de Fotos do Batismo ainda está sendo preparada no banco de dados. Tente de novo daqui a pouco.";
+  if (/app_settings/i.test(m)) return "Não consegui salvar o nome da igreja agora. Tente de novo daqui a pouco.";
   return "Algo não deu certo: " + (m || "erro desconhecido") + ". Tente de novo.";
 }
 function canEdit() { return state.profile && (state.profile.papel === "admin" || state.profile.papel === "editor"); }
@@ -365,8 +366,73 @@ function isApproved() {
   return !!(state.profile &&
     ["admin", "editor", "leitor"].indexOf(state.profile.papel) !== -1);
 }
+/* nome da igreja: vem da tabela app_settings (chave nome_igreja), editavel
+   pelo administrador na aba Conta e igual para todos. Se a tabela/linha nao
+   existir ou a leitura falhar, vale o nome padrao, sem quebrar nada. */
+function churchName() { return state.churchName || DEFAULT_CHURCH_NAME; }
+function applyChurchName(name) {
+  var clean = String(name || "").trim();
+  if (!clean) return false;
+  var changed = clean !== state.churchName;
+  state.churchName = clean;
+  document.title = clean + " — Cadastro";
+  var meta = document.querySelector('meta[name="apple-mobile-web-app-title"]');
+  if (meta) meta.setAttribute("content", clean);
+  return changed;
+}
+function loadChurchName() {
+  if (!sb) return Promise.resolve();
+  return sb.from("app_settings").select("valor").eq("chave", "nome_igreja").maybeSingle()
+    .then(function (res) {
+      if (res.error || !res.data) return; /* sem tabela/linha: mantem o padrao */
+      var old = state.churchName;
+      if (applyChurchName(res.data.valor)) {
+        if (state.churchNameDraft === null || state.churchNameDraft === old) {
+          state.churchNameDraft = state.churchName;
+        }
+        if (state.screen.kind !== "form") render();
+      }
+    })
+    .catch(function () { /* sem conexao agora: mantem o nome atual */ });
+}
+function saveChurchName(name) {
+  var clean = String(name || "").trim();
+  if (!clean) {
+    state.churchNameError = "Informe o nome da igreja.";
+    render();
+    return;
+  }
+  if (state.churchNameBusy) return;
+  state.churchNameBusy = true;
+  state.churchNameError = "";
+  render();
+  sb.from("app_settings")
+    .upsert({ chave: "nome_igreja", valor: clean }, { onConflict: "chave" })
+    .then(function (res) {
+      state.churchNameBusy = false;
+      if (res.error) {
+        state.churchNameError = friendlyError(res.error);
+        render();
+        return;
+      }
+      applyChurchName(clean);
+      state.churchNameDraft = clean;
+      render();
+      showNotice("Nome da igreja atualizado: " + clean);
+    })
+    .catch(function (err) {
+      state.churchNameBusy = false;
+      state.churchNameError = friendlyError(err);
+      render();
+    });
+}
 
+var DEFAULT_CHURCH_NAME = "Igreja Avivamento e Restauração";
 var state = {
+  churchName: DEFAULT_CHURCH_NAME,
+  churchNameDraft: null,   /* texto digitado pelo adm na aba Conta (null = nome atual) */
+  churchNameBusy: false,
+  churchNameError: "",
   people: [],
   authReady: false, user: null, profile: null, profiles: [],
   authMode: "entrar", authError: "", authMsg: "", authBusy: false, authEmail: "", authNome: "",
@@ -633,7 +699,7 @@ function homeHtml() {
 
   var html = '<main class="page">' +
     '<div class="head-row"><span class="flame">' + I.flame + "</span><div>" +
-      '<h1 class="font-display gold">Igreja Avivamento e Restauração</h1>' +
+      '<h1 class="font-display gold">' + esc(churchName()) + "</h1>" +
       '<p class="dim" style="margin-top:4px;font-size:19px">Cadastro de pessoas</p>' +
     "</div></div>" +
     '<div class="rule"></div>' +
@@ -748,7 +814,7 @@ function birthdaysHtml() {
       "informe o nascimento para ela aparecer aqui.</p>";
   } else {
     html += '<div class="stack" style="margin-top:20px">' + list.map(function (b) {
-      var msg = "Olá, " + firstName(b.person) + "! A Igreja Avivamento e Restauração deseja um feliz " +
+      var msg = "Olá, " + firstName(b.person) + "! " + churchName() + " deseja um feliz " +
         "aniversário! Que Deus abençoe muito a sua vida.";
       return personRow(b.person, birthdaySubtitle(b.next), whatsBtn(b.person, msg));
     }).join("") + "</div>";
@@ -765,7 +831,7 @@ function visitorsHtml() {
       (canEdit() ? '<button type="button" class="btn btn-gold" data-action="new">Cadastrar pessoa</button>' : "") + "</div>";
   } else {
     html += '<div class="stack" style="margin-top:20px">' + list.map(function (p) {
-      var msg = "Olá, " + firstName(p) + "! Aqui é da Igreja Avivamento e Restauração. Ficamos muito " +
+      var msg = "Olá, " + firstName(p) + "! Aqui fala a equipe de " + churchName() + ". Ficamos muito " +
         "felizes com a sua visita! Como podemos orar por você?";
       var foot = p.visitorContactedAt
         ? '<span class="done">' + I.check + " Contato feito em " + formatDate(p.visitorContactedAt) + "</span>" +
@@ -1154,7 +1220,7 @@ function cardModalHtml(p) {
   return '<div class="modal-bg" data-action="card-close-bg" role="dialog" aria-label="Carteirinha de ' + esc(p.fullName) + '">' +
     '<div class="modal"><div class="id-card">' +
       '<div class="card-top"><span class="flame">' + I.flame + "</span><div>" +
-        '<p class="church font-display">Igreja Avivamento e Restauração</p>' +
+        '<p class="church font-display">' + esc(churchName()) + "</p>" +
         '<p class="sub">Carteirinha de membro</p>' +
       "</div></div>" +
       '<div class="who">' + avatarHtml(p, 104) + '<div style="min-width:0">' +
@@ -1253,7 +1319,7 @@ function drawCoverImage(ctx, img, x, y, w, h) {
 function fitFont(ctx, text, weight, size, family, maxWidth) {
   var s = size;
   ctx.font = weight + " " + s + "px " + family;
-  while (s > 20 && ctx.measureText(text).width > maxWidth) {
+  while (s > 16 && ctx.measureText(text).width > maxWidth) {
     s -= 2;
     ctx.font = weight + " " + s + "px " + family;
   }
@@ -1276,8 +1342,8 @@ function drawCardCanvas(p, photoImg) {
   drawFlame(ctx, 84, 62, 112);
   ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
   ctx.fillStyle = "#e8c65a";
-  fitFont(ctx, "Igreja Avivamento e Restauração", "400", 64, 'Georgia, "Times New Roman", serif', W - 320);
-  ctx.fillText("Igreja Avivamento e Restauração", 228, 124);
+  fitFont(ctx, churchName(), "400", 64, 'Georgia, "Times New Roman", serif', W - 320);
+  ctx.fillText(churchName(), 228, 124);
   ctx.fillStyle = "#b8ab8e";
   ctx.font = "34px system-ui, sans-serif";
   ctx.fillText("Carteirinha de membro", 232, 178);
@@ -1404,9 +1470,9 @@ function drawCadastroCanvases(p, photoImg, baptismImgs) {
       ctx.fillRect(0, 0, W, 196);
       drawFlame(ctx, M, 42, 112);
       ctx.fillStyle = "#e8c65a";
-      fitFont(ctx, "Igreja Avivamento e Restauração", "400", 56,
+      fitFont(ctx, churchName(), "400", 56,
         'Georgia, "Times New Roman", serif', CW - 150);
-      ctx.fillText("Igreja Avivamento e Restauração", M + 142, 104);
+      ctx.fillText(churchName(), M + 142, 104);
       ctx.fillStyle = "#b8ab8e";
       ctx.font = "31px system-ui, sans-serif";
       ctx.fillText("Cadastro de pessoas", M + 146, 152);
@@ -1421,8 +1487,8 @@ function drawCadastroCanvases(p, photoImg, baptismImgs) {
     } else {
       drawFlame(ctx, M, 56, 56);
       ctx.fillStyle = goldDark;
-      ctx.font = '400 34px Georgia, "Times New Roman", serif';
-      ctx.fillText("Igreja Avivamento e Restauração", M + 72, 96);
+      fitFont(ctx, churchName(), "400", 34, 'Georgia, "Times New Roman", serif', CW - 72);
+      ctx.fillText(churchName(), M + 72, 96);
       ctx.fillStyle = dim;
       ctx.font = "28px system-ui, sans-serif";
       var cont = "Ficha de " + p.fullName;
@@ -1601,7 +1667,9 @@ function drawCadastroCanvases(p, photoImg, baptismImgs) {
     c.fillStyle = dim;
     c.font = "400 25px system-ui, sans-serif";
     c.textAlign = "left";
-    c.fillText("Igreja Avivamento e Restauração · Emitido em " + issued, M, H - 52);
+    var footerLeft = churchName() + " · Emitido em " + issued;
+    fitFont(c, footerLeft, "400", 25, "system-ui, sans-serif", CW - 230);
+    c.fillText(footerLeft, M, H - 52);
     c.textAlign = "right";
     c.fillText("Página " + (idx + 1) + " de " + pages.length, W - M, H - 52);
     c.textAlign = "left";
@@ -1735,7 +1803,7 @@ function downloadCadastroPdf(p) {
 var ROLE_LABEL = { admin: "Administrador", editor: "Editor", leitor: "Leitor", pendente: "Aguardando aprovação", bloqueado: "Bloqueado" };
 function authHeaderHtml() {
   return '<div class="head-row"><span class="flame">' + I.flame + "</span><div>" +
-    '<h1 class="font-display gold">Igreja Avivamento e Restauração</h1>' +
+    '<h1 class="font-display gold">' + esc(churchName()) + "</h1>" +
     '<p class="dim" style="margin-top:4px;font-size:19px">Cadastro de pessoas</p>' +
     "</div></div>" + '<div class="rule"></div>';
 }
@@ -1798,6 +1866,21 @@ function accountHtml() {
         "Sincronizado na nuvem" + (state.lastSync ? " · atualizado às " + state.lastSync : "")) +
       '</span><button type="button" class="link-btn" data-action="refresh">' + I.refresh + " Atualizar</button></div>";
   if (isAdmin()) {
+    var draft = state.churchNameDraft !== null ? state.churchNameDraft : churchName();
+    html += '<section class="block"><h2 class="font-display gold">Nome da igreja</h2>' +
+      '<form id="church-name-form" novalidate style="margin-top:12px">' +
+        '<label class="flabel" for="church-name-input">Nome da igreja</label>' +
+        '<input class="input" id="church-name-input" name="churchName" type="text" maxlength="120" ' +
+          'placeholder="Ex.: Igreja Avivamento e Restauração" value="' + esc(draft) + '">' +
+        '<p class="dim" style="margin-top:8px;font-size:16px">Esse nome aparece no cabeçalho, na tela de entrada, ' +
+          "na carteirinha, nos PDFs e nas mensagens de WhatsApp, para todos os usuários.</p>" +
+        (state.churchNameError
+          ? '<p class="form-error" role="alert" style="margin-top:12px">' + esc(state.churchNameError) + "</p>"
+          : "") +
+        '<button type="submit" class="btn btn-gold" style="width:100%;min-height:60px;font-size:20px;margin-top:16px"' +
+          (state.churchNameBusy ? " disabled" : "") + ">" +
+          (state.churchNameBusy ? "Salvando…" : "Salvar") + "</button>" +
+      "</form></section>";
     var pend = state.profiles.filter(function (u) { return u.papel === "pendente"; });
     var others = state.profiles.filter(function (u) { return u.papel !== "pendente"; });
     function userCard(u) {
@@ -1882,6 +1965,7 @@ function render() {
     app.innerHTML = birthdaysHtml();
   } else if (state.tab === "conta") {
     app.innerHTML = accountHtml();
+    bindAccount();
   } else {
     app.innerHTML = visitorsHtml();
   }
@@ -1928,6 +2012,21 @@ function syncFormFromDom() {
   });
 }
 
+function bindAccount() {
+  var form = document.getElementById("church-name-form");
+  if (!form) return;
+  var input = document.getElementById("church-name-input");
+  if (input) {
+    input.addEventListener("input", function () {
+      state.churchNameDraft = input.value; /* nao perde o digitado ao re-renderizar */
+    });
+  }
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    if (!isAdmin()) return;
+    saveChurchName(input ? input.value : state.churchNameDraft);
+  });
+}
 function bindPeople() {
   var search = document.getElementById("search");
   if (search) {
@@ -2400,7 +2499,7 @@ function refreshAll(notify) {
   if (!state.user || !isApproved()) return Promise.resolve();
   state.syncing = true;
   if (state.screen.kind !== "form") render();
-  return loadPeople().then(loadProfiles).then(function () {
+  return loadPeople().then(loadProfiles).then(loadChurchName).then(function () {
     state.syncing = false;
     if (state.screen.kind !== "form") render();
     if (notify) showNotice("Lista atualizada da nuvem.");
@@ -2549,6 +2648,9 @@ function subscribeRealtime() {
       .on("postgres_changes", { event: "*", schema: "public", table: "people" }, function () {
         refreshAll(false);
       })
+      .on("postgres_changes", { event: "*", schema: "public", table: "app_settings" }, function () {
+        loadChurchName();
+      })
       .on("postgres_changes", { event: "*", schema: "public", table: "profiles" }, function (payload) {
         var row = payload && (payload.new || payload.old);
         if (state.user && row && row.id === state.user.id) {
@@ -2573,6 +2675,7 @@ function enterApp(user) {
   enteredUserId = user.id;
   manualLogout = false;
   state.user = user;
+  loadChurchName();
   enteringPromise = fetchProfile(user).then(function (profile) {
     enteringPromise = null;
     if (!state.user || state.user.id !== user.id) return;
@@ -2689,6 +2792,7 @@ setInterval(function () {
 }, 15000);
 
 render();
+loadChurchName();
 if (sb) {
   /* sessao salva no aparelho: abre ja logado, sem pedir e-mail e senha de novo.
      O evento tambem cobre o retorno pelo link de confirmacao de e-mail. */
