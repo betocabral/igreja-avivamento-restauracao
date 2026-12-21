@@ -194,13 +194,13 @@
   .visitor-foot{margin-top:12px;border-top:1px solid var(--border);padding-top:12px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
   .done{color:#14632f;font-weight:600;display:inline-flex;align-items:center;gap:6px}
 
-  /* carteirinha / modal */
-  .modal-bg{
-    position:fixed;inset:0;z-index:40;background:rgba(35,38,43,.55);
-    display:flex;align-items:center;justify-content:center;padding:16px;
-    padding-bottom:max(16px,env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
-  }
-  .modal{width:100%;max-width:560px;max-height:calc(100dvh - 32px);overflow-y:auto}
+  /* carteirinha: TELA normal no meio da pagina (mesmo padrao das
+     Informacoes, nao e modal que some): previa centralizada, botao
+     Baixar PDF grande e Voltar grande em cima e embaixo */
+  main.page.card-page{max-width:640px}
+  .card-page .id-card{margin-top:16px}
+  .card-page-actions{margin-top:16px;display:flex;flex-direction:column;gap:12px}
+  .card-page-actions .btn{width:100%;min-height:64px;font-size:21px;font-weight:700}
   .id-card{border:2px solid #b3872c;background:linear-gradient(150deg,#ffffff 0%,#eef0f2 55%,#e2e6eb 100%);border-radius:24px;padding:20px;box-shadow:0 24px 60px rgba(35,38,43,.35)}
   .id-card .card-top{display:flex;align-items:center;gap:12px}
   .id-card .app-brand{margin-bottom:8px;font-size:17px}
@@ -214,8 +214,6 @@
   .id-card .sign{margin-top:22px;text-align:center}
   .id-card .sign .line{border-top:1px solid #a8aeb8;width:min(280px,80%);margin:0 auto}
   .id-card .sign p{margin-top:6px;font-size:15px;color:var(--dim)}
-  .modal-actions{margin-top:16px;display:flex;gap:12px;flex-wrap:wrap}
-  .modal-actions .btn{flex:1;min-height:56px;font-size:19px}
 
   #toast{
     position:fixed;left:16px;right:16px;z-index:50;max-width:448px;margin:0 auto;
@@ -356,7 +354,7 @@
     border:2px solid #b3872c;background:linear-gradient(150deg,#ffffff 0%,#eef0f2 55%,#e2e6eb 100%);
     border-radius:24px;padding:22px 20px;box-shadow:0 12px 32px rgba(35,38,43,.22);text-align:center;
   }
-  .app-info-back{width:100%;min-height:64px;font-size:21px;font-weight:700}
+  .app-info-back,.card-back{width:100%;min-height:64px;font-size:21px;font-weight:700}
   .app-info-card .app-info-back{margin-top:20px}
   .app-info-card .logo{width:96px;height:96px;border-radius:50%;object-fit:cover;box-shadow:0 4px 16px rgba(35,38,43,.20)}
   .app-info-card h2{font-size:33px;margin-top:10px}
@@ -400,7 +398,7 @@ var sb = (window.supabase && window.supabase.createClient)
 /* versao do app: comecou em 1.0.1 em 21/12/2026; subir o numero a cada
    atualizacao futura (1.0.2, 1.0.3, ...). A data de criacao e fixa e
    NUNCA muda. */
-var APP_VERSION = "1.1.5";
+var APP_VERSION = "1.1.6";
 var APP_CREATION_DATE = "21 de dezembro de 2026";
 var STATUSES = ["Membro", "Congregado", "Visitante", "Novo convertido", "Criança"];
 var MINISTRIES = ["Louvor", "Mídia", "Intercessão", "Infantil", "Diaconato", "Pastoral", "Líder de Célula", "Supervisor", "Teatro", "Voluntário", "Outro"];
@@ -1528,7 +1526,12 @@ function baptismLabel(p) {
     : "Não";
 }
 
-function cardModalHtml(p) {
+/* tela da carteirinha: abre no lugar da ficha, no meio da pagina
+   (cartao centralizado), com a previa visivel rolando a pagina.
+   Mesmo padrao da tela de Informacoes: sem modal, nada fica escondido
+   atras de outra camada, e render de fundo (sincronizacao, gerando o
+   PDF) redesenha a mesma tela. Voltar grande em cima e embaixo. */
+function cardPageHtml(p) {
   var dates = cardDates();
   var cells = [
     ["Nascimento", p.birthDate ? formatDate(p.birthDate) : "—"],
@@ -1538,8 +1541,10 @@ function cardModalHtml(p) {
   if (p.familyName) cells.push(["Família", p.familyName]);
   cells.push(["Validade", dates.valid]);
   cells.push(["Emitida em", dates.issued]);
-  return '<div class="modal-bg" data-action="card-close-bg" role="dialog" aria-label="Carteirinha de ' + esc(p.fullName) + '">' +
-    '<div class="modal"><div class="id-card">' +
+  var back = '<button type="button" class="btn btn-gold card-back" ' +
+    'data-action="card-close">← Voltar</button>';
+  return '<main class="page card-page">' + back +
+    '<div class="id-card" aria-label="Carteirinha de ' + esc(p.fullName) + '">' +
       '<div class="card-top"><div>' + appBrandHtml() +
         '<p class="church font-display">' + esc(churchName()) + "</p>" +
         '<p class="sub">Carteirinha de membro</p>' +
@@ -1554,12 +1559,22 @@ function cardModalHtml(p) {
       }).join("") + "</div>" +
       '<div class="sign"><div class="line"></div><p>Assinatura do pastor</p></div>' +
     "</div>" +
-    '<div class="modal-actions">' +
+    '<div class="card-page-actions">' +
       '<button type="button" class="btn btn-gold" data-action="card-download"' +
         (state.pdfBusy ? " disabled" : "") + ">" + I.download + " " +
         (state.pdfBusy === "card" ? "Gerando PDF…" : "Baixar PDF") + "</button>" +
-      '<button type="button" class="btn btn-plain" data-action="card-close">Fechar</button>' +
-    "</div></div></div>";
+      back +
+    "</div></main>";
+}
+function openCard() {
+  state.showCard = true;
+  render();
+  window.scrollTo(0, 0);
+}
+function closeCard() {
+  state.showCard = false;
+  render();
+  window.scrollTo(0, 0);
 }
 
 /* --- carregar imagem sem contaminar o canvas --- */
@@ -2497,14 +2512,24 @@ function render() {
       '<p class="loading">Carregando…</p>' + "</main>";
     return;
   }
-  if (!state.user) { state.showAppInfo = false; app.innerHTML = loginHtml(); bindAuth(); return; }
-  if (!isApproved()) { state.showAppInfo = false; app.innerHTML = waitingHtml(); return; }
+  if (!state.user) { state.showAppInfo = false; state.showCard = false; app.innerHTML = loginHtml(); bindAuth(); return; }
+  if (!isApproved()) { state.showAppInfo = false; state.showCard = false; app.innerHTML = waitingHtml(); return; }
   /* aba Conta e so de administrador: quem perdeu o admin estando nela
      volta para o Inicio */
   if (state.tab === "conta" && !isAdmin()) state.tab = "inicio";
   if (state.showAppInfo) {
     app.innerHTML = appInfoHtml();
     return;
+  }
+  /* carteirinha: tela no meio da pagina, no lugar da ficha (mesmo
+     padrao das Informacoes); render de fundo redesenha a mesma tela */
+  if (state.showCard) {
+    var cardPerson = findPerson(state.screen.id);
+    if (cardPerson) {
+      app.innerHTML = cardPageHtml(cardPerson);
+      return;
+    }
+    state.showCard = false; /* pessoa sumiu da lista: volta para a ficha/lista */
   }
   if (state.screen.kind === "form") {
     app.innerHTML = formHtml();
@@ -2519,7 +2544,6 @@ function render() {
     app.innerHTML = detailHtml(p);
     bindDetail();
     if (state.baptismLightbox !== null) modal.innerHTML = baptismLightboxHtml(p);
-    else if (state.showCard) modal.innerHTML = cardModalHtml(p);
   } else if (state.tab === "inicio") {
     app.innerHTML = homeHtml();
   } else if (state.tab === "pessoas") {
@@ -3010,11 +3034,8 @@ document.addEventListener("click", function (e) {
     var dp = findPerson(state.screen.id);
     if (dp) deleteBaptismPhoto(dp, target.getAttribute("data-path"));
   }
-  else if (action === "card") { state.showCard = true; render(); }
-  else if (action === "card-close") { state.showCard = false; render(); }
-  else if (action === "card-close-bg") {
-    if (e.target === target) { state.showCard = false; render(); }
-  }
+  else if (action === "card") { openCard(); }
+  else if (action === "card-close") { closeCard(); }
   else if (action === "card-download") {
     var cp = findPerson(state.screen.id);
     if (cp) downloadCardPdf(cp);
@@ -3027,7 +3048,7 @@ document.addEventListener("click", function (e) {
 
 document.addEventListener("keydown", function (e) {
   if (e.key === "Escape" && state.showAppInfo) { closeAppInfo(); return; }
-  if (e.key === "Escape" && state.showCard) { state.showCard = false; render(); return; }
+  if (e.key === "Escape" && state.showCard) { closeCard(); return; }
   if (state.baptismLightbox === null) return;
   if (e.key === "Escape") { state.baptismLightbox = null; render(); }
   else if (e.key === "ArrowLeft" && state.baptismLightbox > 0) { state.baptismLightbox -= 1; render(); }
