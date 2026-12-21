@@ -308,22 +308,23 @@
     background:var(--gold-grad);border:1px solid #96701f;color:var(--on-accent);
     font-size:19px;font-weight:800;display:flex;align-items:center;justify-content:center;
   }
-  /* alerta de aniversario do dia: banner dourado bem visivel ao abrir o app,
-     para todos os aprovados; tocar no nome abre a ficha */
+  /* alerta de aniversario do dia: so dentro da aba Aniversarios, no topo da
+     lista e no fluxo normal da pagina (sem sobrepor nada); tocar no nome
+     abre a ficha */
   .birthday-banner{
-    margin-top:12px;border:2px solid #96701f;border-radius:20px;padding:16px;
+    margin-top:20px;border:2px solid #96701f;border-radius:20px;padding:16px;
     background:linear-gradient(135deg,#fdf6dd 0%,#f3e7c3 55%,#ecd9a0 100%);
     box-shadow:0 10px 26px rgba(150,112,31,.30);color:var(--on-accent);
   }
   .birthday-head{display:flex;align-items:center;gap:14px}
   .birthday-head strong{flex:1;min-width:0;font-size:22px;line-height:1.3;overflow-wrap:anywhere}
-  .birthday-list{margin-top:10px;display:flex;flex-direction:column;gap:8px;max-height:38dvh;overflow-y:auto}
+  .birthday-list{margin-top:10px;display:flex;flex-direction:column;gap:8px}
   .birthday-row{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.65);border:1px solid #d9c98f;border-radius:16px;padding:8px 10px}
   .birthday-person{flex:1;min-width:0;display:flex;align-items:center;gap:12px;text-align:left;min-height:56px;border-radius:12px}
   .birthday-person:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
   .birthday-person .p-name{font-size:20px}
   .birthday-person .p-sub{color:#5f4b14}
-  /* aniversariante de hoje destacado na lista de aniversarios e no inicio */
+  /* aniversariante de hoje destacado na lista de aniversarios */
   .person.today{border:2px solid #b3872c;background:linear-gradient(135deg,#fdf6dd 0%,#f7ecc9 100%);box-shadow:0 6px 18px rgba(150,112,31,.25)}
   .st-hoje{background:var(--gold-grad);color:var(--on-accent);font-weight:700;margin-right:6px}
   #toast button{width:100%;min-height:44px;font:inherit;font-weight:700;color:inherit;overflow-wrap:anywhere}
@@ -378,7 +379,7 @@ var sb = (window.supabase && window.supabase.createClient)
 /* versao do app: comecou em 1.0.1 em 21/12/2026; subir o numero a cada
    atualizacao futura (1.0.2, 1.0.3, ...). A data de criacao e fixa e
    NUNCA muda. */
-var APP_VERSION = "1.0.2";
+var APP_VERSION = "1.0.3";
 var APP_CREATION_DATE = "21 de dezembro de 2026";
 var STATUSES = ["Membro", "Congregado", "Visitante", "Novo convertido", "Criança"];
 var MINISTRIES = ["Louvor", "Mídia", "Intercessão", "Infantil", "Diaconato", "Pastoral", "Líder de Célula", "Supervisor", "Teatro", "Outro"];
@@ -978,7 +979,10 @@ function peopleHtml() {
 
 function birthdaysHtml() {
   var list = birthdaysList();
-  var html = '<main class="page narrow"><h1 class="font-display">Aniversariantes</h1>';
+  /* alerta de quem faz aniversario hoje: so aqui, no topo da lista e no
+     fluxo normal da pagina, sem sobrepor nada */
+  var html = '<main class="page narrow"><h1 class="font-display">Aniversariantes</h1>' +
+    birthdayBannerHtml();
   if (list.length === 0) {
     html += '<p class="empty dim">Nenhuma data de nascimento cadastrada ainda. Ao cadastrar uma pessoa, ' +
       "informe o nascimento para ela aparecer aqui.</p>";
@@ -2263,12 +2267,15 @@ function pendingNoticeText(list) {
 function showPendingNotice(list) {
   showNotice(pendingNoticeText(list) + ". Toque para aprovar na aba Conta.", true);
 }
-/* alerta de aniversario do dia: banner dourado bem visivel ao abrir o app,
-   para todos os aprovados (nao so administradores). Tocar no nome abre a
-   ficha; quem tem telefone ganha o botao de WhatsApp com parabens pronto.
-   Fica nas telas de abas e some ao abrir a ficha ou o formulario. */
+/* alerta de aniversario do dia: banner dourado so dentro da aba
+   Aniversarios, no topo da lista e no fluxo normal da pagina (sem
+   sobrepor nada), para todos os aprovados (nao so administradores).
+   Tocar no nome abre a ficha; quem tem telefone ganha o botao de
+   WhatsApp com parabens pronto. Nao aparece na pagina inicial nem em
+   nenhuma outra tela. */
 function birthdayBannerHtml() {
-  if (!state.user || !isApproved() || state.screen.kind !== "tabs") return "";
+  if (!state.user || !isApproved() || state.screen.kind !== "tabs" ||
+      state.tab !== "aniversarios") return "";
   var today = todaysBirthdays();
   if (!today.length) return "";
   var heading = today.length === 1
@@ -2297,28 +2304,26 @@ function birthdayBannerHtml() {
       "</div>";
     }).join("") + "</div></section>";
 }
-/* banners de aviso abaixo das abas: pessoa nova aguardando aprovacao
-   (so administradores, ate aprovar) e aniversario do dia (todos aprovados) */
+/* banner de aviso abaixo das abas: pessoa nova aguardando aprovacao
+   (so administradores, ate aprovar). O alerta de aniversario nao fica
+   aqui: ele aparece so dentro da aba Aniversarios (birthdaysHtml). */
 function renderPendingBanner() {
   var wrap = document.getElementById("pending-banner");
   if (!wrap) return;
   var pend = (state.user && isAdmin() && state.screen.kind !== "form")
     ? pendingProfiles() : [];
-  var birthdayHtml = birthdayBannerHtml();
-  if (!pend.length && !birthdayHtml) {
+  if (!pend.length) {
     wrap.innerHTML = "";
     if (toastIsPendingNotice && (!isAdmin() || !pendingProfiles().length)) hideToast();
     return;
   }
-  if (!pend.length && toastIsPendingNotice) hideToast();
-  wrap.innerHTML = (pend.length
-    ? '<button type="button" class="pending-banner" data-action="open-pending" ' +
+  wrap.innerHTML =
+    '<button type="button" class="pending-banner" data-action="open-pending" ' +
       'aria-label="' + esc(pendingNoticeText(pend)) + '. Abrir a lista de pendentes na aba Conta.">' +
       '<span class="pending-bell" aria-hidden="true">' + I.bell + "</span>" +
       '<span class="pending-text"><strong>' + esc(pendingNoticeText(pend)) + "</strong>" +
       "<span>Toque para abrir a aba Conta e aprovar. Este aviso fica até um administrador aprovar.</span></span>" +
-      '<span class="pending-count" aria-hidden="true">' + pend.length + "</span></button>"
-    : "") + birthdayHtml;
+      '<span class="pending-count" aria-hidden="true">' + pend.length + "</span></button>";
 }
 function openPendingApprovals() {
   hideToast();
