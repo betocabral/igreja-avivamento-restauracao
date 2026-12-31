@@ -514,6 +514,10 @@
   .people-usage .usage-big{font-size:27px;font-weight:800;line-height:1.25}
   .people-usage .btn{width:100%;min-height:56px;font-size:19px;font-weight:700;margin-top:14px}
   .price-table{margin-top:16px;border:1px solid var(--border);background:var(--surface);border-radius:20px;padding:18px 20px;text-align:center;font-size:18px;line-height:1.45}
+  /* botao grande dourado na tela inicial para ver os valores e comprar */
+  .plans-home-btn{width:100%;margin-top:16px}
+  .plans-card{position:relative}
+  .plans-card h2{padding:0 56px}
   @media(max-width:480px){nav.tabs button{font-size:13px;padding:6px 1px}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -569,7 +573,7 @@ var sb = (window.supabase && window.supabase.createClient)
 /* versao do app: comecou em 1.0.1 em 21/12/2026; subir o numero a cada
    atualizacao futura (1.0.2, 1.0.3, ...). A data de criacao e fixa e
    NUNCA muda. */
-var APP_VERSION = "1.7.1"; /* aviso do limite de pessoas com botao fechar (X): ao fechar, nao incomoda mais ate o proximo acesso, para a pessoa so ver cadastros e navegar; tentar cadastrar alem do limite continua mostrando a tela do pacote. Antes (1.7.0): assinatura + limite de pessoas, ate 250 incluidos, pacote +100 por R$ 5,90/mes; dentro do app: Cadastro da Igreja; na aba/pesquisa: RC87 - Cadastro da Igreja */
+var APP_VERSION = "1.7.2"; /* botao "Planos e valores" grande dourado na tela inicial: abre a tela de planos com uso atual, tabela completa e botoes de compra (mensal/anual/pacote +100). Antes (1.7.1): aviso do limite de pessoas com botao fechar (X): ao fechar, nao incomoda mais ate o proximo acesso, para a pessoa so ver cadastros e navegar; tentar cadastrar alem do limite continua mostrando a tela do pacote. Antes (1.7.0): assinatura + limite de pessoas, ate 250 incluidos, pacote +100 por R$ 5,90/mes; dentro do app: Cadastro da Igreja; na aba/pesquisa: RC87 - Cadastro da Igreja */
 var APP_CREATION_DATE = "21 de dezembro de 2026";
 var STATUSES = ["Membro", "Congregado", "Visitante", "Novo convertido", "Criança"];
 var MINISTRIES = ["Louvor", "Mídia", "Intercessão", "Infantil", "Diaconato", "Pastoral", "Líder de Célula", "Supervisor", "Teatro", "Voluntário", "Outro"];
@@ -838,7 +842,7 @@ function clearChurchData() {
   state.churchNameBusy = false; state.codeCopied = false;
   state.subscription = null; state.subscriptionChurchId = null;
   state.subscriptionErrorAt = 0; state.subscriptionLoadedAt = 0;
-  state.showSubscription = false; state.subPayMsg = false; state.showPeopleLimit = false; state.limitPayMsg = false;
+  state.showSubscription = false; state.subPayMsg = false; state.showPeopleLimit = false; state.limitPayMsg = false; state.showPlans = false; state.plansPayMsg = false;
   state.showOwnerPanel = false; state.ownerConfirm = null;
   state.lastSync = null; state.syncing = false; state.saving = false;
   signedPhotoCache = {}; signedPhotoExpiry = {};
@@ -1017,6 +1021,8 @@ var state = {
   showSubscription: false, /* tela de assinatura aberta pelo aviso (ainda em teste/tolerancia) */
   subPayMsg: false,        /* clicou Assinar sem link de pagamento configurado */
   showPeopleLimit: false,  /* tela do pacote +100 (limite de pessoas atingido/perto) */
+  showPlans: false,        /* tela Planos e valores aberta pelo botao da tela inicial */
+  plansPayMsg: false,      /* clicou comprar na tela de planos sem link configurado */
   limitPayMsg: false,      /* clicou comprar pacote sem link configurado */
   limitForced: false,      /* tela do limite aberta pelo erro LIMITE_PESSOAS do banco */
   showOwnerPanel: false,   /* painel do dono aberto (so robertocabral87@gmail.com) */
@@ -1176,7 +1182,8 @@ var I = {
   cloud: icon('<path d="M7 18h10a4 4 0 0 0 .8-7.9A6 6 0 0 0 6.2 12 3.8 3.8 0 0 0 7 18Z"/>', 22),
   bell: icon('<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15Z"/><path d="M10 21a2.2 2.2 0 0 0 4 0"/>', 28),
   info: icon('<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6a.9.9 0 1 0 0-.01"/>', 26),
-  switchChurch: icon('<path d="m7 4-3 3 3 3"/><path d="M4 7h13"/><path d="m17 20 3-3-3-3"/><path d="M20 17H7"/>', 26)
+  switchChurch: icon('<path d="m7 4-3 3 3 3"/><path d="M4 7h13"/><path d="m17 20 3-3-3-3"/><path d="M20 17H7"/>', 26),
+  tag: icon('<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/>', 28)
 };
 
 /* ===== peças ===== */
@@ -1488,7 +1495,9 @@ function homeHtml() {
     '<div class="sync-line"><span style="display:inline-flex;align-items:center;gap:6px">' + I.cloud +
       (state.syncing ? "Sincronizando…" :
         "Sincronizado na nuvem" + (state.lastSync ? " · atualizado às " + state.lastSync : "")) +
-      '</span><button type="button" class="link-btn" data-action="refresh">' + I.refresh + " Atualizar</button></div>";
+      '</span><button type="button" class="link-btn" data-action="refresh">' + I.refresh + " Atualizar</button></div>" +
+    '<button type="button" class="btn btn-gold btn-big plans-home-btn" data-action="plans-open">' +
+      I.tag + " Planos e valores</button>";
 
   if (people.length === 0) {
     html += '<div class="welcome">' +
@@ -2904,7 +2913,7 @@ function myChurchesHtml() {
 function openChurchSwitcher() {
   if (!hasMemberships() || state.screen.kind === "form") return;
   state.showChurchSwitcher = true;
-  state.showSubscription = false; state.subPayMsg = false; state.showPeopleLimit = false; state.limitPayMsg = false;
+  state.showSubscription = false; state.subPayMsg = false; state.showPeopleLimit = false; state.limitPayMsg = false; state.showPlans = false; state.plansPayMsg = false;
   state.showOwnerPanel = false; state.ownerConfirm = null;
   state.showAppInfo = false;
   state.showCard = false;
@@ -3415,7 +3424,7 @@ function appInfoHtml() {
 }
 function openAppInfo() {
   state.showChurchSwitcher = false;
-  state.showSubscription = false; state.showOwnerPanel = false; state.showPeopleLimit = false; state.limitPayMsg = false;
+  state.showSubscription = false; state.showOwnerPanel = false; state.showPeopleLimit = false; state.limitPayMsg = false; state.showPlans = false; state.plansPayMsg = false;
   state.showAppInfo = true;
   render();
   window.scrollTo(0, 0);
@@ -3692,7 +3701,7 @@ function renderSubBanner() {
   var access = currentSubscriptionAccess();
   var show = state.user && !state.recovery && isApproved() &&
     !access.locked && !state.showSubscription && !state.showOwnerPanel &&
-    !state.showPeopleLimit && !state.showChurchSwitcher &&
+    !state.showPeopleLimit && !state.showPlans && !state.showChurchSwitcher &&
     state.screen.kind !== "form";
   if (!show) { wrap.innerHTML = ""; return; }
   var html = "";
@@ -3717,12 +3726,13 @@ function renderSubBanner() {
   }
   wrap.innerHTML = html;
 }
-function planCardHtml(plano, nome, preco, periodo, nota, destaque) {
+function planCardHtml(plano, nome, preco, periodo, nota, destaque, btnLabel) {
   var url = checkoutUrl(plano);
+  var label = btnLabel || "Assinar";
   var btn = url
-    ? '<a class="btn btn-gold" href="' + esc(url) + '" target="_blank" rel="noopener">Assinar</a>'
+    ? '<a class="btn btn-gold" href="' + esc(url) + '" target="_blank" rel="noopener">' + label + "</a>"
     : '<button type="button" class="btn btn-gold" data-action="subscribe" data-plano="' +
-      plano + '">Assinar</button>';
+      plano + '">' + label + "</button>";
   return '<section class="plan-card' + (destaque ? " plan-annual" : "") +
     '" aria-label="Plano ' + nome + '">' +
     '<p class="plan-name">' + nome + "</p>" +
@@ -3811,6 +3821,7 @@ function subscriptionHtml() {
 function openSubscription() {
   state.showSubscription = true;
   state.subPayMsg = false;
+  state.showPlans = false; state.plansPayMsg = false;
   state.showPeopleLimit = false; state.limitPayMsg = false;
   render();
   window.scrollTo(0, 0);
@@ -3818,6 +3829,88 @@ function openSubscription() {
 function closeSubscription() {
   state.showSubscription = false;
   state.subPayMsg = false;
+  render();
+  window.scrollTo(0, 0);
+}
+/* tela Planos e valores: abre pelo botao grande dourado da tela
+   inicial, para a pessoa saber os valores e poder fazer a compra
+   sem esperar o teste acabar nem bater no limite. Igreja gratis
+   tambem ve a tabela (para conhecer), com a nota de que a dela e
+   gratis pra sempre e sem limite de pessoas. */
+function plansHtml() {
+  var access = currentSubscriptionAccess();
+  var info = currentPeopleLimit();
+  var total = state.people.length;
+  var gratis = access.status === "gratis";
+  var usoBig, usoNote;
+  if (info.applies) {
+    usoBig = info.total + " de " + info.limit + " pessoas";
+    usoNote = info.pacotes
+      ? "Inclui " + info.pacotes +
+        (info.pacotes === 1 ? " pacote extra de +100 pessoas."
+                            : " pacotes extras de +100 pessoas cada.")
+      : "O plano inclui até 250 pessoas.";
+    if (info.blocked) usoNote += " " + LIMITE_MSG;
+    else if (info.near) {
+      usoNote += " Faltam só " + info.remaining +
+        (info.remaining === 1 ? " vaga" : " vagas") + " para o limite.";
+    }
+  } else if (gratis) {
+    usoBig = total + (total === 1 ? " pessoa cadastrada" : " pessoas cadastradas") +
+      " · sem limite";
+    usoNote = "Sua igreja é grátis pra sempre, sem limite de pessoas. " +
+      "Os valores abaixo são os planos para as igrejas novas.";
+  } else {
+    usoBig = total + (total === 1 ? " pessoa cadastrada" : " pessoas cadastradas");
+    usoNote = "Os planos incluem até 250 pessoas.";
+  }
+  return '<main class="auth-wrap">' + churchHeaderHtml() +
+    '<div class="auth-card plans-card">' +
+      '<button type="button" class="banner-close" data-action="plans-close" ' +
+        'aria-label="Fechar planos e valores" title="Fechar">✕</button>' +
+      '<h2 class="font-display gold" style="text-align:center">Planos e valores</h2>' +
+      '<section class="people-usage" aria-label="Uso atual da sua igreja">' +
+        '<p class="usage-big">' + esc(usoBig) + "</p>" +
+        '<p class="dim" style="margin-top:6px;font-size:17px">' + esc(usoNote) + "</p>" +
+      "</section>" +
+      '<div class="plan-grid">' +
+        planCardHtml("mensal", "Mensal", "R$ 25,90", "por mês",
+          "Até 250 pessoas. Igreja nova tem 7 dias grátis. Pix ou cartão, pelo Mercado Pago.",
+          false, "Assinar mensal") +
+        planCardHtml("anual", "Anual", "R$ 249,90", "por ano",
+          "Até 250 pessoas. Equivale a R$ 20,83 por mês. Igreja nova tem 7 dias grátis. Pix ou cartão, pelo Mercado Pago.",
+          true, "Assinar anual") +
+      "</div>" +
+      '<div class="price-table" aria-label="Tabela de preços por pessoas">' +
+        "<p><strong>Até 250 pessoas</strong> já estão incluídas nos planos " +
+        "Mensal (R$ 25,90/mês) e Anual (R$ 249,90/ano), com <strong>7 dias grátis</strong> " +
+        "para a igreja nova.</p>" +
+        '<p style="margin-top:8px">Precisa de mais? Cada pacote de ' +
+        "<strong>+100 cadastros</strong> custa <strong>+" + PACOTE_PRECO + "/mês</strong>.</p>" +
+      "</div>" +
+      (state.plansPayMsg
+        ? '<p class="auth-msg" role="status" style="margin-top:16px;text-align:center">' +
+          "Pagamento em ativação — fale com o desenvolvedor: " +
+          '<a href="mailto:' + DONO_EMAIL + '">' + DONO_EMAIL + "</a></p>"
+        : "") +
+      '<div class="sub-actions">' +
+        packageBuyBtnHtml("Comprar pacote +100 pessoas — " + PACOTE_PRECO + "/mês") +
+        '<button type="button" class="btn btn-gold" data-action="plans-close">← Voltar</button>' +
+      "</div>" +
+    "</div></main>";
+}
+function openPlans() {
+  state.showPlans = true;
+  state.plansPayMsg = false;
+  state.showSubscription = false; state.subPayMsg = false;
+  state.showPeopleLimit = false; state.limitPayMsg = false;
+  render();
+  window.scrollTo(0, 0);
+  loadSubscription(false); /* confere uso/status para a tela de planos */
+}
+function closePlans() {
+  state.showPlans = false;
+  state.plansPayMsg = false;
   render();
   window.scrollTo(0, 0);
 }
@@ -3886,6 +3979,7 @@ function peopleLimitHtml() {
     "</div></main>";
 }
 function openPeopleLimit(forced) {
+  state.showPlans = false; state.plansPayMsg = false;
   state.showPeopleLimit = true;
   state.limitPayMsg = false;
   state.limitForced = !!forced;
@@ -3939,6 +4033,7 @@ function openOwnerPanel() {
   if (!isOwner()) return; /* painel do dono: somente o dono */
   state.showOwnerPanel = true;
   state.showSubscription = false;
+  state.showPlans = false; state.plansPayMsg = false;
   state.showPeopleLimit = false; state.limitPayMsg = false;
   state.showAppInfo = false;
   state.showChurchSwitcher = false;
@@ -4162,7 +4257,7 @@ function openPendingApprovals() {
   if (!isAdmin() || subscriptionLocked()) return; /* aprovar usuarios e so para administradores */
   state.form = null;
   state.showChurchSwitcher = false;
-  state.showSubscription = false; state.showOwnerPanel = false; state.showPeopleLimit = false; state.limitPayMsg = false;
+  state.showSubscription = false; state.showOwnerPanel = false; state.showPeopleLimit = false; state.limitPayMsg = false; state.showPlans = false; state.plansPayMsg = false;
   state.tab = "conta";
   state.screen = { kind: "tabs" };
   state.confirmDelete = false;
@@ -4223,7 +4318,7 @@ function render() {
   }
   if (!state.user) {
     state.showAppInfo = false; state.showCard = false; state.showChurchSwitcher = false;
-    state.showSubscription = false; state.showOwnerPanel = false; state.showPeopleLimit = false; state.limitPayMsg = false;
+    state.showSubscription = false; state.showOwnerPanel = false; state.showPeopleLimit = false; state.limitPayMsg = false; state.showPlans = false; state.plansPayMsg = false;
     app.innerHTML = loginHtml(); bindAuth(); return;
   }
   if (!state.membershipsLoaded) {
@@ -4242,21 +4337,21 @@ function render() {
   /* logado sem vinculo nenhum: criar a propria igreja ou entrar com codigo */
   if (!hasMemberships()) {
     state.showAppInfo = false; state.showCard = false; state.showChurchSwitcher = false;
-    state.showSubscription = false; state.showOwnerPanel = false; state.showPeopleLimit = false; state.limitPayMsg = false;
+    state.showSubscription = false; state.showOwnerPanel = false; state.showPeopleLimit = false; state.limitPayMsg = false; state.showPlans = false; state.plansPayMsg = false;
     app.innerHTML = churchChoiceHtml(); bindChurchChoice(); return;
   }
   /* tela Minhas igrejas (trocar/entrar em outra/criar outra); tambem e a
      tela de quem so tem acesso recusado, para poder entrar em outra */
   if (state.showChurchSwitcher || !currentMembership() || myRole() === "recusado") {
     state.showAppInfo = false; state.showCard = false;
-    state.showSubscription = false; state.showOwnerPanel = false; state.showPeopleLimit = false; state.limitPayMsg = false;
+    state.showSubscription = false; state.showOwnerPanel = false; state.showPeopleLimit = false; state.limitPayMsg = false; state.showPlans = false; state.plansPayMsg = false;
     app.innerHTML = myChurchesHtml(); bindChurchChoice();
     restoreFocus(focusId, focusSel);
     return;
   }
   if (!isApproved()) {
     state.showAppInfo = false; state.showCard = false;
-    state.showSubscription = false; state.showOwnerPanel = false; state.showPeopleLimit = false; state.limitPayMsg = false;
+    state.showSubscription = false; state.showOwnerPanel = false; state.showPeopleLimit = false; state.limitPayMsg = false; state.showPlans = false; state.plansPayMsg = false;
     app.innerHTML = waitingHtml(); return;
   }
   /* painel do dono (so o dono) e tela de assinatura: a travada
@@ -4271,6 +4366,10 @@ function render() {
   }
   if (state.showPeopleLimit) {
     app.innerHTML = peopleLimitHtml();
+    return;
+  }
+  if (state.showPlans) {
+    app.innerHTML = plansHtml();
     return;
   }
   /* aba Conta e so de administrador: quem perdeu o admin estando nela
@@ -4315,7 +4414,7 @@ function render() {
 function goTab(tab) {
   if (tab === "conta" && !isAdmin()) tab = "inicio";
   state.showChurchSwitcher = false;
-  state.showSubscription = false; state.subPayMsg = false; state.showPeopleLimit = false; state.limitPayMsg = false;
+  state.showSubscription = false; state.subPayMsg = false; state.showPeopleLimit = false; state.limitPayMsg = false; state.showPlans = false; state.plansPayMsg = false;
   state.showOwnerPanel = false; state.ownerConfirm = null;
   state.tab = tab;
   state.screen = { kind: "tabs" };
@@ -5051,6 +5150,7 @@ document.addEventListener("click", function (e) {
     /* sem link de checkout do pacote: mensagem amigavel com o
        e-mail do desenvolvedor (com link, o botao e um <a> direto) */
     state.limitPayMsg = true;
+    if (state.showPlans) state.plansPayMsg = true;
     render();
   }
   else if (action === "limit-refresh") {
@@ -5068,12 +5168,15 @@ document.addEventListener("click", function (e) {
         showNotice("Ainda não consta o pacote. Se acabou de pagar, espere um minuto e tente de novo.");
       });
   }
+  else if (action === "plans-open") { openPlans(); }
+  else if (action === "plans-close") { closePlans(); }
   else if (action === "sub-open") { openSubscription(); }
   else if (action === "sub-close") { closeSubscription(); }
   else if (action === "subscribe") {
     /* sem link de checkout configurado: mensagem amigavel com o
        e-mail do desenvolvedor (com link, o botao e um <a> direto) */
     state.subPayMsg = true;
+    if (state.showPlans) state.plansPayMsg = true;
     render();
   }
   else if (action === "sub-refresh") {
@@ -5200,6 +5303,7 @@ document.addEventListener("keydown", function (e) {
   if (e.key === "Escape" && state.showChurchSwitcher &&
       (isApproved() || myRole() === "pendente")) { closeChurchSwitcher(); return; }
   if (e.key === "Escape" && state.showOwnerPanel) { closeOwnerPanel(); return; }
+  if (e.key === "Escape" && state.showPlans) { closePlans(); return; }
   if (e.key === "Escape" && state.showSubscription && !subscriptionLocked()) { closeSubscription(); return; }
   if (e.key === "Escape" && state.showAppInfo) { closeAppInfo(); return; }
   if (e.key === "Escape" && state.showCard) { closeCard(); return; }
@@ -6062,7 +6166,7 @@ function resetSessionState() {
   state.showAppInfo = false; state.showCard = false; state.removeAccessId = null;
   state.subscription = null; state.subscriptionChurchId = null;
   state.subscriptionErrorAt = 0; state.subscriptionLoadedAt = 0;
-  state.showSubscription = false; state.subPayMsg = false; state.showPeopleLimit = false; state.limitPayMsg = false;
+  state.showSubscription = false; state.subPayMsg = false; state.showPeopleLimit = false; state.limitPayMsg = false; state.showPlans = false; state.plansPayMsg = false;
   state.showOwnerPanel = false; state.ownerChurches = null;
   state.ownerLoading = false; state.ownerError = "";
   state.ownerConfirm = null; state.ownerBusy = false;
