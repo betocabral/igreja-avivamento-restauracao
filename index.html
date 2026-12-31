@@ -578,7 +578,7 @@ var sb = (window.supabase && window.supabase.createClient)
 /* versao do app: comecou em 1.0.1 em 21/12/2026; subir o numero a cada
    atualizacao futura (1.0.2, 1.0.3, ...). A data de criacao e fixa e
    NUNCA muda. */
-var APP_VERSION = "1.8.0"; /* pagamento automatico pelo Asaas: Assinar mensal/anual e Comprar pacote +100 chamam o mensageiro rc87-pagamento (POST /assinar) e abrem o link de pagamento; a liberacao acontece sozinha na confirmacao, sem clicar para liberar; sem login/igreja, continua pedindo conta/login. Antes (1.7.4): painel do dono mostra, junto ao nome de cada igreja, o e-mail de quem cadastrou (email_criador) e, quando houver outros, os e-mails dos admins (emails_admins) da RPC dono_listar_igrejas; RPC antiga sem esses campos: painel igual ao de antes, sem linha vazia. Antes (1.7.3): botao "Planos e valores" saiu da tela inicial: fica na tela de login (antes de entrar, so tabela e botoes de compra, sem uso da igreja; comprar sem login orienta a criar a conta/entrar primeiro) e na aba Conta (com uso atual); os dois abrem a mesma tela de planos. Antes (1.7.2): botao grande dourado na tela inicial. Antes (1.7.1): aviso do limite de pessoas com botao fechar (X): ao fechar, nao incomoda mais ate o proximo acesso, para a pessoa so ver cadastros e navegar; tentar cadastrar alem do limite continua mostrando a tela do pacote. Antes (1.7.0): assinatura + limite de pessoas, ate 250 incluidos, pacote +100 por R$ 5,90/mes; dentro do app: Cadastro da Igreja; na aba/pesquisa: RC87 - Cadastro da Igreja */
+var APP_VERSION = "1.8.1"; /* botao discreto "Reenviar e-mail de confirmacao" na tela de login, perto de "Esqueci minha senha": usa o e-mail digitado e chama sb.auth.resend (signup) para mandar outro link de confirmacao a quem nao achou o primeiro e-mail. Antes (1.8.0): pagamento automatico pelo Asaas: Assinar mensal/anual e Comprar pacote +100 chamam o mensageiro rc87-pagamento (POST /assinar) e abrem o link de pagamento; a liberacao acontece sozinha na confirmacao, sem clicar para liberar; sem login/igreja, continua pedindo conta/login. Antes (1.7.4): painel do dono mostra, junto ao nome de cada igreja, o e-mail de quem cadastrou (email_criador) e, quando houver outros, os e-mails dos admins (emails_admins) da RPC dono_listar_igrejas; RPC antiga sem esses campos: painel igual ao de antes, sem linha vazia. Antes (1.7.3): botao "Planos e valores" saiu da tela inicial: fica na tela de login (antes de entrar, so tabela e botoes de compra, sem uso da igreja; comprar sem login orienta a criar a conta/entrar primeiro) e na aba Conta (com uso atual); os dois abrem a mesma tela de planos. Antes (1.7.2): botao grande dourado na tela inicial. Antes (1.7.1): aviso do limite de pessoas com botao fechar (X): ao fechar, nao incomoda mais ate o proximo acesso, para a pessoa so ver cadastros e navegar; tentar cadastrar alem do limite continua mostrando a tela do pacote. Antes (1.7.0): assinatura + limite de pessoas, ate 250 incluidos, pacote +100 por R$ 5,90/mes; dentro do app: Cadastro da Igreja; na aba/pesquisa: RC87 - Cadastro da Igreja */
 var APP_CREATION_DATE = "21 de dezembro de 2026";
 var STATUSES = ["Membro", "Congregado", "Visitante", "Novo convertido", "Criança"];
 var MINISTRIES = ["Louvor", "Mídia", "Intercessão", "Infantil", "Diaconato", "Pastoral", "Líder de Célula", "Supervisor", "Teatro", "Voluntário", "Outro"];
@@ -2711,7 +2711,10 @@ function loginHtml() {
       "</form>" +
       (cadastrar ? "" :
         '<button type="button" class="link-btn" data-action="forgot-password" ' +
-          'style="width:100%;margin-top:10px;font-size:19px">Esqueci minha senha</button>') +
+          'style="width:100%;margin-top:10px;font-size:19px">Esqueci minha senha</button>' +
+        '<button type="button" class="link-btn" data-action="resend-confirmation" ' +
+          'style="width:100%;font-size:19px"' + (state.authBusy ? " disabled" : "") + ">" +
+          (state.authBusy ? "Aguarde…" : "Reenviar e-mail de confirmação") + "</button>") +
       /* valores visiveis antes de entrar, para quem ainda nao tem conta */
       '<button type="button" class="btn btn-gold btn-big plans-btn" data-action="plans-open">' +
         I.tag + " Planos e valores</button>" +
@@ -2793,6 +2796,39 @@ function forgotPassword() {
     state.authError = friendlyError(err);
     render();
   });
+}
+/* quem criou a conta e nao achou o e-mail de confirmacao pede outro
+   link aqui, com o e-mail digitado no campo acima */
+function resendConfirmation() {
+  if (state.authBusy) return;
+  var input = document.getElementById("f-authEmail");
+  var email = String((input && input.value) || state.authEmail || "").trim();
+  state.authEmail = email;
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    state.authError = "Digite o seu e-mail no campo acima e toque em Reenviar e-mail de confirmação.";
+    state.authMsg = "";
+    render(); return;
+  }
+  state.authBusy = true; state.authError = ""; state.authMsg = "";
+  render();
+  sb.auth.resend({ type: "signup", email: email }).then(function (res) {
+    state.authBusy = false;
+    if (res.error) { state.authError = resendError(res.error); render(); return; }
+    state.authMsg = "E-mail de confirmação reenviado para " + email +
+      ". Veja também a caixa de spam.";
+    render();
+  }).catch(function (err) {
+    state.authBusy = false;
+    state.authError = resendError(err);
+    render();
+  });
+}
+function resendError(err) {
+  var m = String((err && err.message) || err || "");
+  if (/rate limit|too many|only request this after|security purposes/i.test(m)) {
+    return "Muitas tentativas seguidas. Aguarde um pouco antes de tentar de novo.";
+  }
+  return friendlyError(err);
 }
 function waitingHtml() {
   var cn = state.church && state.church.nome ? state.church.nome : null;
@@ -5363,6 +5399,7 @@ document.addEventListener("click", function (e) {
     render();
   }
   else if (action === "forgot-password") { forgotPassword(); }
+  else if (action === "resend-confirmation") { resendConfirmation(); }
   else if (action === "copy-church-code") { copyChurchCode(); }
   else if (action === "switch-church-open") { openChurchSwitcher(); }
   else if (action === "switch-church-close") { closeChurchSwitcher(); }
