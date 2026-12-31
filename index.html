@@ -544,7 +544,7 @@ var LIMITE_BASE_PESSOAS = 250; /* pessoas incluidas nos planos */
 var PACOTE_PESSOAS = 100;      /* pessoas a mais por pacote extra */
 var PACOTE_PRECO = "R$ 5,90";  /* preco mensal de cada pacote */
 /* mensagem do limite atingido, ditada pelo Roberto (texto exato) */
-var LIMITE_MSG = "Você atingiu o limite de pessoas cadastradas. Para continuar cadastrando mais, adquira um pacote de mais membros — 100 cadastros — por apenas R$ 5,90/mês.";
+var LIMITE_MSG = "Você atingiu o limite de pessoas cadastradas. Para continuar cadastrando mais membros, adquira um pacote de mais 100 cadastros por apenas R$ 5,90/mês.";
 var DONO_EMAIL = "robertocabral87@gmail.com"; /* painel do dono: so este login */
 var sb = (window.supabase && window.supabase.createClient)
   ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
@@ -720,7 +720,7 @@ function friendlyError(err) {
   if (/encontro_deus|reencontro_deus/i.test(m)) return "Os campos Encontro com Deus e Reencontro com Deus ainda estão sendo preparados no banco de dados. Tente de novo daqui a pouco.";
   if (/filiacao/i.test(m)) return "O campo Filiação ainda está sendo preparado no banco de dados. Tente de novo daqui a pouco.";
   if (/numero|cep/i.test(m)) return "Os campos Número e CEP ainda estão sendo preparados no banco de dados. Tente de novo daqui a pouco.";
-  if (/LIMITE_PESSOAS/i.test(m)) return "Você atingiu o limite de pessoas cadastradas. Para continuar cadastrando mais, adquira um pacote de mais membros — 100 cadastros — por apenas R$ 5,90/mês.";
+  if (/LIMITE_PESSOAS/i.test(m)) return "Você atingiu o limite de pessoas cadastradas. Para continuar cadastrando mais membros, adquira um pacote de mais 100 cadastros por apenas R$ 5,90/mês.";
   if (/schema cache/i.test(m)) return "Um campo ainda está sendo preparado no banco de dados. Tente de novo daqui a pouco.";
   if (/codigo|código/i.test(m) && /nao|não|inval|errad|exist/i.test(m)) return "Código da igreja não encontrado. Confira o código com o administrador da igreja e tente de novo.";
   if (/ja (e|é|tem|pertence|esta|está|possui)|já (é|tem|pertence|está|possui)|already.*member/i.test(m)) return "Você já está nessa igreja neste mesmo login. Toque em Trocar de igreja para ver as suas igrejas.";
