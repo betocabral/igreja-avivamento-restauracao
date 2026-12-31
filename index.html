@@ -547,22 +547,20 @@
 var SUPABASE_URL = "https://gsibtmztkhiwegxzpovs.supabase.co";
 var SUPABASE_KEY = "sb_publishable_jpdxFO2fLaXURNYn4WgAoA_Cx8JJjOF";
 /* ===== pagamento (assinatura da igreja) =====
-   Links de checkout do Mercado Pago (Pix ou cartao), um por plano e
-   um para o pacote extra de pessoas. Vazios por enquanto: os botoes
-   mostram "Pagamento em ativacao" e o e-mail do desenvolvedor. Quando
-   os links existirem, e so colar aqui; o app acrescenta
-   external_reference=<id da igreja> no link (no pacote,
-   <id da igreja>:pacote) para a liberacao automatica saber qual
-   igreja pagou e o que comprou.
+   Pagamento automatico pelo Asaas: os botoes Assinar mensal, Assinar
+   anual e Comprar pacote +100 chamam o mensageiro (Cloudflare Worker
+   rc87-pagamento), que cria a cobranca no Asaas ligada a igreja e
+   devolve o link de pagamento (invoiceUrl); quando o Asaas confirma
+   o pagamento, o mensageiro avisa o Supabase e a liberacao acontece
+   sozinha, sem ninguem clicar para liberar.
    Planos aprovados: mensal R$ 25,90/mes, anual R$ 249,90/ano, ate
    250 pessoas incluidas; cada pacote de +100 pessoas custa
    +R$ 5,90/mes. Igreja nova com 7 dias de teste gratis, 3 dias de
    tolerancia depois do vencimento e igrejas que ja estavam no app
    gratis pra sempre e sem limite de pessoas. A assinatura de cada
-   igreja fica em public.subscriptions no Supabase (SQL em
-   workspace/igreja-avivamento/pagamento/assinaturas.sql), com a
-   coluna pacotes = quantos pacotes extras a igreja tem. */
-var CONFIG_PAGAMENTO = { mensal: "", anual: "", pacote: "" };
+   igreja fica em public.subscriptions no Supabase, com a coluna
+   pacotes = quantos pacotes extras a igreja tem. */
+var PAGAMENTO_URL = "https://rc87-pagamento.robertocabral87.workers.dev/assinar";
 var LIMITE_BASE_PESSOAS = 250; /* pessoas incluidas nos planos */
 var PACOTE_PESSOAS = 100;      /* pessoas a mais por pacote extra */
 var PACOTE_PRECO = "R$ 5,90";  /* preco mensal de cada pacote */
@@ -580,7 +578,7 @@ var sb = (window.supabase && window.supabase.createClient)
 /* versao do app: comecou em 1.0.1 em 21/12/2026; subir o numero a cada
    atualizacao futura (1.0.2, 1.0.3, ...). A data de criacao e fixa e
    NUNCA muda. */
-var APP_VERSION = "1.7.4"; /* painel do dono mostra, junto ao nome de cada igreja, o e-mail de quem cadastrou (email_criador) e, quando houver outros, os e-mails dos admins (emails_admins) da RPC dono_listar_igrejas; RPC antiga sem esses campos: painel igual ao de antes, sem linha vazia. Antes (1.7.3): botao "Planos e valores" saiu da tela inicial: fica na tela de login (antes de entrar, so tabela e botoes de compra, sem uso da igreja; comprar sem login orienta a criar a conta/entrar primeiro) e na aba Conta (com uso atual); os dois abrem a mesma tela de planos. Antes (1.7.2): botao grande dourado na tela inicial. Antes (1.7.1): aviso do limite de pessoas com botao fechar (X): ao fechar, nao incomoda mais ate o proximo acesso, para a pessoa so ver cadastros e navegar; tentar cadastrar alem do limite continua mostrando a tela do pacote. Antes (1.7.0): assinatura + limite de pessoas, ate 250 incluidos, pacote +100 por R$ 5,90/mes; dentro do app: Cadastro da Igreja; na aba/pesquisa: RC87 - Cadastro da Igreja */
+var APP_VERSION = "1.8.0"; /* pagamento automatico pelo Asaas: Assinar mensal/anual e Comprar pacote +100 chamam o mensageiro rc87-pagamento (POST /assinar) e abrem o link de pagamento; a liberacao acontece sozinha na confirmacao, sem clicar para liberar; sem login/igreja, continua pedindo conta/login. Antes (1.7.4): painel do dono mostra, junto ao nome de cada igreja, o e-mail de quem cadastrou (email_criador) e, quando houver outros, os e-mails dos admins (emails_admins) da RPC dono_listar_igrejas; RPC antiga sem esses campos: painel igual ao de antes, sem linha vazia. Antes (1.7.3): botao "Planos e valores" saiu da tela inicial: fica na tela de login (antes de entrar, so tabela e botoes de compra, sem uso da igreja; comprar sem login orienta a criar a conta/entrar primeiro) e na aba Conta (com uso atual); os dois abrem a mesma tela de planos. Antes (1.7.2): botao grande dourado na tela inicial. Antes (1.7.1): aviso do limite de pessoas com botao fechar (X): ao fechar, nao incomoda mais ate o proximo acesso, para a pessoa so ver cadastros e navegar; tentar cadastrar alem do limite continua mostrando a tela do pacote. Antes (1.7.0): assinatura + limite de pessoas, ate 250 incluidos, pacote +100 por R$ 5,90/mes; dentro do app: Cadastro da Igreja; na aba/pesquisa: RC87 - Cadastro da Igreja */
 var APP_CREATION_DATE = "21 de dezembro de 2026";
 var STATUSES = ["Membro", "Congregado", "Visitante", "Novo convertido", "Criança"];
 var MINISTRIES = ["Louvor", "Mídia", "Intercessão", "Infantil", "Diaconato", "Pastoral", "Líder de Célula", "Supervisor", "Teatro", "Voluntário", "Outro"];
@@ -849,7 +847,7 @@ function clearChurchData() {
   state.churchNameBusy = false; state.codeCopied = false;
   state.subscription = null; state.subscriptionChurchId = null;
   state.subscriptionErrorAt = 0; state.subscriptionLoadedAt = 0;
-  state.showSubscription = false; state.subPayMsg = false; state.showPeopleLimit = false; state.limitPayMsg = false; state.showPlans = false; state.plansPayMsg = false;
+  state.showSubscription = false; state.subPayMsg = false; state.showPeopleLimit = false; state.limitPayMsg = false; state.payError = false; state.showPlans = false; state.plansPayMsg = false; state.payError = false;
   state.showOwnerPanel = false; state.ownerConfirm = null;
   state.lastSync = null; state.syncing = false; state.saving = false;
   signedPhotoCache = {}; signedPhotoExpiry = {};
@@ -1026,11 +1024,13 @@ var state = {
   subscriptionErrorAt: 0,  /* ultima falha ao carregar: nao repete a toa (falha aberta) */
   subscriptionLoadedAt: 0, /* quando a assinatura foi lida: reconfere de tempos em tempos */
   showSubscription: false, /* tela de assinatura aberta pelo aviso (ainda em teste/tolerancia) */
-  subPayMsg: false,        /* clicou Assinar sem link de pagamento configurado */
+  subPayMsg: false,        /* mensagem de pagamento na tela de assinatura */
+  payBusy: null,           /* plano com pagamento abrindo: "mensal"|"anual"|"pacote" */
+  payError: false,         /* falhou ao abrir o pagamento: mensagem amigavel */
   showPeopleLimit: false,  /* tela do pacote +100 (limite de pessoas atingido/perto) */
   showPlans: false,        /* tela Planos e valores (botao da tela de login ou da aba Conta) */
-  plansPayMsg: false,      /* clicou comprar na tela de planos sem link configurado */
-  limitPayMsg: false,      /* clicou comprar pacote sem link configurado */
+  plansPayMsg: false,      /* mensagem de pagamento na tela de planos */
+  limitPayMsg: false,      /* mensagem de pagamento na tela do pacote */
   limitForced: false,      /* tela do limite aberta pelo erro LIMITE_PESSOAS do banco */
   showOwnerPanel: false,   /* painel do dono aberto (so robertocabral87@gmail.com) */
   ownerChurches: null,     /* lista do painel do dono (null = ainda nao carregou) */
@@ -2921,7 +2921,7 @@ function myChurchesHtml() {
 function openChurchSwitcher() {
   if (!hasMemberships() || state.screen.kind === "form") return;
   state.showChurchSwitcher = true;
-  state.showSubscription = false; state.subPayMsg = false; state.showPeopleLimit = false; state.limitPayMsg = false; state.showPlans = false; state.plansPayMsg = false;
+  state.showSubscription = false; state.subPayMsg = false; state.showPeopleLimit = false; state.limitPayMsg = false; state.payError = false; state.showPlans = false; state.plansPayMsg = false; state.payError = false;
   state.showOwnerPanel = false; state.ownerConfirm = null;
   state.showAppInfo = false;
   state.showCard = false;
@@ -3437,7 +3437,7 @@ function appInfoHtml() {
 }
 function openAppInfo() {
   state.showChurchSwitcher = false;
-  state.showSubscription = false; state.showOwnerPanel = false; state.showPeopleLimit = false; state.limitPayMsg = false; state.showPlans = false; state.plansPayMsg = false;
+  state.showSubscription = false; state.showOwnerPanel = false; state.showPeopleLimit = false; state.limitPayMsg = false; state.payError = false; state.showPlans = false; state.plansPayMsg = false; state.payError = false;
   state.showAppInfo = true;
   render();
   window.scrollTo(0, 0);
@@ -3601,18 +3601,23 @@ function isPeopleLimitError(err) {
     String((err && (err.hint || "")) || "");
   return /LIMITE_PESSOAS/.test(m);
 }
-/* botao de comprar o pacote +100: com link configurado e um <a>
-   direto pro checkout; sem link, mostra o aviso de ativacao */
+/* botao de comprar o pacote +100: chama o mensageiro do pagamento
+   automatico (startCheckout), que devolve o link do Asaas */
 function packageBuyBtnHtml(label) {
-  var url = checkoutUrl("pacote");
-  return url
-    ? '<a class="btn btn-gold" href="' + esc(url) + '" target="_blank" rel="noopener">' + label + "</a>"
-    : '<button type="button" class="btn btn-gold" data-action="buy-package">' + label + "</button>";
+  var busy = state.payBusy === "pacote";
+  return '<button type="button" class="btn btn-gold" data-action="buy-package"' +
+    (state.payBusy ? " disabled" : "") + ">" +
+    (busy ? "Abrindo pagamento…" : label) + "</button>";
 }
 function limitPayMsgHtml() {
   return state.limitPayMsg
     ? '<p class="auth-msg" role="status" style="margin-top:16px;text-align:center">' +
-      "Pagamento em ativação — fale com o desenvolvedor: " +
+      (state.payError
+        ? "Não foi possível abrir o pagamento agora. Tente de novo em " +
+          "alguns minutos ou fale com o desenvolvedor: "
+        : "Para fazer a compra, primeiro crie a sua conta ou entre — " +
+          "a assinatura fica ligada à sua igreja. Se preferir, fale " +
+          "com o desenvolvedor: ") +
       '<a href="mailto:' + DONO_EMAIL + '">' + DONO_EMAIL + "</a></p>"
     : "";
 }
@@ -3689,19 +3694,57 @@ function loadSubscription(force) {
     });
   return subLoadPromise;
 }
-/* link de checkout do plano com a igreja identificada, para a
-   liberacao automatica; sem link configurado, null */
-function checkoutUrl(plano) {
-  var link = String((CONFIG_PAGAMENTO && CONFIG_PAGAMENTO[plano]) || "").trim();
-  /* sem login ou sem igreja atual nao ha para quem liberar o pagamento:
-     o botao de compra vira mensagem orientando a criar a conta ou
-     entrar primeiro, em vez de abrir o checkout sem igreja ligada */
-  if (!link || !state.user || !myChurchId()) return null;
-  var sep = link.indexOf("?") === -1 ? "?" : "&";
-  /* pacote: external_reference=<igreja>:pacote, para a liberacao
-     automatica saber que foi pacote de +100, nao a assinatura */
-  var ref = String(myChurchId() || "") + (plano === "pacote" ? ":pacote" : "");
-  return link + sep + "external_reference=" + encodeURIComponent(ref);
+/* pagamento automatico: pede a cobranca ao mensageiro (Worker
+   rc87-pagamento), que cria no Asaas ligada a igreja atual e devolve
+   {invoiceUrl}; abre esse link na mesma aba. Quando o Asaas confirma
+   o pagamento, a liberacao acontece sozinha. Sem login ou sem igreja
+   nao ha para quem liberar: mantem a orientacao de criar a conta ou
+   entrar primeiro. Erro: mensagem amigavel com o e-mail do
+   desenvolvedor, sem travar a tela. */
+function startCheckout(plano) {
+  if (state.payBusy) return;
+  if (!state.user || !myChurchId()) {
+    state.payError = false;
+    state.subPayMsg = true;
+    state.limitPayMsg = true;
+    if (state.showPlans) state.plansPayMsg = true;
+    render();
+    return;
+  }
+  state.payBusy = plano;
+  state.payError = false;
+  state.subPayMsg = false;
+  state.limitPayMsg = false;
+  state.plansPayMsg = false;
+  render();
+  var nome = churchName();
+  if (!nome || nome === "Cadastro da Igreja") {
+    nome = (state.profile && state.profile.nome) || state.identityNome || nome;
+  }
+  var email = (state.user && state.user.email) ||
+    (state.profile && state.profile.email) || state.identityEmail || "";
+  fetch(PAGAMENTO_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      church_id: myChurchId(), plano: plano, nome: nome, email: email
+    })
+  }).then(function (res) {
+    return res.json().catch(function () { return null; })
+      .then(function (data) {
+        if (!res.ok || !data || !data.invoiceUrl) {
+          throw new Error("pagamento");
+        }
+        window.location.href = data.invoiceUrl;
+      });
+  }).catch(function () {
+    state.payBusy = null;
+    state.payError = true;
+    state.subPayMsg = true;
+    state.limitPayMsg = true;
+    if (state.showPlans) state.plansPayMsg = true;
+    render();
+  });
 }
 function subStatusLabel(status) {
   var labels = { gratis: "Grátis pra sempre", teste: "Teste grátis",
@@ -3743,12 +3786,11 @@ function renderSubBanner() {
   wrap.innerHTML = html;
 }
 function planCardHtml(plano, nome, preco, periodo, nota, destaque, btnLabel) {
-  var url = checkoutUrl(plano);
   var label = btnLabel || "Assinar";
-  var btn = url
-    ? '<a class="btn btn-gold" href="' + esc(url) + '" target="_blank" rel="noopener">' + label + "</a>"
-    : '<button type="button" class="btn btn-gold" data-action="subscribe" data-plano="' +
-      plano + '">' + label + "</button>";
+  var busy = state.payBusy === plano;
+  var btn = '<button type="button" class="btn btn-gold" data-action="subscribe" data-plano="' +
+    plano + '"' + (state.payBusy ? " disabled" : "") + ">" +
+    (busy ? "Abrindo pagamento…" : label) + "</button>";
   return '<section class="plan-card' + (destaque ? " plan-annual" : "") +
     '" aria-label="Plano ' + nome + '">' +
     '<p class="plan-name">' + nome + "</p>" +
@@ -3792,9 +3834,9 @@ function subscriptionHtml() {
         "nada foi apagado. Ao assinar, o acesso volta na hora.</p>" +
       '<div class="plan-grid">' +
         planCardHtml("mensal", "Mensal", "R$ 25,90", "por mês",
-          "Até 250 pessoas. Pix ou cartão, pelo Mercado Pago.", false) +
+          "Até 250 pessoas. Pix ou cartão, pelo Asaas.", false) +
         planCardHtml("anual", "Anual", "R$ 249,90", "por ano",
-          "Até 250 pessoas. Equivale a R$ 20,83 por mês. Pix ou cartão, pelo Mercado Pago.", true) +
+          "Até 250 pessoas. Equivale a R$ 20,83 por mês. Pix ou cartão, pelo Asaas.", true) +
       "</div>" +
       '<div class="price-table" aria-label="Tabela de preços por pessoas">' +
         "<p><strong>Até 250 pessoas</strong> já estão incluídas nos planos " +
@@ -3812,7 +3854,12 @@ function subscriptionHtml() {
       "</div>" +
       (state.subPayMsg
         ? '<p class="auth-msg" role="status" style="margin-top:16px;text-align:center">' +
-          "Pagamento em ativação — fale com o desenvolvedor: " +
+          (state.payError
+            ? "Não foi possível abrir o pagamento agora. Tente de novo em " +
+              "alguns minutos ou fale com o desenvolvedor: "
+            : "Para fazer a compra, primeiro crie a sua conta ou entre — " +
+              "a assinatura fica ligada à sua igreja. Se preferir, fale " +
+              "com o desenvolvedor: ") +
           '<a href="mailto:' + DONO_EMAIL + '">' + DONO_EMAIL + "</a></p>"
         : "") +
       '<div class="sub-actions">' +
@@ -3837,8 +3884,8 @@ function subscriptionHtml() {
 function openSubscription() {
   state.showSubscription = true;
   state.subPayMsg = false;
-  state.showPlans = false; state.plansPayMsg = false;
-  state.showPeopleLimit = false; state.limitPayMsg = false;
+  state.showPlans = false; state.plansPayMsg = false; state.payError = false;
+  state.showPeopleLimit = false; state.limitPayMsg = false; state.payError = false;
   render();
   window.scrollTo(0, 0);
 }
@@ -3900,10 +3947,10 @@ function plansHtml() {
       usoHtml +
       '<div class="plan-grid">' +
         planCardHtml("mensal", "Mensal", "R$ 25,90", "por mês",
-          "Até 250 pessoas. Igreja nova tem 7 dias grátis. Pix ou cartão, pelo Mercado Pago.",
+          "Até 250 pessoas. Igreja nova tem 7 dias grátis. Pix ou cartão, pelo Asaas.",
           false, "Assinar mensal") +
         planCardHtml("anual", "Anual", "R$ 249,90", "por ano",
-          "Até 250 pessoas. Equivale a R$ 20,83 por mês. Igreja nova tem 7 dias grátis. Pix ou cartão, pelo Mercado Pago.",
+          "Até 250 pessoas. Equivale a R$ 20,83 por mês. Igreja nova tem 7 dias grátis. Pix ou cartão, pelo Asaas.",
           true, "Assinar anual") +
       "</div>" +
       '<div class="price-table" aria-label="Tabela de preços por pessoas">' +
@@ -3915,11 +3962,12 @@ function plansHtml() {
       "</div>" +
       (state.plansPayMsg
         ? '<p class="auth-msg" role="status" style="margin-top:16px;text-align:center">' +
-          (publico
-            ? "Para fazer a compra, primeiro crie a sua conta ou entre — " +
+          (state.payError
+            ? "Não foi possível abrir o pagamento agora. Tente de novo em " +
+              "alguns minutos ou fale com o desenvolvedor: "
+            : "Para fazer a compra, primeiro crie a sua conta ou entre — " +
               "a assinatura fica ligada à sua igreja. Toque em Voltar para " +
-              "entrar ou criar a conta. Se preferir, fale com o desenvolvedor: "
-            : "Pagamento em ativação — fale com o desenvolvedor: ") +
+              "entrar ou criar a conta. Se preferir, fale com o desenvolvedor: ") +
           '<a href="mailto:' + DONO_EMAIL + '">' + DONO_EMAIL + "</a></p>"
         : "") +
       '<div class="sub-actions">' +
@@ -3939,16 +3987,16 @@ function openPlans() {
     if (typedNome) state.authNome = typedNome;
   }
   state.showPlans = true;
-  state.plansPayMsg = false;
+  state.plansPayMsg = false; state.payError = false;
   state.showSubscription = false; state.subPayMsg = false;
-  state.showPeopleLimit = false; state.limitPayMsg = false;
+  state.showPeopleLimit = false; state.limitPayMsg = false; state.payError = false;
   render();
   window.scrollTo(0, 0);
   if (state.user) loadSubscription(false); /* confere uso/status (so logado) */
 }
 function closePlans() {
   state.showPlans = false;
-  state.plansPayMsg = false;
+  state.plansPayMsg = false; state.payError = false;
   render();
   window.scrollTo(0, 0);
 }
@@ -4001,7 +4049,7 @@ function peopleLimitHtml() {
         (info.applies
           ? " (de " + info.limit + " para " + (info.limit + PACOTE_PESSOAS) + " pessoas)"
           : "") +
-        ". Pix ou cartão, pelo Mercado Pago.</p>" +
+        ". Pix ou cartão, pelo Asaas.</p>" +
       "</div>" +
       limitPayMsgHtml() +
       '<div class="sub-actions">' +
@@ -4017,9 +4065,9 @@ function peopleLimitHtml() {
     "</div></main>";
 }
 function openPeopleLimit(forced) {
-  state.showPlans = false; state.plansPayMsg = false;
+  state.showPlans = false; state.plansPayMsg = false; state.payError = false;
   state.showPeopleLimit = true;
-  state.limitPayMsg = false;
+  state.limitPayMsg = false; state.payError = false;
   state.limitForced = !!forced;
   render();
   window.scrollTo(0, 0);
@@ -4029,7 +4077,7 @@ function closePeopleLimit() {
      pessoa continuar navegando sem o aviso voltar na hora */
   dismissLimitBanner(currentPeopleLimit());
   state.showPeopleLimit = false;
-  state.limitPayMsg = false;
+  state.limitPayMsg = false; state.payError = false;
   state.limitForced = false;
   render();
   window.scrollTo(0, 0);
@@ -4071,8 +4119,8 @@ function openOwnerPanel() {
   if (!isOwner()) return; /* painel do dono: somente o dono */
   state.showOwnerPanel = true;
   state.showSubscription = false;
-  state.showPlans = false; state.plansPayMsg = false;
-  state.showPeopleLimit = false; state.limitPayMsg = false;
+  state.showPlans = false; state.plansPayMsg = false; state.payError = false;
+  state.showPeopleLimit = false; state.limitPayMsg = false; state.payError = false;
   state.showAppInfo = false;
   state.showChurchSwitcher = false;
   state.ownerConfirm = null;
@@ -4336,7 +4384,7 @@ function openPendingApprovals() {
   if (!isAdmin() || subscriptionLocked()) return; /* aprovar usuarios e so para administradores */
   state.form = null;
   state.showChurchSwitcher = false;
-  state.showSubscription = false; state.showOwnerPanel = false; state.showPeopleLimit = false; state.limitPayMsg = false; state.showPlans = false; state.plansPayMsg = false;
+  state.showSubscription = false; state.showOwnerPanel = false; state.showPeopleLimit = false; state.limitPayMsg = false; state.payError = false; state.showPlans = false; state.plansPayMsg = false; state.payError = false;
   state.tab = "conta";
   state.screen = { kind: "tabs" };
   state.confirmDelete = false;
@@ -4402,7 +4450,7 @@ function render() {
   }
   if (!state.user) {
     state.showAppInfo = false; state.showCard = false; state.showChurchSwitcher = false;
-    state.showSubscription = false; state.showOwnerPanel = false; state.showPeopleLimit = false; state.limitPayMsg = false; state.plansPayMsg = false;
+    state.showSubscription = false; state.showOwnerPanel = false; state.showPeopleLimit = false; state.limitPayMsg = false; state.payError = false; state.plansPayMsg = false; state.payError = false;
     app.innerHTML = loginHtml(); bindAuth(); return;
   }
   if (!state.membershipsLoaded) {
@@ -4421,21 +4469,21 @@ function render() {
   /* logado sem vinculo nenhum: criar a propria igreja ou entrar com codigo */
   if (!hasMemberships()) {
     state.showAppInfo = false; state.showCard = false; state.showChurchSwitcher = false;
-    state.showSubscription = false; state.showOwnerPanel = false; state.showPeopleLimit = false; state.limitPayMsg = false; state.showPlans = false; state.plansPayMsg = false;
+    state.showSubscription = false; state.showOwnerPanel = false; state.showPeopleLimit = false; state.limitPayMsg = false; state.payError = false; state.showPlans = false; state.plansPayMsg = false; state.payError = false;
     app.innerHTML = churchChoiceHtml(); bindChurchChoice(); return;
   }
   /* tela Minhas igrejas (trocar/entrar em outra/criar outra); tambem e a
      tela de quem so tem acesso recusado, para poder entrar em outra */
   if (state.showChurchSwitcher || !currentMembership() || myRole() === "recusado") {
     state.showAppInfo = false; state.showCard = false;
-    state.showSubscription = false; state.showOwnerPanel = false; state.showPeopleLimit = false; state.limitPayMsg = false; state.showPlans = false; state.plansPayMsg = false;
+    state.showSubscription = false; state.showOwnerPanel = false; state.showPeopleLimit = false; state.limitPayMsg = false; state.payError = false; state.showPlans = false; state.plansPayMsg = false; state.payError = false;
     app.innerHTML = myChurchesHtml(); bindChurchChoice();
     restoreFocus(focusId, focusSel);
     return;
   }
   if (!isApproved()) {
     state.showAppInfo = false; state.showCard = false;
-    state.showSubscription = false; state.showOwnerPanel = false; state.showPeopleLimit = false; state.limitPayMsg = false; state.showPlans = false; state.plansPayMsg = false;
+    state.showSubscription = false; state.showOwnerPanel = false; state.showPeopleLimit = false; state.limitPayMsg = false; state.payError = false; state.showPlans = false; state.plansPayMsg = false; state.payError = false;
     app.innerHTML = waitingHtml(); return;
   }
   /* painel do dono (so o dono) e tela de assinatura: a travada
@@ -4498,7 +4546,7 @@ function render() {
 function goTab(tab) {
   if (tab === "conta" && !isAdmin()) tab = "inicio";
   state.showChurchSwitcher = false;
-  state.showSubscription = false; state.subPayMsg = false; state.showPeopleLimit = false; state.limitPayMsg = false; state.showPlans = false; state.plansPayMsg = false;
+  state.showSubscription = false; state.subPayMsg = false; state.showPeopleLimit = false; state.limitPayMsg = false; state.payError = false; state.showPlans = false; state.plansPayMsg = false; state.payError = false;
   state.showOwnerPanel = false; state.ownerConfirm = null;
   state.tab = tab;
   state.screen = { kind: "tabs" };
@@ -4518,7 +4566,7 @@ function openPerson(id) {
 }
 function openForm(person) {
   if (!person && currentPeopleLimit().blocked) { openPeopleLimit(); return; }
-  state.showPeopleLimit = false; state.limitPayMsg = false;
+  state.showPeopleLimit = false; state.limitPayMsg = false; state.payError = false;
   state.form = person ? formFromPerson(person) : emptyForm();
   state.formError = "";
   state.cepStatus = ""; state.cepStatusError = false;
@@ -5231,11 +5279,7 @@ document.addEventListener("click", function (e) {
     renderSubBanner();
   }
   else if (action === "buy-package") {
-    /* sem link de checkout do pacote: mensagem amigavel com o
-       e-mail do desenvolvedor (com link, o botao e um <a> direto) */
-    state.limitPayMsg = true;
-    if (state.showPlans) state.plansPayMsg = true;
-    render();
+    startCheckout("pacote");
   }
   else if (action === "limit-refresh") {
     loadSubscription(true).then(function () { return refreshAll(false); })
@@ -5257,11 +5301,7 @@ document.addEventListener("click", function (e) {
   else if (action === "sub-open") { openSubscription(); }
   else if (action === "sub-close") { closeSubscription(); }
   else if (action === "subscribe") {
-    /* sem link de checkout configurado: mensagem amigavel com o
-       e-mail do desenvolvedor (com link, o botao e um <a> direto) */
-    state.subPayMsg = true;
-    if (state.showPlans) state.plansPayMsg = true;
-    render();
+    startCheckout(target.getAttribute("data-plano") || "mensal");
   }
   else if (action === "sub-refresh") {
     loadSubscription(true).then(function () {
@@ -6250,7 +6290,7 @@ function resetSessionState() {
   state.showAppInfo = false; state.showCard = false; state.removeAccessId = null;
   state.subscription = null; state.subscriptionChurchId = null;
   state.subscriptionErrorAt = 0; state.subscriptionLoadedAt = 0;
-  state.showSubscription = false; state.subPayMsg = false; state.showPeopleLimit = false; state.limitPayMsg = false; state.showPlans = false; state.plansPayMsg = false;
+  state.showSubscription = false; state.subPayMsg = false; state.showPeopleLimit = false; state.limitPayMsg = false; state.payError = false; state.showPlans = false; state.plansPayMsg = false; state.payError = false;
   state.showOwnerPanel = false; state.ownerChurches = null;
   state.ownerLoading = false; state.ownerError = "";
   state.ownerConfirm = null; state.ownerBusy = false;
