@@ -467,6 +467,18 @@
   }
   .sub-banner span{flex:1;min-width:min(220px,100%)}
   .sub-banner .btn{min-height:48px;padding:8px 24px;font-weight:700}
+  /* aviso do limite de pessoas: X grande e visivel no canto para
+     fechar e navegar sem incomodo ate o proximo acesso */
+  .sub-banner-dismiss{position:relative;padding-right:78px}
+  .banner-close{
+    position:absolute;top:8px;right:8px;width:52px;height:52px;min-height:52px;
+    border-radius:50%;border:2px solid #96701f;background:#ffffff;color:var(--on-accent);
+    font-size:30px;font-weight:800;line-height:1;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .banner-close:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .limit-card{position:relative}
+  .limit-card h2{padding:0 56px}
   .plan-grid{display:grid;grid-template-columns:1fr;gap:14px;margin-top:20px}
   @media(min-width:560px){.plan-grid{grid-template-columns:1fr 1fr}}
   .plan-card{
@@ -557,7 +569,7 @@ var sb = (window.supabase && window.supabase.createClient)
 /* versao do app: comecou em 1.0.1 em 21/12/2026; subir o numero a cada
    atualizacao futura (1.0.2, 1.0.3, ...). A data de criacao e fixa e
    NUNCA muda. */
-var APP_VERSION = "1.7.0"; /* assinatura + limite de pessoas: ate 250 incluidos, pacote +100 por R$ 5,90/mes, aviso perto do limite, bloqueio de novo cadastro e +100/-100 no painel do dono; dentro do app: Cadastro da Igreja; na aba/pesquisa: RC87 - Cadastro da Igreja */
+var APP_VERSION = "1.7.1"; /* aviso do limite de pessoas com botao fechar (X): ao fechar, nao incomoda mais ate o proximo acesso, para a pessoa so ver cadastros e navegar; tentar cadastrar alem do limite continua mostrando a tela do pacote. Antes (1.7.0): assinatura + limite de pessoas, ate 250 incluidos, pacote +100 por R$ 5,90/mes; dentro do app: Cadastro da Igreja; na aba/pesquisa: RC87 - Cadastro da Igreja */
 var APP_CREATION_DATE = "21 de dezembro de 2026";
 var STATUSES = ["Membro", "Congregado", "Visitante", "Novo convertido", "Criança"];
 var MINISTRIES = ["Louvor", "Mídia", "Intercessão", "Infantil", "Diaconato", "Pastoral", "Líder de Célula", "Supervisor", "Teatro", "Voluntário", "Outro"];
@@ -3528,6 +3540,39 @@ function currentPeopleLimit() {
   }
   return peopleLimitInfo(state.subscription, state.people.length);
 }
+/* fechar o aviso do limite: vale so para este acesso (sessionStorage,
+   nunca localStorage permanente). Ao fechar e reabrir o app, o aviso
+   volta. Assim quem so quer ver o cadastro de alguem e navegar nao e
+   incomodado; a tela do pacote continua abrindo ao TENTAR cadastrar
+   alem do limite. "Perto" e "atingido" fecham separados: fechar o
+   aviso de vagas acabando nao esconde o de limite atingido depois. */
+var limitBannerDismissedMemory = {}; /* reserva se sessionStorage falhar */
+function limitBannerKind(info) {
+  if (!info || !info.applies) return null;
+  if (info.blocked) return "atingido";
+  if (info.near) return "perto";
+  return null;
+}
+function limitBannerDismissKey(kind) {
+  return "rc87-cadastro:aviso-limite-fechado:" +
+    String(myChurchId() || "") + ":" + kind;
+}
+function limitBannerDismissed(info) {
+  var kind = limitBannerKind(info);
+  if (!kind) return false;
+  var key = limitBannerDismissKey(kind);
+  if (limitBannerDismissedMemory[key]) return true;
+  try {
+    return window.sessionStorage.getItem(key) === "1";
+  } catch (e) { return false; }
+}
+function dismissLimitBanner(info) {
+  var kind = limitBannerKind(info);
+  if (!kind) return;
+  var key = limitBannerDismissKey(kind);
+  limitBannerDismissedMemory[key] = true;
+  try { window.sessionStorage.setItem(key, "1"); } catch (e) { /* fica na memoria */ }
+}
 function isPeopleLimitError(err) {
   var m = errorText(err) + " " +
     String((err && (err.details || "")) || "") + " " +
@@ -3657,14 +3702,18 @@ function renderSubBanner() {
       '<button type="button" class="btn btn-gold" data-action="sub-open">Assinar</button></div>';
   }
   var info = currentPeopleLimit();
-  if (info.applies && (info.near || info.blocked) && canEdit()) {
+  if (info.applies && (info.near || info.blocked) && canEdit() &&
+      !limitBannerDismissed(info)) {
     var msg = info.blocked
       ? LIMITE_MSG
       : "Você está com " + info.total + " de " + info.limit + " pessoas — faltam só " +
         info.remaining + (info.remaining === 1 ? " vaga" : " vagas") +
         " para o limite. Pacote de +100 pessoas: " + PACOTE_PRECO + "/mês.";
-    html += '<div class="sub-banner" role="status"><span>' + esc(msg) + "</span>" +
-      '<button type="button" class="btn btn-gold" data-action="limit-open">Ver pacote</button></div>';
+    html += '<div class="sub-banner sub-banner-dismiss" role="status"><span>' +
+      esc(msg) + "</span>" +
+      '<button type="button" class="btn btn-gold" data-action="limit-open">Ver pacote</button>' +
+      '<button type="button" class="banner-close" data-action="limit-banner-close" ' +
+      'aria-label="Fechar aviso do limite de pessoas" title="Fechar aviso">✕</button></div>';
   }
   wrap.innerHTML = html;
 }
@@ -3783,10 +3832,13 @@ function peopleLimitHtml() {
     ? "← Voltar ao cadastro" : "← Voltar";
   var backBtn = '<button type="button" class="btn btn-gold" data-action="limit-close">' +
     backLabel + "</button>";
+  /* X grande no canto, alem do Voltar: fechar e continuar navegando */
+  var closeBtn = '<button type="button" class="banner-close" data-action="limit-close" ' +
+    'aria-label="Fechar e continuar navegando" title="Fechar">✕</button>';
   if (!info.blocked && !info.near && !state.limitForced) {
     /* limite liberado (pagamento/pacote do dono) ou falha aberta */
     return '<main class="auth-wrap">' + churchHeaderHtml() +
-      '<div class="auth-card" style="text-align:center">' +
+      '<div class="auth-card limit-card" style="text-align:center">' + closeBtn +
         '<h2 class="font-display gold">Limite de pessoas</h2>' +
         '<p style="margin-top:12px;font-size:19px">Você já pode cadastrar mais pessoas.</p>' +
         '<div class="sub-actions">' + backBtn + "</div>" +
@@ -3806,7 +3858,7 @@ function peopleLimitHtml() {
       "cadastro foi apagado.</p>"
     : "";
   return '<main class="auth-wrap">' + churchHeaderHtml() +
-    '<div class="auth-card">' +
+    '<div class="auth-card limit-card">' + closeBtn +
       '<h2 class="font-display gold" style="text-align:center">' +
         (atingido ? "Limite de pessoas atingido" : "Pacote de pessoas") + "</h2>" +
       '<p style="margin-top:12px;font-size:19px;text-align:center">' + intro + "</p>" +
@@ -3841,6 +3893,9 @@ function openPeopleLimit(forced) {
   window.scrollTo(0, 0);
 }
 function closePeopleLimit() {
+  /* fechar a tela do pacote tambem cala a faixa neste acesso, para a
+     pessoa continuar navegando sem o aviso voltar na hora */
+  dismissLimitBanner(currentPeopleLimit());
   state.showPeopleLimit = false;
   state.limitPayMsg = false;
   state.limitForced = false;
@@ -4987,6 +5042,11 @@ document.addEventListener("click", function (e) {
   }
   else if (action === "limit-open") { openPeopleLimit(); }
   else if (action === "limit-close") { closePeopleLimit(); }
+  else if (action === "limit-banner-close") {
+    /* fecha a faixa do limite so neste acesso; volta no proximo */
+    dismissLimitBanner(currentPeopleLimit());
+    renderSubBanner();
+  }
   else if (action === "buy-package") {
     /* sem link de checkout do pacote: mensagem amigavel com o
        e-mail do desenvolvedor (com link, o botao e um <a> direto) */
