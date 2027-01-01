@@ -605,7 +605,7 @@ var sb = (window.supabase && window.supabase.createClient)
 /* versao do app: comecou em 1.0.1 em 21/12/2026; subir o numero a cada
    atualizacao futura (1.0.2, 1.0.3, ...). A data de criacao e fixa e
    NUNCA muda. */
-var APP_VERSION = "1.8.16"; /* aniversario: selo do bolo da aba Aniversarios conta so quem faz aniversario HOJE e ainda NAO teve a mensagem confirmada; a cada "Enviou a mensagem?" -> "Pronto, mensagem enviada." o numero diminui 1, e zerando o selo some (desfazer volta a contar). Antes (1.8.15): aniversario: pergunta do botao "Enviou a mensagem?" (hoje, pendente e reset); confirmacao continua "Pronto, mensagem enviada.". Antes (1.8.14): aniversario: confirmacao "Pronto, mensagem enviada." vale no dia; passado o dia com mensagem enviada, o botao volta para "Enviar mensagem?" no proximo ciclo, sem pendencia (pendente so se nao enviou); secao de pendentes na aba Aniversarios. Antes (1.8.13): aniversario: botao "Enviar mensagem?", confirmacao "Pronto, mensagem enviada." e pendentes dos ultimos 30 dias na aba Aniversarios com aviso "Mensagem de aniversário pendente!" (selo do bolo so no dia). Antes (1.8.12): pilula prata do ministerio um pouco menor que os selos de status (fonte 13, icone 12). Antes (1.8.11): ordem dos selos na lista: primeiro status, depois pilula do ministerio; sem ministerio, pilula prata em branco (sem icone/texto) do mesmo tamanho. Antes (1.8.10): pilula prata do ministerio do MESMO tamanho dos selos de status (fonte 15, mesma altura/padding, icone 15). Antes (1.8.9): lista de Pessoas: pilula prata do ministerio aparece SEMPRE (com ou sem filtro). Antes (1.8.8): com ministerio filtrado/selecionado, o ministerio da pessoa aparece em destaque numa pilula prata metalica (cor unica para todos) com icone proprio de cada ministerio (Louvor nota, Midia camera, Intercessao maos orando, Infantil crianca/estrela, Diaconato mao servindo, Pastoral cajado, Lider de Celula casa com pessoas, Supervisor escudo/olho, Teatro mascaras, Voluntario coracao na mao, Outro tres pontos; valor antigo fora da lista usa tres pontos); sem filtro, lista como antes. Antes (1.8.7): dono entra em qualquer igreja pelo Painel do dono (botao Entrar nesta igreja, com confirmacao): RPC dono_entrar_igreja confere e-mail do dono + codigo da igreja, vira admin dela e registra o acesso; sem o SQL, aviso gracioso. Antes (1.8.6): edicao das perguntas saiu da aba Conta: tela escondida aberta so pelo lapis na ficha; salvar volta sozinho para a edicao do cadastro (rascunho preservado, rolando ate a pergunta), com Voltar sem salvar. Carteirinha conferida: nao usa nenhuma das 4 perguntas. Antes (1.8.5): perguntas da ficha comecam EM BRANCO (igreja nova ou sem texto salvo): caixa vazia em Conta > Perguntas da ficha e, para admin, bloco com lapis no formulario; pergunta em branco nao aparece na ficha da pessoa, no PDF nem no CSV; texto ja salvo e mantido e salvar em branco e permitido. Antes (1.8.4): lapis ao lado de cada pergunta editavel na ficha (so admin): leva a Conta > Perguntas da ficha rolando ate a secao, destacando a pergunta tocada, com botao Voltar ao cadastro e rascunho da ficha preservado. Antes (1.8.3): perguntas da ficha editaveis por igreja (Conta > Perguntas da ficha): Encontro/Reencontro/Escolas com texto proprio de cada igreja, salvo em churches.perguntas_ficha; sem a coluna no banco, vale o padrao e o salvo neste aparelho. Antes (1.8.2): olho (mostrar/ocultar) nos campos de senha do login, do criar conta e da nova senha; erro da nova senha corrigido: senha igual a atual e senha fraca/vazada tem mensagem propria, e o aviso de tamanho so aparece quando o servidor fala do minimo (antes "New password should be different from the old password." virava "pelo menos 6 caracteres"). Antes (1.8.1): botao discreto "Reenviar e-mail de confirmacao" na tela de login, perto de "Esqueci minha senha": usa o e-mail digitado e chama sb.auth.resend (signup) para mandar outro link de confirmacao a quem nao achou o primeiro e-mail. Antes (1.8.0): pagamento automatico pelo Asaas: Assinar mensal/anual e Comprar pacote +100 chamam o mensageiro rc87-pagamento (POST /assinar) e abrem o link de pagamento; a liberacao acontece sozinha na confirmacao, sem clicar para liberar; sem login/igreja, continua pedindo conta/login. Antes (1.7.4): painel do dono mostra, junto ao nome de cada igreja, o e-mail de quem cadastrou (email_criador) e, quando houver outros, os e-mails dos admins (emails_admins) da RPC dono_listar_igrejas; RPC antiga sem esses campos: painel igual ao de antes, sem linha vazia. Antes (1.7.3): botao "Planos e valores" saiu da tela inicial: fica na tela de login (antes de entrar, so tabela e botoes de compra, sem uso da igreja; comprar sem login orienta a criar a conta/entrar primeiro) e na aba Conta (com uso atual); os dois abrem a mesma tela de planos. Antes (1.7.2): botao grande dourado na tela inicial. Antes (1.7.1): aviso do limite de pessoas com botao fechar (X): ao fechar, nao incomoda mais ate o proximo acesso, para a pessoa so ver cadastros e navegar; tentar cadastrar alem do limite continua mostrando a tela do pacote. Antes (1.7.0): assinatura + limite de pessoas, ate 250 incluidos, pacote +100 por R$ 5,90/mes; dentro do app: Cadastro da Igreja; na aba/pesquisa: RC87 - Cadastro da Igreja */
+var APP_VERSION = "1.8.17"; /* visitantes/contato: contato feito vale 30 dias; passados 30 dias do ultimo contato, a marcacao volta ao padrao: selo "Refazer contato", botao "Marcar contato feito" de novo e badge da aba contando quem esta pendente (nunca contatado + vencido); usa people.ultimo_contato, sem SQL novo. Antes (1.8.16): aniversario: selo do bolo da aba Aniversarios conta so quem faz aniversario HOJE e ainda NAO teve a mensagem confirmada; a cada "Enviou a mensagem?" -> "Pronto, mensagem enviada." o numero diminui 1, e zerando o selo some (desfazer volta a contar). Antes (1.8.15): aniversario: pergunta do botao "Enviou a mensagem?" (hoje, pendente e reset); confirmacao continua "Pronto, mensagem enviada.". Antes (1.8.14): aniversario: confirmacao "Pronto, mensagem enviada." vale no dia; passado o dia com mensagem enviada, o botao volta para "Enviar mensagem?" no proximo ciclo, sem pendencia (pendente so se nao enviou); secao de pendentes na aba Aniversarios. Antes (1.8.13): aniversario: botao "Enviar mensagem?", confirmacao "Pronto, mensagem enviada." e pendentes dos ultimos 30 dias na aba Aniversarios com aviso "Mensagem de aniversário pendente!" (selo do bolo so no dia). Antes (1.8.12): pilula prata do ministerio um pouco menor que os selos de status (fonte 13, icone 12). Antes (1.8.11): ordem dos selos na lista: primeiro status, depois pilula do ministerio; sem ministerio, pilula prata em branco (sem icone/texto) do mesmo tamanho. Antes (1.8.10): pilula prata do ministerio do MESMO tamanho dos selos de status (fonte 15, mesma altura/padding, icone 15). Antes (1.8.9): lista de Pessoas: pilula prata do ministerio aparece SEMPRE (com ou sem filtro). Antes (1.8.8): com ministerio filtrado/selecionado, o ministerio da pessoa aparece em destaque numa pilula prata metalica (cor unica para todos) com icone proprio de cada ministerio (Louvor nota, Midia camera, Intercessao maos orando, Infantil crianca/estrela, Diaconato mao servindo, Pastoral cajado, Lider de Celula casa com pessoas, Supervisor escudo/olho, Teatro mascaras, Voluntario coracao na mao, Outro tres pontos; valor antigo fora da lista usa tres pontos); sem filtro, lista como antes. Antes (1.8.7): dono entra em qualquer igreja pelo Painel do dono (botao Entrar nesta igreja, com confirmacao): RPC dono_entrar_igreja confere e-mail do dono + codigo da igreja, vira admin dela e registra o acesso; sem o SQL, aviso gracioso. Antes (1.8.6): edicao das perguntas saiu da aba Conta: tela escondida aberta so pelo lapis na ficha; salvar volta sozinho para a edicao do cadastro (rascunho preservado, rolando ate a pergunta), com Voltar sem salvar. Carteirinha conferida: nao usa nenhuma das 4 perguntas. Antes (1.8.5): perguntas da ficha comecam EM BRANCO (igreja nova ou sem texto salvo): caixa vazia em Conta > Perguntas da ficha e, para admin, bloco com lapis no formulario; pergunta em branco nao aparece na ficha da pessoa, no PDF nem no CSV; texto ja salvo e mantido e salvar em branco e permitido. Antes (1.8.4): lapis ao lado de cada pergunta editavel na ficha (so admin): leva a Conta > Perguntas da ficha rolando ate a secao, destacando a pergunta tocada, com botao Voltar ao cadastro e rascunho da ficha preservado. Antes (1.8.3): perguntas da ficha editaveis por igreja (Conta > Perguntas da ficha): Encontro/Reencontro/Escolas com texto proprio de cada igreja, salvo em churches.perguntas_ficha; sem a coluna no banco, vale o padrao e o salvo neste aparelho. Antes (1.8.2): olho (mostrar/ocultar) nos campos de senha do login, do criar conta e da nova senha; erro da nova senha corrigido: senha igual a atual e senha fraca/vazada tem mensagem propria, e o aviso de tamanho so aparece quando o servidor fala do minimo (antes "New password should be different from the old password." virava "pelo menos 6 caracteres"). Antes (1.8.1): botao discreto "Reenviar e-mail de confirmacao" na tela de login, perto de "Esqueci minha senha": usa o e-mail digitado e chama sb.auth.resend (signup) para mandar outro link de confirmacao a quem nao achou o primeiro e-mail. Antes (1.8.0): pagamento automatico pelo Asaas: Assinar mensal/anual e Comprar pacote +100 chamam o mensageiro rc87-pagamento (POST /assinar) e abrem o link de pagamento; a liberacao acontece sozinha na confirmacao, sem clicar para liberar; sem login/igreja, continua pedindo conta/login. Antes (1.7.4): painel do dono mostra, junto ao nome de cada igreja, o e-mail de quem cadastrou (email_criador) e, quando houver outros, os e-mails dos admins (emails_admins) da RPC dono_listar_igrejas; RPC antiga sem esses campos: painel igual ao de antes, sem linha vazia. Antes (1.7.3): botao "Planos e valores" saiu da tela inicial: fica na tela de login (antes de entrar, so tabela e botoes de compra, sem uso da igreja; comprar sem login orienta a criar a conta/entrar primeiro) e na aba Conta (com uso atual); os dois abrem a mesma tela de planos. Antes (1.7.2): botao grande dourado na tela inicial. Antes (1.7.1): aviso do limite de pessoas com botao fechar (X): ao fechar, nao incomoda mais ate o proximo acesso, para a pessoa so ver cadastros e navegar; tentar cadastrar alem do limite continua mostrando a tela do pacote. Antes (1.7.0): assinatura + limite de pessoas, ate 250 incluidos, pacote +100 por R$ 5,90/mes; dentro do app: Cadastro da Igreja; na aba/pesquisa: RC87 - Cadastro da Igreja */
 var APP_CREATION_DATE = "21 de dezembro de 2026";
 var STATUSES = ["Membro", "Congregado", "Visitante", "Novo convertido", "Criança"];
 var MINISTRIES = ["Louvor", "Mídia", "Intercessão", "Infantil", "Diaconato", "Pastoral", "Líder de Célula", "Supervisor", "Teatro", "Voluntário", "Outro"];
@@ -1643,6 +1643,31 @@ function visitorsList() {
     .filter(function (p) { return p.status === "Visitante" || p.status === "Novo convertido"; })
     .sort(byName);
 }
+/* Visitantes/Contato: "contato feito" vale 30 dias (people.ultimo_contato,
+   sem SQL novo). Passados 30 dias, a marcacao volta ao padrao: aviso
+   "Refazer contato" e o botao "Marcar contato feito" aparece de novo
+   para clicar outra vez, recomecando o ciclo. Quem nunca foi contatado
+   tambem esta pendente. O badge da aba conta os pendentes (nunca
+   contatado + vencido); marcar o contato tira do badge por 30 dias. */
+var CONTACT_CYCLE_DAYS = 30;
+function contactDaysAgo(p) {
+  if (!p || !p.visitorContactedAt) return null;
+  var contato = parseDate(String(p.visitorContactedAt).slice(0, 10));
+  if (!contato || isNaN(contato.getTime())) return null;
+  var today = new Date(); today.setHours(0, 0, 0, 0);
+  return Math.round((today.getTime() - contato.getTime()) / 86400000);
+}
+function contactFresh(p) {
+  var d = contactDaysAgo(p);
+  return d !== null && d < CONTACT_CYCLE_DAYS;
+}
+function contactOverdue(p) {
+  var d = contactDaysAgo(p);
+  return d !== null && d >= CONTACT_CYCLE_DAYS;
+}
+function contactDue(p) {
+  return !contactFresh(p);
+}
 function filteredPeople() {
   var q = fold(state.search.trim());
   var qDigits = state.search.replace(/\D/g, "");
@@ -1674,7 +1699,7 @@ function renderTabs() {
        Sair e Trocar de igreja ficam na propria tela */
     nav.innerHTML = "";
   } else {
-    var pending = visitorsList().filter(function (p) { return !p.visitorContactedAt; }).length;
+    var pending = visitorsList().filter(contactDue).length;
     var pendingUsers = isAdmin() ? pendingProfiles().length : 0;
     /* aniversariantes do dia SEM mensagem confirmada: so o numero
        pequeno (selo do bolo) junto ao nome da aba Aniversarios; a cada
@@ -1702,6 +1727,9 @@ function renderTabs() {
         (t.key === "conta" && t.badge
           ? ' aria-label="Conta, ' + t.badge + (t.badge === 1
               ? " pessoa aguardando aprovação" : " pessoas aguardando aprovação") + '"'
+          : t.key === "visitantes" && t.badge
+          ? ' aria-label="Visitantes/Contato, ' + t.badge + (t.badge === 1
+              ? " pessoa aguardando contato" : " pessoas aguardando contato") + '"'
           : t.key === "aniversarios" && t.badge
           ? ' aria-label="Aniversários, ' + t.badge + (t.badge === 1
               ? " aniversariante hoje sem mensagem enviada" : " aniversariantes hoje sem mensagem enviada") + '"'
@@ -1751,7 +1779,7 @@ function homeHtml() {
     { label: "Visitantes", value: visitorsList().length, tab: "visitantes" },
     { label: "Crianças", value: people.filter(function (p) { return p.status === "Criança"; }).length, tab: "pessoas" }
   ];
-  var pending = visitorsList().filter(function (p) { return !p.visitorContactedAt; }).slice(0, 3);
+  var pending = visitorsList().filter(contactDue).slice(0, 3);
   var fams = familiesList();
 
   var html = '<main class="page">' +
@@ -1903,13 +1931,18 @@ function visitorsHtml() {
     html += '<div class="stack" style="margin-top:20px">' + list.map(function (p) {
       var msg = "Olá, " + firstName(p) + "! Aqui fala a equipe de " + churchName() + ". Ficamos muito " +
         "felizes com a sua visita! Como podemos orar por você?";
-      var foot = p.visitorContactedAt
+      var overdue = contactOverdue(p);
+      var foot = contactFresh(p)
         ? '<span class="done">' + I.check + " Contato feito em " + formatDate(p.visitorContactedAt) + "</span>" +
           (canEdit() ? '<button type="button" class="link-btn dim" data-action="contact" data-id="' + p.id + '">Desmarcar</button>' : "")
-        : (canEdit()
-          ? '<button type="button" class="btn btn-soft" data-action="contact" data-id="' + p.id + '">' +
-            I.check + " Marcar contato feito</button>"
-          : '<span class="dim">Aguardando contato de boas-vindas.</span>');
+        : (overdue
+            ? '<span class="dim">Último contato em ' + formatDate(p.visitorContactedAt) +
+              " · há " + contactDaysAgo(p) + " dias. Refazer contato.</span>"
+            : "") +
+          (canEdit()
+            ? '<button type="button" class="btn btn-soft" data-action="contact" data-id="' + p.id + '">' +
+              I.check + " Marcar contato feito</button>"
+            : (overdue ? "" : '<span class="dim">Aguardando contato de boas-vindas.</span>'));
       return '<div class="visitor"><div class="visitor-top">' + avatarHtml(p) +
         '<button type="button" class="person-main" data-action="open" data-id="' + p.id +
           '" aria-label="Abrir ficha de ' + esc(p.fullName) + '">' +
@@ -1917,7 +1950,8 @@ function visitorsHtml() {
           '<span class="p-sub">' +
             (p.entryDate ? "Chegou em " + formatDate(p.entryDate) : "Data de entrada não informada") +
             (p.phone ? " · " + esc(p.phone) : "") + "</span>" +
-          statusBadge(p.status) + "</span></button>" +
+          (overdue ? '<span class="badge-status st-pendente">Refazer contato</span>' : "") +
+            statusBadge(p.status) + "</span></button>" +
         whatsBtn(p, msg) +
         '</div><div class="visitor-foot">' + foot + "</div></div>";
     }).join("") + "</div>";
@@ -1968,12 +2002,15 @@ function detailHtml(p) {
   if (isVisitor) {
     html += '<div class="panel"><p style="font-size:19px;font-weight:600">Acompanhamento</p>' +
       '<p class="dim" style="margin-top:4px">' +
-        (p.visitorContactedAt
+        (contactFresh(p)
           ? "Contato feito em " + formatDate(p.visitorContactedAt) + "."
-          : "Ainda não foi contatado(a). Que tal mandar uma mensagem de boas-vindas?") + "</p>" +
+          : contactOverdue(p)
+            ? "Refazer contato: último contato em " + formatDate(p.visitorContactedAt) +
+              ", há " + contactDaysAgo(p) + " dias."
+            : "Ainda não foi contatado(a). Que tal mandar uma mensagem de boas-vindas?") + "</p>" +
       (canEdit()
         ? '<button type="button" class="btn btn-soft" style="margin-top:12px" data-action="contact" data-id="' + p.id + '">' +
-          I.check + (p.visitorContactedAt ? " Desmarcar contato" : " Marcar contato feito") + "</button>"
+          I.check + (contactFresh(p) ? " Desmarcar contato" : " Marcar contato feito") + "</button>"
         : "") + "</div>";
   }
 
@@ -2631,7 +2668,8 @@ function personExportSections(p) {
       ["Ministério", p.ministry],
       ["Célula / Grupo", p.cellGroup],
       ["Contato de boas-vindas", p.visitorContactedAt
-        ? "Feito em " + formatDate(p.visitorContactedAt) : null, true]
+        ? "Feito em " + formatDate(p.visitorContactedAt) +
+          (contactOverdue(p) ? " · refazer contato" : "") : null, true]
     ]) }
   ];
 }
@@ -5736,7 +5774,7 @@ document.addEventListener("click", function (e) {
   else if (action === "contact") {
     var person = findPerson(target.getAttribute("data-id"));
     if (person && canEdit()) {
-      var novoContato = person.visitorContactedAt ? null : todayISO();
+      var novoContato = contactFresh(person) ? null : todayISO();
       sb.from("people").update({ ultimo_contato: novoContato }).eq("id", person.id).eq("church_id", myChurchId())
         .then(function (res) {
           if (res.error) { showNotice(friendlyError(res.error)); return; }
