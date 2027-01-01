@@ -398,10 +398,10 @@
   .st-hoje{background:var(--gold-grad);color:var(--on-accent);font-weight:700;margin-right:6px}
   #toast button{width:100%;min-height:44px;font:inherit;font-weight:700;color:inherit;overflow-wrap:anywhere}
   /* nome da igreja: primeiro cartao da aba Conta, bem visivel para o adm */
-  .church-name-card{margin-top:20px;border:2px solid #b3872c;background:var(--surface);box-shadow:0 6px 20px rgba(150,112,31,.18);border-radius:24px;padding:24px 20px}
-  .church-name-card h2{font-size:31px}
-  .church-name-card .flabel{font-size:19px;color:var(--text)}
-  .church-name-card .input{min-height:64px;font-size:21px}
+  .church-name-card,.church-questions-card{margin-top:20px;border:2px solid #b3872c;background:var(--surface);box-shadow:0 6px 20px rgba(150,112,31,.18);border-radius:24px;padding:24px 20px}
+  .church-name-card h2,.church-questions-card h2{font-size:31px}
+  .church-name-card .flabel,.church-questions-card .flabel{font-size:19px;color:var(--text)}
+  .church-name-card .input,.church-questions-card .input{min-height:64px;font-size:21px}
   .church-name-save{width:100%;min-height:64px;font-size:21px;margin-top:16px}
   /* informacoes sobre o app (aba Conta): botao grande + painel, letras grandes */
   .app-info-btn{width:100%;min-height:64px;font-size:21px;font-weight:700;margin-top:28px}
@@ -585,7 +585,7 @@ var sb = (window.supabase && window.supabase.createClient)
 /* versao do app: comecou em 1.0.1 em 21/12/2026; subir o numero a cada
    atualizacao futura (1.0.2, 1.0.3, ...). A data de criacao e fixa e
    NUNCA muda. */
-var APP_VERSION = "1.8.2"; /* olho (mostrar/ocultar) nos campos de senha do login, do criar conta e da nova senha; erro da nova senha corrigido: senha igual a atual e senha fraca/vazada tem mensagem propria, e o aviso de tamanho so aparece quando o servidor fala do minimo (antes "New password should be different from the old password." virava "pelo menos 6 caracteres"). Antes (1.8.1): botao discreto "Reenviar e-mail de confirmacao" na tela de login, perto de "Esqueci minha senha": usa o e-mail digitado e chama sb.auth.resend (signup) para mandar outro link de confirmacao a quem nao achou o primeiro e-mail. Antes (1.8.0): pagamento automatico pelo Asaas: Assinar mensal/anual e Comprar pacote +100 chamam o mensageiro rc87-pagamento (POST /assinar) e abrem o link de pagamento; a liberacao acontece sozinha na confirmacao, sem clicar para liberar; sem login/igreja, continua pedindo conta/login. Antes (1.7.4): painel do dono mostra, junto ao nome de cada igreja, o e-mail de quem cadastrou (email_criador) e, quando houver outros, os e-mails dos admins (emails_admins) da RPC dono_listar_igrejas; RPC antiga sem esses campos: painel igual ao de antes, sem linha vazia. Antes (1.7.3): botao "Planos e valores" saiu da tela inicial: fica na tela de login (antes de entrar, so tabela e botoes de compra, sem uso da igreja; comprar sem login orienta a criar a conta/entrar primeiro) e na aba Conta (com uso atual); os dois abrem a mesma tela de planos. Antes (1.7.2): botao grande dourado na tela inicial. Antes (1.7.1): aviso do limite de pessoas com botao fechar (X): ao fechar, nao incomoda mais ate o proximo acesso, para a pessoa so ver cadastros e navegar; tentar cadastrar alem do limite continua mostrando a tela do pacote. Antes (1.7.0): assinatura + limite de pessoas, ate 250 incluidos, pacote +100 por R$ 5,90/mes; dentro do app: Cadastro da Igreja; na aba/pesquisa: RC87 - Cadastro da Igreja */
+var APP_VERSION = "1.8.3"; /* perguntas da ficha editaveis por igreja (Conta > Perguntas da ficha): Encontro/Reencontro/Escolas com texto proprio de cada igreja, salvo em churches.perguntas_ficha; sem a coluna no banco, vale o padrao e o salvo neste aparelho. Antes (1.8.2): olho (mostrar/ocultar) nos campos de senha do login, do criar conta e da nova senha; erro da nova senha corrigido: senha igual a atual e senha fraca/vazada tem mensagem propria, e o aviso de tamanho so aparece quando o servidor fala do minimo (antes "New password should be different from the old password." virava "pelo menos 6 caracteres"). Antes (1.8.1): botao discreto "Reenviar e-mail de confirmacao" na tela de login, perto de "Esqueci minha senha": usa o e-mail digitado e chama sb.auth.resend (signup) para mandar outro link de confirmacao a quem nao achou o primeiro e-mail. Antes (1.8.0): pagamento automatico pelo Asaas: Assinar mensal/anual e Comprar pacote +100 chamam o mensageiro rc87-pagamento (POST /assinar) e abrem o link de pagamento; a liberacao acontece sozinha na confirmacao, sem clicar para liberar; sem login/igreja, continua pedindo conta/login. Antes (1.7.4): painel do dono mostra, junto ao nome de cada igreja, o e-mail de quem cadastrou (email_criador) e, quando houver outros, os e-mails dos admins (emails_admins) da RPC dono_listar_igrejas; RPC antiga sem esses campos: painel igual ao de antes, sem linha vazia. Antes (1.7.3): botao "Planos e valores" saiu da tela inicial: fica na tela de login (antes de entrar, so tabela e botoes de compra, sem uso da igreja; comprar sem login orienta a criar a conta/entrar primeiro) e na aba Conta (com uso atual); os dois abrem a mesma tela de planos. Antes (1.7.2): botao grande dourado na tela inicial. Antes (1.7.1): aviso do limite de pessoas com botao fechar (X): ao fechar, nao incomoda mais ate o proximo acesso, para a pessoa so ver cadastros e navegar; tentar cadastrar alem do limite continua mostrando a tela do pacote. Antes (1.7.0): assinatura + limite de pessoas, ate 250 incluidos, pacote +100 por R$ 5,90/mes; dentro do app: Cadastro da Igreja; na aba/pesquisa: RC87 - Cadastro da Igreja */
 var APP_CREATION_DATE = "21 de dezembro de 2026";
 var STATUSES = ["Membro", "Congregado", "Visitante", "Novo convertido", "Criança"];
 var MINISTRIES = ["Louvor", "Mídia", "Intercessão", "Infantil", "Diaconato", "Pastoral", "Líder de Célula", "Supervisor", "Teatro", "Voluntário", "Outro"];
@@ -749,9 +749,9 @@ function friendlyError(err) {
   if (/Failed to fetch|NetworkError|network/i.test(m)) return "Sem conexão com a internet. Verifique o Wi-Fi ou os dados móveis e tente de novo.";
   if (/row-level security|permission|policy/i.test(m)) return "Sua conta ainda não tem permissão para isso. Peça a aprovação do administrador.";
   if (/duplicate key/i.test(m)) return "Esse cadastro já existe.";
-  if (/escola_ministro/i.test(m)) return "O campo Escola de Ministro ainda está sendo preparado no banco de dados. Tente de novo daqui a pouco.";
-  if (/escola_avivamento/i.test(m)) return "O campo Escola do Avivamento ainda está sendo preparado no banco de dados. Tente de novo daqui a pouco.";
-  if (/encontro_deus|reencontro_deus/i.test(m)) return "Os campos Encontro com Deus e Reencontro com Deus ainda estão sendo preparados no banco de dados. Tente de novo daqui a pouco.";
+  if (/escola_ministro/i.test(m)) return "Um campo da ficha ainda está sendo preparado no banco de dados. Tente de novo daqui a pouco.";
+  if (/escola_avivamento/i.test(m)) return "Um campo da ficha ainda está sendo preparado no banco de dados. Tente de novo daqui a pouco.";
+  if (/encontro_deus|reencontro_deus/i.test(m)) return "Campos da ficha ainda estão sendo preparados no banco de dados. Tente de novo daqui a pouco.";
   if (/filiacao/i.test(m)) return "O campo Filiação ainda está sendo preparado no banco de dados. Tente de novo daqui a pouco.";
   if (/numero|cep/i.test(m)) return "Os campos Número e CEP ainda estão sendo preparados no banco de dados. Tente de novo daqui a pouco.";
   if (/LIMITE_PESSOAS/i.test(m)) return "Você atingiu o limite de pessoas cadastradas. Para continuar cadastrando mais membros, adquira um pacote de mais 100 cadastros por apenas R$ 5,90/mês.";
@@ -858,6 +858,7 @@ function clearChurchData() {
   state.birthdaySentBusyId = null; state.pdfBusy = null;
   state.churchNameDraft = null; state.churchNameError = "";
   state.churchNameBusy = false; state.codeCopied = false;
+  state.questionDrafts = null; state.questionsBusy = false; state.questionsError = "";
   state.subscription = null; state.subscriptionChurchId = null;
   state.subscriptionErrorAt = 0; state.subscriptionLoadedAt = 0;
   state.showSubscription = false; state.subPayMsg = false; state.showPeopleLimit = false; state.limitPayMsg = false; state.payError = false; state.showPlans = false; state.plansPayMsg = false; state.payError = false;
@@ -912,6 +913,92 @@ function adminProfiles() {
 /* igreja atual: nome e codigo vem da tabela churches (linha da igreja
    da conta logada), iguais no cabecalho, carteirinha, PDFs e WhatsApp.
    O administrador edita o nome na aba Conta, gravando em churches. */
+
+/* ===== perguntas da ficha editaveis por igreja =====
+   Cada igreja escreve o texto das 4 perguntas (encontro, reencontro e
+   as duas escolas) em Conta > Perguntas da ficha. O texto fica na
+   linha da igreja (churches.perguntas_ficha, json). Enquanto a coluna
+   nao existe no banco, vale o padrao abaixo e o que o administrador
+   salvar neste aparelho (localStorage por igreja) — nada quebra. */
+var DEFAULT_QUESTIONS = {
+  encontro: "Encontro com Deus?",
+  reencontro: "Reencontro com Deus?",
+  escola1: "Escola do Avivamento:",
+  escola2: "Escola de Ministro:"
+};
+var QUESTION_KEYS = ["encontro", "reencontro", "escola1", "escola2"];
+function cleanQuestions(raw) {
+  var out = {};
+  QUESTION_KEYS.forEach(function (k) {
+    var v = raw && typeof raw[k] === "string" ? raw[k].trim().slice(0, 80) : "";
+    out[k] = v || DEFAULT_QUESTIONS[k];
+  });
+  return out;
+}
+function questionsStorageKey() {
+  return "cadastroIgrejaPerguntas:" + String(myChurchId() || "");
+}
+function localQuestions() {
+  try {
+    var raw = window.localStorage.getItem(questionsStorageKey());
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) { return null; }
+}
+function churchQuestions() {
+  var fromDb = state.church && state.church.perguntas_ficha;
+  if (fromDb && typeof fromDb === "object") return cleanQuestions(fromDb);
+  return cleanQuestions(localQuestions());
+}
+function questionText(key) { return churchQuestions()[key] || DEFAULT_QUESTIONS[key]; }
+/* texto sem ? ou : no fim, para rotulos derivados (Data, Status, CSV) */
+function questionBase(key) { return questionText(key).replace(/[\?:\s]+$/, ""); }
+function saveChurchQuestions(drafts) {
+  var clean = {};
+  for (var i = 0; i < QUESTION_KEYS.length; i++) {
+    var k = QUESTION_KEYS[i];
+    var v = String((drafts && drafts[k]) || "").trim();
+    if (!v) {
+      state.questionsError = "Escreva o texto da pergunta " + (i + 1) + " (não pode ficar vazio).";
+      render(); return;
+    }
+    if (v.length > 80) {
+      state.questionsError = "A pergunta " + (i + 1) + " pode ter até 80 caracteres.";
+      render(); return;
+    }
+    clean[k] = v;
+  }
+  if (!isAdmin() || !myChurchId() || state.questionsBusy) return;
+  state.questionsBusy = true; state.questionsError = "";
+  render();
+  var churchId = myChurchId();
+  sb.from("churches").update({ perguntas_ficha: clean }).eq("id", churchId)
+    .then(function (res) {
+      state.questionsBusy = false;
+      if (String(myChurchId() || "") !== String(churchId)) return;
+      if (res.error) {
+        /* coluna ainda nao criada no banco: guarda neste aparelho para
+           o administrador ja ver funcionando; ao rodar o SQL e salvar
+           de novo, passa a valer para toda a igreja */
+        try { window.localStorage.setItem(questionsStorageKey(), JSON.stringify(clean)); } catch (e) {}
+        state.questionDrafts = clean;
+        render();
+        showNotice("Perguntas salvas neste aparelho. Para valer em todos os aparelhos, falta preparar o banco de dados.");
+        return;
+      }
+      if (state.church) state.church.perguntas_ficha = clean;
+      var m = currentMembership();
+      if (m && m.church) m.church.perguntas_ficha = clean;
+      try { window.localStorage.removeItem(questionsStorageKey()); } catch (e) {}
+      state.questionDrafts = clean;
+      render();
+      showNotice("Perguntas da ficha atualizadas para toda a igreja.");
+    })
+    .catch(function (err) {
+      state.questionsBusy = false;
+      state.questionsError = friendlyError(err);
+      render();
+    });
+}
 function churchName() {
   return (state.church && state.church.nome) || state.churchName || "Cadastro da Igreja";
 }
@@ -935,8 +1022,15 @@ function loadChurch(force) {
     return churchLoadPromise;
   }
   churchLoadId = id;
-  churchLoadPromise = sb.from("churches").select("id,nome,codigo,created_by")
+  churchLoadPromise = sb.from("churches").select("id,nome,codigo,created_by,perguntas_ficha")
     .eq("id", id).maybeSingle()
+    .then(function (res) {
+      if (res.error) { /* coluna perguntas_ficha ainda nao existe: busca sem ela */
+        return sb.from("churches").select("id,nome,codigo,created_by")
+          .eq("id", id).maybeSingle();
+      }
+      return res;
+    })
     .then(function (res) {
       churchLoadPromise = null;
       if (String(myChurchId() || "") !== String(id)) return null; /* trocou de conta/igreja */
@@ -1006,6 +1100,9 @@ var state = {
   churchNameDraft: null,   /* texto digitado pelo adm na aba Conta (null = nome atual) */
   churchNameBusy: false,
   churchNameError: "",
+  questionDrafts: null,  /* textos digitados em Conta > Perguntas da ficha */
+  questionsBusy: false,
+  questionsError: "",
   newChurchName: "",       /* tela de escolha: nome digitado p/ criar a igreja */
   joinCode: "",            /* tela de escolha: codigo digitado p/ entrar */
   churchChoiceBusy: null,  /* "criar" | "entrar" enquanto chama o banco */
@@ -1140,10 +1237,10 @@ function exportCsv(people) {
   var headers = ["Nome completo", "Apelido", "Status", "Nascimento", "Sexo", "Estado civil", "CPF",
     "Telefone/WhatsApp", "E-mail", "Endereço", "Número", "CEP", "Bairro", "Cidade", "Família", "Filiação",
     "Data de entrada", "Batizado nas águas", "Data do batismo",
-    "Batizado no Espírito Santo", "Encontro com Deus", "Data do Encontro com Deus",
-    "Reencontro com Deus", "Data do Reencontro com Deus",
-    "Escola do Avivamento", "Status da Escola do Avivamento", "Ano da conclusão da Escola do Avivamento",
-    "Escola de Ministro", "Status da Escola de Ministro", "Ano da conclusão da Escola de Ministro",
+    "Batizado no Espírito Santo", questionBase("encontro"), "Data — " + questionBase("encontro"),
+    questionBase("reencontro"), "Data — " + questionBase("reencontro"),
+    questionBase("escola1"), "Status — " + questionBase("escola1"), "Ano da conclusão — " + questionBase("escola1"),
+    questionBase("escola2"), "Status — " + questionBase("escola2"), "Ano da conclusão — " + questionBase("escola2"),
     "Ministério", "Célula/Grupo", "Observações"];
   function cell(v) {
     var s = v === true ? "Sim" : v === false ? "Não" : (v == null ? "" : String(v));
@@ -1740,12 +1837,12 @@ function detailHtml(p) {
     fieldHtml("Batismo nas águas", p.baptizedWater
       ? "Sim" + (p.baptismDate ? " · " + formatDate(p.baptismDate) : "") : "Não") +
     fieldHtml("Batismo no Espírito Santo", p.baptizedSpirit ? "Sim" : "Não") +
-    fieldHtml("Encontro com Deus?", p.encontroDeus
+    fieldHtml(questionText("encontro"), p.encontroDeus
       ? "Sim" + (p.encontroDeusDate ? " · " + formatDate(p.encontroDeusDate) : "") : "Não") +
-    fieldHtml("Reencontro com Deus?", p.reencontroDeus
+    fieldHtml(questionText("reencontro"), p.reencontroDeus
       ? "Sim" + (p.reencontroDeusDate ? " · " + formatDate(p.reencontroDeusDate) : "") : "Não") +
-    fieldHtml("Escola do Avivamento:", escolaLabel(p)) +
-    fieldHtml("Escola de Ministro:", escolaMinistroLabel(p)) +
+    fieldHtml(questionText("escola1"), escolaLabel(p)) +
+    fieldHtml(questionText("escola2"), escolaMinistroLabel(p)) +
     fieldHtml("Ministério", p.ministry) +
     fieldHtml("Célula / Grupo", p.cellGroup) +
     "</div>";
@@ -1927,18 +2024,18 @@ function formHtml() {
         : '<div aria-hidden="true"></div>') +
       yesNo("Batizado(a) no Espírito Santo?", "baptizedSpirit", f.baptizedSpirit) +
       '<hr class="form-divider" aria-hidden="true">' +
-      yesNo("Encontro com Deus?", "encontroDeus", f.encontroDeus) +
+      yesNo(questionText("encontro"), "encontroDeus", f.encontroDeus) +
       (f.encontroDeus
-        ? textField("Data do Encontro com Deus", "encontroDeusDate", f.encontroDeusDate, { type: "date" })
+        ? textField("Data — " + questionBase("encontro"), "encontroDeusDate", f.encontroDeusDate, { type: "date" })
         : '<div aria-hidden="true"></div>') +
-      yesNo("Reencontro com Deus?", "reencontroDeus", f.reencontroDeus) +
+      yesNo(questionText("reencontro"), "reencontroDeus", f.reencontroDeus) +
       (f.reencontroDeus
-        ? textField("Data do Reencontro com Deus", "reencontroDeusDate", f.reencontroDeusDate, { type: "date" })
+        ? textField("Data — " + questionBase("reencontro"), "reencontroDeusDate", f.reencontroDeusDate, { type: "date" })
         : '<div aria-hidden="true"></div>') +
       '<hr class="form-divider" aria-hidden="true">' +
-      yesNo("Escola do Avivamento:", "escolaAvivamento", f.escolaAvivamento) +
+      yesNo(questionText("escola1"), "escolaAvivamento", f.escolaAvivamento) +
       (f.escolaAvivamento
-        ? '<div><span class="flabel">Status</span><div class="chips" style="margin-top:0" role="group" aria-label="Status da Escola do Avivamento">' +
+        ? '<div><span class="flabel">Status</span><div class="chips" style="margin-top:0" role="group" aria-label="Status — ' + esc(questionBase("escola1")) + '">' +
             ESCOLA_STATUSES.map(function (s) {
               var active = f.escolaAvivamentoStatus === s;
               return '<button type="button" class="chip' + (active ? " active" : "") + '" aria-pressed="' + active +
@@ -1950,9 +2047,9 @@ function formHtml() {
             { inputMode: "numeric", placeholder: "Ex.: 2026", maxlength: 4 }) +
           '<div aria-hidden="true"></div>'
         : "") +
-      yesNo("Escola de Ministro:", "escolaMinistro", f.escolaMinistro) +
+      yesNo(questionText("escola2"), "escolaMinistro", f.escolaMinistro) +
       (f.escolaMinistro
-        ? '<div><span class="flabel">Status</span><div class="chips" style="margin-top:0" role="group" aria-label="Status da Escola de Ministro">' +
+        ? '<div><span class="flabel">Status</span><div class="chips" style="margin-top:0" role="group" aria-label="Status — ' + esc(questionBase("escola2")) + '">' +
             ESCOLA_STATUSES.map(function (s) {
               var active = f.escolaMinistroStatus === s;
               return '<button type="button" class="chip' + (active ? " active" : "") + '" aria-pressed="' + active +
@@ -2362,10 +2459,10 @@ function personExportSections(p) {
       ["Data de entrada", p.entryDate ? formatDate(p.entryDate) : null],
       ["Batismo nas águas", baptismLabel(p)],
       ["Batismo no Espírito Santo", p.baptizedSpirit ? "Sim" : "Não"],
-      ["Encontro com Deus?", encontroLabel(p)],
-      ["Reencontro com Deus?", reencontroLabel(p)],
-      ["Escola do Avivamento:", escolaLabel(p)],
-      ["Escola de Ministro:", escolaMinistroLabel(p)],
+      [questionText("encontro"), encontroLabel(p)],
+      [questionText("reencontro"), reencontroLabel(p)],
+      [questionText("escola1"), escolaLabel(p)],
+      [questionText("escola2"), escolaMinistroLabel(p)],
       ["Ministério", p.ministry],
       ["Célula / Grupo", p.cellGroup],
       ["Contato de boas-vindas", p.visitorContactedAt
@@ -3249,6 +3346,39 @@ function copyChurchCode() {
     ta.remove();
   }
 }
+
+/* Conta (admin): texto das 4 perguntas da ficha, na ordem em que
+   aparecem no cadastro — cada igreja usa os nomes dela */
+function questionsCardHtml() {
+  var current = churchQuestions();
+  var drafts = state.questionDrafts || current;
+  var labels = [
+    "Pergunta 1 da ficha",
+    "Pergunta 2 da ficha",
+    "Pergunta 3 da ficha",
+    "Pergunta 4 da ficha"
+  ];
+  var fields = QUESTION_KEYS.map(function (k, i) {
+    return '<div><label class="flabel" for="question-' + k + '">' + labels[i] + '</label>' +
+      '<input class="input" id="question-' + k + '" name="question-' + k + '" type="text" maxlength="80" ' +
+        'autocomplete="off" placeholder="' + esc(DEFAULT_QUESTIONS[k]) + '" value="' +
+        esc(drafts[k] != null ? drafts[k] : current[k]) + '"></div>';
+  }).join("");
+  return '<section class="church-questions-card" aria-label="Perguntas da ficha">' +
+    '<h2 class="font-display gold">Perguntas da ficha</h2>' +
+    '<p class="dim" style="margin-top:8px;font-size:18px">Escreva como a sua igreja chama cada uma ' +
+      "destas 4 perguntas do cadastro e toque em Salvar. O texto novo aparece na ficha de todas " +
+      "as pessoas, para toda a equipe.</p>" +
+    '<form id="church-questions-form" novalidate style="margin-top:16px;display:flex;flex-direction:column;gap:16px">' +
+      fields +
+      (state.questionsError
+        ? '<p class="form-error" role="alert">' + esc(state.questionsError) + "</p>"
+        : "") +
+      '<button type="submit" class="btn btn-gold church-name-save"' +
+        (state.questionsBusy ? " disabled" : "") + ">" +
+        (state.questionsBusy ? "Salvando…" : "Salvar perguntas") + "</button>" +
+    "</form></section>";
+}
 function accountHtml() {
   var me = state.profile || {};
   var role = myRole();
@@ -3282,6 +3412,7 @@ function accountHtml() {
           (state.churchNameBusy ? " disabled" : "") + ">" +
           (state.churchNameBusy ? "Salvando…" : "Salvar nome da igreja") + "</button>" +
       "</form></section>" +
+      questionsCardHtml() +
       '<section class="church-code-card" aria-label="Código da igreja">' +
         '<h2 class="font-display gold">Código da igreja</h2>' +
         '<p class="dim" style="margin-top:8px;font-size:18px">Passe este código para a sua equipe. ' +
@@ -4650,18 +4781,41 @@ function syncFormFromDom() {
 
 function bindAccount() {
   var form = document.getElementById("church-name-form");
-  if (!form) return;
-  var input = document.getElementById("church-name-input");
-  if (input) {
-    input.addEventListener("input", function () {
-      state.churchNameDraft = input.value; /* nao perde o digitado ao re-renderizar */
+  if (form) {
+    var input = document.getElementById("church-name-input");
+    if (input) {
+      input.addEventListener("input", function () {
+        state.churchNameDraft = input.value; /* nao perde o digitado ao re-renderizar */
+      });
+    }
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      if (!isAdmin()) return;
+      saveChurchName(input ? input.value : state.churchNameDraft);
     });
   }
-  form.addEventListener("submit", function (e) {
-    e.preventDefault();
-    if (!isAdmin()) return;
-    saveChurchName(input ? input.value : state.churchNameDraft);
-  });
+  var qForm = document.getElementById("church-questions-form");
+  if (qForm) {
+    QUESTION_KEYS.forEach(function (k) {
+      var el = document.getElementById("question-" + k);
+      if (!el) return;
+      el.addEventListener("input", function () {
+        if (!state.questionDrafts) state.questionDrafts = churchQuestions();
+        state.questionDrafts[k] = el.value; /* nao perde o digitado ao re-renderizar */
+      });
+    });
+    qForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+      if (!isAdmin()) return;
+      var drafts = {};
+      QUESTION_KEYS.forEach(function (k) {
+        var el = document.getElementById("question-" + k);
+        drafts[k] = el ? el.value : "";
+      });
+      state.questionDrafts = drafts;
+      saveChurchQuestions(drafts);
+    });
+  }
 }
 function bindPeople() {
   var search = document.getElementById("search");
@@ -4826,31 +4980,31 @@ function bindForm() {
     } else if (f.baptizedWater && f.baptismDate && f.baptismDate > todayISO()) {
       invalid = ["baptismDate", "A data do batismo está no futuro. Confira a data."];
     } else if (f.encontroDeus && f.encontroDeusDate && f.encontroDeusDate > todayISO()) {
-      invalid = ["encontroDeusDate", "A data do Encontro com Deus está no futuro. Confira a data."];
+      invalid = ["encontroDeusDate", "A data de \"" + questionBase("encontro") + "\" está no futuro. Confira a data."];
     } else if (f.reencontroDeus && f.reencontroDeusDate && f.reencontroDeusDate > todayISO()) {
-      invalid = ["reencontroDeusDate", "A data do Reencontro com Deus está no futuro. Confira a data."];
+      invalid = ["reencontroDeusDate", "A data de \"" + questionBase("reencontro") + "\" está no futuro. Confira a data."];
     } else if (f.escolaAvivamento && !f.escolaAvivamentoStatus) {
-      invalid = ["escolaAvivamentoAno", "Escola do Avivamento: escolha o Status (Em Andamento, Ainda não Fez ou Concluído)."];
+      invalid = ["escolaAvivamentoAno", questionBase("escola1") + ": escolha o Status (Em Andamento, Ainda não Fez ou Concluído)."];
     } else if (f.escolaAvivamento && f.escolaAvivamentoStatus === "Concluído" &&
         String(f.escolaAvivamentoAno || "").trim() &&
         !/^\d{4}$/.test(String(f.escolaAvivamentoAno).trim())) {
-      invalid = ["escolaAvivamentoAno", "Confira o ano da conclusão da Escola do Avivamento: são 4 números (ex.: 2026) ou deixe o campo vazio."];
+      invalid = ["escolaAvivamentoAno", "Confira o ano da conclusão de \"" + questionBase("escola1") + "\": são 4 números (ex.: 2026) ou deixe o campo vazio."];
     } else if (f.escolaAvivamento && f.escolaAvivamentoStatus === "Concluído" &&
         String(f.escolaAvivamentoAno || "").trim() &&
         (Number(f.escolaAvivamentoAno) < 1900 ||
          Number(f.escolaAvivamentoAno) > new Date().getFullYear())) {
-      invalid = ["escolaAvivamentoAno", "Confira o ano da conclusão da Escola do Avivamento: ele parece errado."];
+      invalid = ["escolaAvivamentoAno", "Confira o ano da conclusão de \"" + questionBase("escola1") + "\": ele parece errado."];
     } else if (f.escolaMinistro && !f.escolaMinistroStatus) {
-      invalid = ["escolaMinistroAno", "Escola de Ministro: escolha o Status (Em Andamento, Ainda não Fez ou Concluído)."];
+      invalid = ["escolaMinistroAno", questionBase("escola2") + ": escolha o Status (Em Andamento, Ainda não Fez ou Concluído)."];
     } else if (f.escolaMinistro && f.escolaMinistroStatus === "Concluído" &&
         String(f.escolaMinistroAno || "").trim() &&
         !/^\d{4}$/.test(String(f.escolaMinistroAno).trim())) {
-      invalid = ["escolaMinistroAno", "Confira o ano da conclusão da Escola de Ministro: são 4 números (ex.: 2026) ou deixe o campo vazio."];
+      invalid = ["escolaMinistroAno", "Confira o ano da conclusão de \"" + questionBase("escola2") + "\": são 4 números (ex.: 2026) ou deixe o campo vazio."];
     } else if (f.escolaMinistro && f.escolaMinistroStatus === "Concluído" &&
         String(f.escolaMinistroAno || "").trim() &&
         (Number(f.escolaMinistroAno) < 1900 ||
          Number(f.escolaMinistroAno) > new Date().getFullYear())) {
-      invalid = ["escolaMinistroAno", "Confira o ano da conclusão da Escola de Ministro: ele parece errado."];
+      invalid = ["escolaMinistroAno", "Confira o ano da conclusão de \"" + questionBase("escola2") + "\": ele parece errado."];
     } else if (f.cep.trim() && f.cep.replace(/\D/g, "").length !== 8) {
       invalid = ["cep", "Confira o CEP: são 8 números (ex.: 12345-678) ou deixe o campo vazio."];
     } else if (f.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())) {
@@ -5754,15 +5908,22 @@ function fetchMemberships(user, isRetry) {
         if (r.church_id && ids.indexOf(r.church_id) === -1) ids.push(r.church_id);
       });
       var churchesPromise = ids.length
-        ? sb.from("churches").select("id,nome,codigo,created_by").in("id", ids)
+        ? sb.from("churches").select("id,nome,codigo,created_by,perguntas_ficha").in("id", ids)
             .then(function (res) {
               if (res.error) throw res.error;
               return res.data || [];
             })
             .catch(function () {
-              return sb.from("churches").select("id,nome,codigo").in("id", ids)
-                .then(function (res) { return res.error ? [] : (res.data || []); })
-                .catch(function () { return []; });
+              return sb.from("churches").select("id,nome,codigo,created_by").in("id", ids)
+                .then(function (res) {
+                  if (res.error) throw res.error;
+                  return res.data || [];
+                })
+                .catch(function () {
+                  return sb.from("churches").select("id,nome,codigo").in("id", ids)
+                    .then(function (res) { return res.error ? [] : (res.data || []); })
+                    .catch(function () { return []; });
+                });
             })
         : Promise.resolve([]);
       return churchesPromise.then(function (churches) {
