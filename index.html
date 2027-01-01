@@ -402,6 +402,12 @@
   .birthday-today{flex-direction:column;align-items:stretch}
   .birthday-today-top{display:flex;align-items:center;gap:12px}
   .st-hoje{background:var(--gold-grad);color:var(--on-accent);font-weight:700;margin-right:6px}
+  .person.birthday-pending-card{border:2px solid #b3541e;background:linear-gradient(135deg,#fff7ed 0%,#fde8d7 100%);box-shadow:0 6px 18px rgba(179,84,30,.22);color:var(--on-accent)}
+  .birthday-pending-card .p-sub{color:#7a3c14}
+  .st-pendente{background:#b3541e;color:#fff;font-weight:700;margin-right:6px}
+  .birthday-pending-alert{margin-top:20px}
+  .birthday-pending-head{display:flex;align-items:center;gap:8px;color:#b3541e}
+  .birthday-pending-head strong{font-size:19px;line-height:1.3}
   #toast button{width:100%;min-height:44px;font:inherit;font-weight:700;color:inherit;overflow-wrap:anywhere}
   /* nome da igreja: primeiro cartao da aba Conta, bem visivel para o adm */
   .church-name-card,.church-questions-card{margin-top:20px;border:2px solid #b3872c;background:var(--surface);box-shadow:0 6px 20px rgba(150,112,31,.18);border-radius:24px;padding:24px 20px}
@@ -599,7 +605,7 @@ var sb = (window.supabase && window.supabase.createClient)
 /* versao do app: comecou em 1.0.1 em 21/12/2026; subir o numero a cada
    atualizacao futura (1.0.2, 1.0.3, ...). A data de criacao e fixa e
    NUNCA muda. */
-var APP_VERSION = "1.8.12"; /* pilula prata do ministerio um pouco menor que os selos de status (fonte 13, icone 12). Antes (1.8.11): ordem dos selos na lista: primeiro status, depois pilula do ministerio; sem ministerio, pilula prata em branco (sem icone/texto) do mesmo tamanho. Antes (1.8.10): pilula prata do ministerio do MESMO tamanho dos selos de status (fonte 15, mesma altura/padding, icone 15). Antes (1.8.9): lista de Pessoas: pilula prata do ministerio aparece SEMPRE (com ou sem filtro). Antes (1.8.8): com ministerio filtrado/selecionado, o ministerio da pessoa aparece em destaque numa pilula prata metalica (cor unica para todos) com icone proprio de cada ministerio (Louvor nota, Midia camera, Intercessao maos orando, Infantil crianca/estrela, Diaconato mao servindo, Pastoral cajado, Lider de Celula casa com pessoas, Supervisor escudo/olho, Teatro mascaras, Voluntario coracao na mao, Outro tres pontos; valor antigo fora da lista usa tres pontos); sem filtro, lista como antes. Antes (1.8.7): dono entra em qualquer igreja pelo Painel do dono (botao Entrar nesta igreja, com confirmacao): RPC dono_entrar_igreja confere e-mail do dono + codigo da igreja, vira admin dela e registra o acesso; sem o SQL, aviso gracioso. Antes (1.8.6): edicao das perguntas saiu da aba Conta: tela escondida aberta so pelo lapis na ficha; salvar volta sozinho para a edicao do cadastro (rascunho preservado, rolando ate a pergunta), com Voltar sem salvar. Carteirinha conferida: nao usa nenhuma das 4 perguntas. Antes (1.8.5): perguntas da ficha comecam EM BRANCO (igreja nova ou sem texto salvo): caixa vazia em Conta > Perguntas da ficha e, para admin, bloco com lapis no formulario; pergunta em branco nao aparece na ficha da pessoa, no PDF nem no CSV; texto ja salvo e mantido e salvar em branco e permitido. Antes (1.8.4): lapis ao lado de cada pergunta editavel na ficha (so admin): leva a Conta > Perguntas da ficha rolando ate a secao, destacando a pergunta tocada, com botao Voltar ao cadastro e rascunho da ficha preservado. Antes (1.8.3): perguntas da ficha editaveis por igreja (Conta > Perguntas da ficha): Encontro/Reencontro/Escolas com texto proprio de cada igreja, salvo em churches.perguntas_ficha; sem a coluna no banco, vale o padrao e o salvo neste aparelho. Antes (1.8.2): olho (mostrar/ocultar) nos campos de senha do login, do criar conta e da nova senha; erro da nova senha corrigido: senha igual a atual e senha fraca/vazada tem mensagem propria, e o aviso de tamanho so aparece quando o servidor fala do minimo (antes "New password should be different from the old password." virava "pelo menos 6 caracteres"). Antes (1.8.1): botao discreto "Reenviar e-mail de confirmacao" na tela de login, perto de "Esqueci minha senha": usa o e-mail digitado e chama sb.auth.resend (signup) para mandar outro link de confirmacao a quem nao achou o primeiro e-mail. Antes (1.8.0): pagamento automatico pelo Asaas: Assinar mensal/anual e Comprar pacote +100 chamam o mensageiro rc87-pagamento (POST /assinar) e abrem o link de pagamento; a liberacao acontece sozinha na confirmacao, sem clicar para liberar; sem login/igreja, continua pedindo conta/login. Antes (1.7.4): painel do dono mostra, junto ao nome de cada igreja, o e-mail de quem cadastrou (email_criador) e, quando houver outros, os e-mails dos admins (emails_admins) da RPC dono_listar_igrejas; RPC antiga sem esses campos: painel igual ao de antes, sem linha vazia. Antes (1.7.3): botao "Planos e valores" saiu da tela inicial: fica na tela de login (antes de entrar, so tabela e botoes de compra, sem uso da igreja; comprar sem login orienta a criar a conta/entrar primeiro) e na aba Conta (com uso atual); os dois abrem a mesma tela de planos. Antes (1.7.2): botao grande dourado na tela inicial. Antes (1.7.1): aviso do limite de pessoas com botao fechar (X): ao fechar, nao incomoda mais ate o proximo acesso, para a pessoa so ver cadastros e navegar; tentar cadastrar alem do limite continua mostrando a tela do pacote. Antes (1.7.0): assinatura + limite de pessoas, ate 250 incluidos, pacote +100 por R$ 5,90/mes; dentro do app: Cadastro da Igreja; na aba/pesquisa: RC87 - Cadastro da Igreja */
+var APP_VERSION = "1.8.13"; /* aniversario: botao "Enviar mensagem?", confirmacao "Pronto, mensagem enviada." e pendentes dos ultimos 30 dias na aba Aniversarios com aviso "Mensagem de aniversário pendente!" (selo do bolo so no dia). Antes (1.8.12): pilula prata do ministerio um pouco menor que os selos de status (fonte 13, icone 12). Antes (1.8.11): ordem dos selos na lista: primeiro status, depois pilula do ministerio; sem ministerio, pilula prata em branco (sem icone/texto) do mesmo tamanho. Antes (1.8.10): pilula prata do ministerio do MESMO tamanho dos selos de status (fonte 15, mesma altura/padding, icone 15). Antes (1.8.9): lista de Pessoas: pilula prata do ministerio aparece SEMPRE (com ou sem filtro). Antes (1.8.8): com ministerio filtrado/selecionado, o ministerio da pessoa aparece em destaque numa pilula prata metalica (cor unica para todos) com icone proprio de cada ministerio (Louvor nota, Midia camera, Intercessao maos orando, Infantil crianca/estrela, Diaconato mao servindo, Pastoral cajado, Lider de Celula casa com pessoas, Supervisor escudo/olho, Teatro mascaras, Voluntario coracao na mao, Outro tres pontos; valor antigo fora da lista usa tres pontos); sem filtro, lista como antes. Antes (1.8.7): dono entra em qualquer igreja pelo Painel do dono (botao Entrar nesta igreja, com confirmacao): RPC dono_entrar_igreja confere e-mail do dono + codigo da igreja, vira admin dela e registra o acesso; sem o SQL, aviso gracioso. Antes (1.8.6): edicao das perguntas saiu da aba Conta: tela escondida aberta so pelo lapis na ficha; salvar volta sozinho para a edicao do cadastro (rascunho preservado, rolando ate a pergunta), com Voltar sem salvar. Carteirinha conferida: nao usa nenhuma das 4 perguntas. Antes (1.8.5): perguntas da ficha comecam EM BRANCO (igreja nova ou sem texto salvo): caixa vazia em Conta > Perguntas da ficha e, para admin, bloco com lapis no formulario; pergunta em branco nao aparece na ficha da pessoa, no PDF nem no CSV; texto ja salvo e mantido e salvar em branco e permitido. Antes (1.8.4): lapis ao lado de cada pergunta editavel na ficha (so admin): leva a Conta > Perguntas da ficha rolando ate a secao, destacando a pergunta tocada, com botao Voltar ao cadastro e rascunho da ficha preservado. Antes (1.8.3): perguntas da ficha editaveis por igreja (Conta > Perguntas da ficha): Encontro/Reencontro/Escolas com texto proprio de cada igreja, salvo em churches.perguntas_ficha; sem a coluna no banco, vale o padrao e o salvo neste aparelho. Antes (1.8.2): olho (mostrar/ocultar) nos campos de senha do login, do criar conta e da nova senha; erro da nova senha corrigido: senha igual a atual e senha fraca/vazada tem mensagem propria, e o aviso de tamanho so aparece quando o servidor fala do minimo (antes "New password should be different from the old password." virava "pelo menos 6 caracteres"). Antes (1.8.1): botao discreto "Reenviar e-mail de confirmacao" na tela de login, perto de "Esqueci minha senha": usa o e-mail digitado e chama sb.auth.resend (signup) para mandar outro link de confirmacao a quem nao achou o primeiro e-mail. Antes (1.8.0): pagamento automatico pelo Asaas: Assinar mensal/anual e Comprar pacote +100 chamam o mensageiro rc87-pagamento (POST /assinar) e abrem o link de pagamento; a liberacao acontece sozinha na confirmacao, sem clicar para liberar; sem login/igreja, continua pedindo conta/login. Antes (1.7.4): painel do dono mostra, junto ao nome de cada igreja, o e-mail de quem cadastrou (email_criador) e, quando houver outros, os e-mails dos admins (emails_admins) da RPC dono_listar_igrejas; RPC antiga sem esses campos: painel igual ao de antes, sem linha vazia. Antes (1.7.3): botao "Planos e valores" saiu da tela inicial: fica na tela de login (antes de entrar, so tabela e botoes de compra, sem uso da igreja; comprar sem login orienta a criar a conta/entrar primeiro) e na aba Conta (com uso atual); os dois abrem a mesma tela de planos. Antes (1.7.2): botao grande dourado na tela inicial. Antes (1.7.1): aviso do limite de pessoas com botao fechar (X): ao fechar, nao incomoda mais ate o proximo acesso, para a pessoa so ver cadastros e navegar; tentar cadastrar alem do limite continua mostrando a tela do pacote. Antes (1.7.0): assinatura + limite de pessoas, ate 250 incluidos, pacote +100 por R$ 5,90/mes; dentro do app: Cadastro da Igreja; na aba/pesquisa: RC87 - Cadastro da Igreja */
 var APP_CREATION_DATE = "21 de dezembro de 2026";
 var STATUSES = ["Membro", "Congregado", "Visitante", "Novo convertido", "Criança"];
 var MINISTRIES = ["Louvor", "Mídia", "Intercessão", "Infantil", "Diaconato", "Pastoral", "Líder de Célula", "Supervisor", "Teatro", "Voluntário", "Outro"];
@@ -1431,20 +1437,47 @@ function birthdayMessage(p) {
     "Salmos 118:24\n\n" +
     "Receba o nosso abraço e as nossas orações. 🙏";
 }
-/* "Mensagem enviada" do aniversariante do dia, salvo na nuvem para todos
-   verem: fica em people.ultimo_contato (data do ultimo contato; a
-   mensagem de parabens e um contato), porque assim administrador E
-   editor conseguem marcar
-   (mesma escrita do "Marcar contato feito" de visitante, que o editor ja
-   pode fazer), sem precisar de SQL novo; leitor so ve o estado. So conta
-   como enviado se o contato foi HOJE, no dia do aniversario: contato
-   antigo (ex.: boas-vindas de visitante em outro dia) nao marca OK, e no
-   ano seguinte a data e do ano passado, entao volta a ficar pendente
-   sozinho. Tocar de novo desfaz (limpa a data). */
+/* "Enviar mensagem?" do aniversariante: a confirmacao de envio fica em
+   people.ultimo_contato (data do ultimo contato), salvo na nuvem para
+   todos verem, sem SQL novo; administrador E editor marcam, leitor so
+   ve o estado. Conta como enviada se o contato foi no dia do
+   aniversario ou ate 30 dias depois (envio atrasado da pendencia);
+   contato anterior ao aniversario nao conta. Tocar de novo no dia
+   desfaz (limpa a data). Passado o dia sem enviar, a pessoa fica como
+   "Mensagem de aniversário pendente!" na aba Aniversarios por ate 30
+   dias; depois disso a pendencia sai sozinha (nao e infinita). O selo
+   (bolo) da aba continua sendo so de quem faz aniversario HOJE. */
+var BIRTHDAY_PENDING_DAYS = 30;
+function lastBirthday(birthDate) {
+  var birth = parseDate(birthDate);
+  var today = new Date(); today.setHours(0, 0, 0, 0);
+  var date = new Date(today.getFullYear(), birth.getMonth(), birth.getDate());
+  if (date.getTime() > today.getTime()) date = new Date(today.getFullYear() - 1, birth.getMonth(), birth.getDate());
+  return {
+    date: date,
+    daysAgo: Math.round((today.getTime() - date.getTime()) / 86400000),
+    turning: date.getFullYear() - birth.getFullYear()
+  };
+}
 function isBirthdayMessageSent(p) {
-  return !!(p && p.birthDate && p.visitorContactedAt &&
-    String(p.visitorContactedAt).slice(0, 10) === todayISO() &&
-    nextBirthday(p.birthDate).days === 0);
+  if (!p || !p.birthDate || !p.visitorContactedAt) return false;
+  var last = lastBirthday(p.birthDate);
+  var contato = parseDate(String(p.visitorContactedAt).slice(0, 10));
+  var diff = Math.round((contato.getTime() - last.date.getTime()) / 86400000);
+  return diff >= 0 && diff <= BIRTHDAY_PENDING_DAYS;
+}
+function pendingBirthdays() {
+  return state.people.filter(function (p) { return p.birthDate; })
+    .map(function (p) { return { person: p, last: lastBirthday(p.birthDate) }; })
+    .filter(function (b) {
+      return b.last.daysAgo >= 1 && b.last.daysAgo <= BIRTHDAY_PENDING_DAYS &&
+        !isBirthdayMessageSent(b.person);
+    })
+    /* pendencia mais antiga primeiro: e a mais urgente */
+    .sort(function (a, b) {
+      if (a.last.daysAgo !== b.last.daysAgo) return b.last.daysAgo - a.last.daysAgo;
+      return byName(a.person, b.person);
+    });
 }
 /* botao grande "Enviar Mensagem" do aniversariante do dia: abre o
    WhatsApp da pessoa com a mensagem de parabens aprovada ja pronta;
@@ -1466,7 +1499,7 @@ function birthdaySentHtml(p) {
   if (!canEdit()) {
     /* leitor: so ve o OK (ou que ainda nao foi enviada), sem botao */
     return sent
-      ? '<span class="btn birthday-sent-btn is-ok" role="status">✓ OK</span>'
+      ? '<span class="btn birthday-sent-btn is-ok" role="status">Pronto, mensagem enviada.</span>'
       : '<span class="birthday-sent-status">Mensagem ainda não enviada</span>';
   }
   var busy = state.birthdaySentBusyId !== null &&
@@ -1474,18 +1507,18 @@ function birthdaySentHtml(p) {
   return '<button type="button" class="btn birthday-sent-btn' + (sent ? " is-ok" : "") +
     '" data-action="birthday-sent" data-id="' + p.id + '" aria-pressed="' + sent +
     '" aria-label="' + esc(sent
-      ? "Mensagem de aniversário já enviada para " + p.fullName + ". Toque para desfazer."
-      : "Marcar mensagem de aniversário enviada para " + p.fullName) + '"' +
+      ? "Pronto, mensagem enviada para " + p.fullName + ". Toque para desfazer."
+      : "Enviar mensagem de aniversário para " + p.fullName) + '"' +
     (busy ? " disabled" : "") + ">" +
     (busy ? "Salvando…"
-      : sent ? '✓ OK <span class="birthday-sent-hint">(toque para desfazer)</span>'
-      : "Mensagem enviada?") +
+      : sent ? 'Pronto, mensagem enviada. <span class="birthday-sent-hint">(toque para desfazer)</span>'
+      : "Enviar mensagem?") +
     "</button>";
 }
 function toggleBirthdaySent(id) {
   if (!canEdit() || state.birthdaySentBusyId !== null) return;
   var p = findPerson(id);
-  if (!p || !p.birthDate || nextBirthday(p.birthDate).days !== 0) return;
+  if (!p || !p.birthDate || lastBirthday(p.birthDate).daysAgo > BIRTHDAY_PENDING_DAYS) return;
   var sent = isBirthdayMessageSent(p);
   var novoContato = sent ? null : todayISO();
   state.birthdaySentBusyId = p.id;
@@ -1497,7 +1530,7 @@ function toggleBirthdaySent(id) {
       p.visitorContactedAt = novoContato;
       showNotice(sent
         ? "Marcação desfeita: mensagem para " + firstName(p) + " voltou a ficar pendente."
-        : "✓ OK — mensagem marcada como enviada para " + firstName(p) + ".");
+        : "Pronto, mensagem enviada.");
       render();
     })
     .catch(function (err) {
@@ -1525,6 +1558,28 @@ function birthdayTodayCard(b) {
             (p.nickname ? ' <span class="nick">(' + esc(p.nickname) + ")</span>" : "") + "</span>" +
           '<span class="p-sub">Faz ' + b.next.turning + " anos hoje</span>" +
           '<span class="badge-status st-hoje">Aniversário hoje</span>' + statusBadge(p.status) +
+        "</span>" +
+      "</button>" +
+    "</div>" +
+    '<div class="birthday-sent-foot">' + birthdaySendHtml(p) + birthdaySentHtml(p) + "</div>" +
+  "</div>";
+}
+/* cartao de pendencia: aniversario ja passou (ate 30 dias) e ninguem
+   enviou a mensagem; fica na aba Aniversarios com o aviso ate enviar */
+function birthdayPendingCard(b) {
+  var p = b.person;
+  var quando = b.last.daysAgo === 1 ? "ontem" : "há " + b.last.daysAgo + " dias";
+  return '<div class="person birthday-pending-card birthday-today">' +
+    '<div class="birthday-today-top">' +
+      avatarHtml(p) +
+      '<button type="button" class="person-main" data-action="open" data-id="' + p.id +
+        '" aria-label="Abrir ficha de ' + esc(p.fullName) + '">' +
+        '<span style="min-width:0">' +
+          '<span class="p-name">' + esc(p.fullName) +
+            (p.nickname ? ' <span class="nick">(' + esc(p.nickname) + ")</span>" : "") + "</span>" +
+          '<span class="p-sub">Fez ' + b.last.turning + " anos " + quando + "</span>" +
+          '<span class="badge-status st-pendente">Mensagem de aniversário pendente!</span>' +
+          statusBadge(p.status) +
         "</span>" +
       "</button>" +
     "</div>" +
@@ -1728,6 +1783,13 @@ function homeHtml() {
 function peopleResultsHtml() {
   var list = filteredPeople();
   var html = '<p class="count">' + (list.length === 1 ? "1 pessoa encontrada" : list.length + " pessoas encontradas") + "</p>";
+  if (pending.length) {
+    html += '<section class="birthday-pending-alert" aria-label="Mensagem de aniversário pendente!">' +
+      '<div class="birthday-pending-head">' + I.cake +
+        "<strong>Mensagem de aniversário pendente!</strong>" +
+      "</div>" +
+      '<div class="birthday-alert-list">' + pending.map(birthdayPendingCard).join("") + "</div></section>";
+  }
   if (list.length === 0) {
     html += '<div class="empty"><p>' +
       (state.people.length === 0 ? "Ninguém cadastrado ainda." : "Nenhuma pessoa com esses filtros.") +
@@ -1783,7 +1845,13 @@ function birthdaysHtml() {
      e sem aparecer na tela inicial nem em outra tela); a lista abaixo
      traz so os proximos, sem repetir o aniversariante do dia */
   var today = list.filter(function (b) { return b.next.days === 0; });
-  var upcoming = list.filter(function (b) { return b.next.days !== 0; });
+  var pending = pendingBirthdays();
+  var pendingIds = {};
+  pending.forEach(function (b) { pendingIds[String(b.person.id)] = true; });
+  /* pendente nao se repete na lista de proximos */
+  var upcoming = list.filter(function (b) {
+    return b.next.days !== 0 && !pendingIds[String(b.person.id)];
+  });
   var html = '<main class="page narrow"><h1 class="font-display">Aniversariantes</h1>';
   if (today.length) {
     var heading = today.length === 1
